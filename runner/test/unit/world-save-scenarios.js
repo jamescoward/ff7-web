@@ -40,7 +40,7 @@ export const WORLD = 3; // g_GameState world map (confirmed #80)
 // takes input once it has had time to open (MENU_OPEN_FRAMES).
 export const WORLD_MENU = 2;
 
-const MEMORY = {
+export const MEMORY = {
   game_state: { addr: '0x8009c560', type: 'u16', description: `g_GameState (s16 as u16): world 3 (confirmed #80), menu 5 (confirmed #76). ${DECOMP}` },
   win0: {
     addr: '0x800832a0',
@@ -100,7 +100,7 @@ export const MENU_OPEN_FRAMES = 600;
  * Then open the menu: Triangle until the world loop reads the menu state
  * (menu_wait), MENU_OPEN_FRAMES still, and the planned move to Save.
  */
-const TO_SAVE_ROW = (extra = []) => [
+export const TO_SAVE_ROW = (extra = []) => [
   ...LOAD_AND_CLOSE(),
   ...extra,
   { wait: { until: { mem: 'wl_state', equals: WORLD_MENU }, timeout: 600, press: { buttons: ['triangle'], every: 60, hold: 4 } }, metric: 'menu_wait' },

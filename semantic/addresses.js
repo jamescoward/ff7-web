@@ -537,6 +537,77 @@ const MATERIA_MENU_ENTRIES = [
   },
 ];
 
+/**
+ * menuOverlay value for the Save screen (#257): enum YamadaOvl, YAMA_SAVEMENU
+ * = 10 ("ids 1 to 10 follow the order of the main menu entries"; Save is
+ * main-menu row 9). Hypothesis until #257's Tier 2 run reads it.
+ */
+export const MENU_OVERLAY_SAVE = 10;
+// The Save screen (#257): the SAVEMENU overlay is decompiled, so these come
+// from its source (reference only). `menus` (0x801E379C) holds two
+// MenuTables: [0] the card choice (2 rows), [1] the file list (15 files, 3
+// rows a page, scrolls, never wraps); a Yes/No table sits at 0x801E381A.
+// Overlay variables: read them only while menuOverlay names the Save overlay.
+const SAVE_MENU_SOURCE = 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.savemenu.us.txt (menus = 0x801E379C, size 0x90), src/menu/savemenu.h (Menus: MenuTable D_801E379C[2] at +0x00, MenuTable D_801E3808[2] at +0x6C), src/menu/savemenu.c (SAVEMENU_HandleSave, func_801D05C0), src/menu/title.c (SaveHandleScrollCursor); include/game.h MenuTable (size 0x12, rowOffset at +0x02, scrolling at +0x08, row at +0x0B)';
+const SAVE_MENU_ENTRIES = [
+  {
+    name: 'saveScreenState',
+    address: 0x801e3850,
+    type: 's32',
+    meaning: 'Save screen state (D_801E3850): 0 choosing a card, 2 then 3 reading the card, 1 choosing a file, 7 the Yes/No prompt, 4 saving (10 frames, then back to 1 and the save is written), 6 the format prompt. Overlay variable: meaningless unless menuOverlay names the Save overlay',
+    source: `${SAVE_MENU_SOURCE}: SAVEMENU_HandleSave's switch on D_801E3850`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveCardRow',
+    address: 0x801e37a7,
+    type: 's8',
+    meaning: 'Save screen card cursor: 0 memory card slot 1, 1 slot 2 (menus.D_801E379C[0].row; 2 rows that wrap). Overlay variable',
+    source: `${SAVE_MENU_SOURCE}: func_801D05C0 sets table 0 to row 0, 2 rows, wrapModeY 1; Circle in state 0 reads the card in g_MemCardSlotStatus[row]`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveFileRow',
+    address: 0x801e37b9,
+    type: 's8',
+    meaning: 'Save screen file cursor on the page, 0-2 (menus.D_801E379C[1].row). The file is rowOffset + row (0-14 = files 1-15). Overlay variable',
+    source: `${SAVE_MENU_SOURCE}: state 0's Circle sets table 1 to row 0, 3 rows a page, 15 rows, wrapModeY 0; state 4 saves file row + rowOffset`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveFileOffset',
+    address: 0x801e37b0,
+    type: 's16',
+    meaning: 'Save screen file list scroll: the file index on the top row, 0-12 (menus.D_801E379C[1].rowOffset). Overlay variable',
+    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor: Down at row 2 starts a scroll while rowOffset < 12; Up at row 0 scrolls back while rowOffset > 0`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveFileScrolling',
+    address: 0x801e37b6,
+    type: 's16',
+    meaning: 'Save screen file list scroll animation (menus.D_801E379C[1].scrolling): 0 idle; non-zero while the list scrolls, when presses are ignored. Overlay variable',
+    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor acts only while scrolling is 0, and state 1 takes Circle only while scrollAnimY is 0`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveConfirmRow',
+    address: 0x801e3825,
+    type: 's8',
+    meaning: 'Save screen Yes/No cursor in state 7: 0 Yes (the default), 1 No (menus.D_801E3808[1].row). Overlay variable',
+    source: `${SAVE_MENU_SOURCE}: state 1's Circle sets D_801E3808[1] to row 0, 2 rows, wrapModeY 1; Circle on row 0 goes to state 4 (save), row 1 back to state 1`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'saveSlotMask',
+    address: 0x80062f3c,
+    type: 'u16',
+    meaning: 'Which FF7 files the Save screen found on the chosen card: bit N set when file N+1 (BASCUS-94163FF7-S0N+1) exists. Set when the card is read, and the saved file\'s bit is set after a save',
+    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.main.us.txt (g_SaveSlotMask = 0x80062F3C), src/menu/savemenu.c (GetSaveSlotMask; state 4 ORs in 1 << (row + rowOffset) after the write succeeds)',
+    status: 'hypothesis',
+  },
+];
+
 const MENU_OVERLAY_ENTRIES = [
   {
     name: 'menuOverlay',
@@ -843,5 +914,6 @@ export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   ...EQUIP_MENU_ENTRIES,
   ...MATERIA_MENU_ENTRIES,
   ...MENU_OVERLAY_ENTRIES,
+  ...SAVE_MENU_ENTRIES,
   ...FIELD_ENTRIES,
 ]);

@@ -38,37 +38,37 @@
     "sv_state": {
       "addr": "0x801e3850",
       "type": "u32",
-      "description": "saveScreenState (hypothesis): 0 card choice, 2/3 reading the card, 1 file list, 7 Yes/No, 4 saving."
+      "description": "saveScreenState (confirmed): 0 card choice, 2/3 reading the card, 1 file list, 7 Yes/No, 4 saving."
     },
     "card_row": {
       "addr": "0x801e37a7",
       "type": "u8",
-      "description": "saveCardRow (hypothesis): 0 = memory card slot 1."
+      "description": "saveCardRow (confirmed): 0 = memory card slot 1."
     },
     "file_row": {
       "addr": "0x801e37b9",
       "type": "u8",
-      "description": "saveFileRow (hypothesis): the file cursor on the page, 0-2."
+      "description": "saveFileRow (confirmed): the file cursor on the page, 0-2."
     },
     "file_off": {
       "addr": "0x801e37b0",
       "type": "u16",
-      "description": "saveFileOffset (hypothesis): the file index on the top row, 0-12."
+      "description": "saveFileOffset (confirmed): the file index on the top row, 0-12."
     },
     "file_scroll": {
       "addr": "0x801e37b6",
       "type": "u16",
-      "description": "saveFileScrolling (hypothesis): 0 when the list is not scrolling."
+      "description": "saveFileScrolling (confirmed): 0 when the list is not scrolling."
     },
     "yes_row": {
       "addr": "0x801e3825",
       "type": "u8",
-      "description": "saveConfirmRow (hypothesis): 0 = Yes."
+      "description": "saveConfirmRow (confirmed): 0 = Yes."
     },
     "slot_mask": {
       "addr": "0x80062f3c",
       "type": "u16",
-      "description": "saveSlotMask (hypothesis): bit N set when file N+1 exists on the card."
+      "description": "saveSlotMask (confirmed): bit N set when file N+1 exists on the card."
     }
   },
   "input": [

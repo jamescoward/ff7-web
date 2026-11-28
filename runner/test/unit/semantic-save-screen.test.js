@@ -113,11 +113,12 @@ describe('#257 saveFilesUsed', () => {
 });
 
 describe('#257 Save screen address entries', () => {
-  test('are source claims (hypotheses) until Tier 2 confirms them', () => {
+  test('are confirmed by the Tier 2 save scenarios, with their source kept', () => {
     for (const n of ['saveScreenState', 'saveCardRow', 'saveFileRow', 'saveFileOffset', 'saveFileScrolling', 'saveConfirmRow', 'saveSlotMask']) {
       const e = byName(n);
       assert.ok(e, n);
-      assert.equal(e.status, 'hypothesis', n);
+      assert.equal(e.status, 'confirmed', n);
+      assert.match(e.scenario, /^harness\/scenarios\/save-boot-32[ab]-/, n);
       assert.match(e.source, /ff7-decomp@33ce78c \(reference only, no code\)/, n);
     }
   });

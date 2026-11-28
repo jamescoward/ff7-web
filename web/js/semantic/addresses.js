@@ -540,7 +540,8 @@ const MATERIA_MENU_ENTRIES = [
 /**
  * menuOverlay value for the Save screen (#257): enum YamadaOvl, YAMA_SAVEMENU
  * = 10 ("ids 1 to 10 follow the order of the main menu entries"; Save is
- * main-menu row 9). Hypothesis until #257's Tier 2 run reads it.
+ * main-menu row 9). Tier 2 (#257): menuOverlay reads 10 one frame after
+ * Circle on Save (save-boot-32a, 32b, 33a).
  */
 export const MENU_OVERLAY_SAVE = 10;
 // The Save screen (#257): the SAVEMENU overlay is decompiled, so these come
@@ -555,56 +556,63 @@ const SAVE_MENU_ENTRIES = [
     address: 0x801e3850,
     type: 's32',
     meaning: 'Save screen state (D_801E3850): 0 choosing a card, 2 then 3 reading the card, 1 choosing a file, 7 the Yes/No prompt, 4 saving (10 frames, then back to 1 and the save is written), 6 the format prompt. Overlay variable: meaningless unless menuOverlay names the Save overlay',
-    source: `${SAVE_MENU_SOURCE}: SAVEMENU_HandleSave's switch on D_801E3850`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: SAVEMENU_HandleSave's switch on D_801E3850; Tier 2 (#257): reads 0 300 frames after Circle on Save from the world map's menu (save-boot-33a), 1 after one Circle on card 1 (33b, 32a st1_wait 84), 7 after Circle on a file (32a/32b), and 1 again once the save is written`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32a-save-file2'),
   },
   {
     name: 'saveCardRow',
     address: 0x801e37a7,
     type: 's8',
     meaning: 'Save screen card cursor: 0 memory card slot 1, 1 slot 2 (menus.D_801E379C[0].row; 2 rows that wrap). Overlay variable',
-    source: `${SAVE_MENU_SOURCE}: func_801D05C0 sets table 0 to row 0, 2 rows, wrapModeY 1; Circle in state 0 reads the card in g_MemCardSlotStatus[row]`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: func_801D05C0 sets table 0 to row 0, 2 rows, wrapModeY 1; Circle in state 0 reads the card in g_MemCardSlotStatus[row]; Tier 2 (#257): reads 0 on the card choice (save-boot-33a, 32a)`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32a-save-file2'),
   },
   {
     name: 'saveFileRow',
     address: 0x801e37b9,
     type: 's8',
     meaning: 'Save screen file cursor on the page, 0-2 (menus.D_801E379C[1].row). The file is rowOffset + row (0-14 = files 1-15). Overlay variable',
-    source: `${SAVE_MENU_SOURCE}: state 0's Circle sets table 1 to row 0, 3 rows a page, 15 rows, wrapModeY 0; state 4 saves file row + rowOffset`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: state 0's Circle sets table 1 to row 0, 3 rows a page, 15 rows, wrapModeY 0; state 4 saves file row + rowOffset; Tier 2 (#257): 0 when the list opens (33b); one Down reads 1 (32a); in 32b two Downs read 1, 2 and two more keep it at 2 while the offset scrolls`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32b-save-file5-scroll'),
   },
   {
     name: 'saveFileOffset',
     address: 0x801e37b0,
     type: 's16',
     meaning: 'Save screen file list scroll: the file index on the top row, 0-12 (menus.D_801E379C[1].rowOffset). Overlay variable',
-    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor: Down at row 2 starts a scroll while rowOffset < 12; Up at row 0 scrolls back while rowOffset > 0`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor: Down at row 2 starts a scroll while rowOffset < 12; Up at row 0 scrolls back while rowOffset > 0; Tier 2 (#257): 0 when the list opens (33b); in 32b Downs at row 2 read 1 then 2, and Circle then Yes saves file 5 (offset 2 + row 2)`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32b-save-file5-scroll'),
   },
   {
     name: 'saveFileScrolling',
     address: 0x801e37b6,
     type: 's16',
     meaning: 'Save screen file list scroll animation (menus.D_801E379C[1].scrolling): 0 idle; non-zero while the list scrolls, when presses are ignored. Overlay variable',
-    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor acts only while scrolling is 0, and state 1 takes Circle only while scrollAnimY is 0`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: SaveHandleScrollCursor acts only while scrolling is 0, and state 1 takes Circle only while scrollAnimY is 0; Tier 2 (#257): reads 0 within 30 frames after each scroll in save-boot-32b, and Circle afterwards opens the Yes/No prompt`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32b-save-file5-scroll'),
   },
   {
     name: 'saveConfirmRow',
     address: 0x801e3825,
     type: 's8',
     meaning: 'Save screen Yes/No cursor in state 7: 0 Yes (the default), 1 No (menus.D_801E3808[1].row). Overlay variable',
-    source: `${SAVE_MENU_SOURCE}: state 1's Circle sets D_801E3808[1] to row 0, 2 rows, wrapModeY 1; Circle on row 0 goes to state 4 (save), row 1 back to state 1`,
-    status: 'hypothesis',
+    source: `${SAVE_MENU_SOURCE}: state 1's Circle sets D_801E3808[1] to row 0, 2 rows, wrapModeY 1; Circle on row 0 goes to state 4 (save), row 1 back to state 1; Tier 2 (#257): reads 0 (Yes) when the prompt opens, and Circle there saves (save-boot-32a, 32b)`,
+    status: 'confirmed',
+    scenario: SC('save-boot-32a-save-file2'),
   },
   {
     name: 'saveSlotMask',
     address: 0x80062f3c,
     type: 'u16',
     meaning: 'Which FF7 files the Save screen found on the chosen card: bit N set when file N+1 (BASCUS-94163FF7-S0N+1) exists. Set when the card is read, and the saved file\'s bit is set after a save',
-    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.main.us.txt (g_SaveSlotMask = 0x80062F3C), src/menu/savemenu.c (GetSaveSlotMask; state 4 ORs in 1 << (row + rowOffset) after the write succeeds)',
-    status: 'hypothesis',
+    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.main.us.txt (g_SaveSlotMask = 0x80062F3C), src/menu/savemenu.c (GetSaveSlotMask; state 4 ORs in 1 << (row + rowOffset) after the write succeeds); Tier 2 (#257): reads 1 with only file 1 on the card (33a, 33b); after the save it reads 3 (file 2, save-boot-32a) or 17 (file 5, 32b) within 9 frames, while the card check finds exactly one slot written',
+    status: 'confirmed',
+    scenario: SC('save-boot-32a-save-file2'),
   },
 ];
 
@@ -613,12 +621,12 @@ const MENU_OVERLAY_ENTRIES = [
     name: 'menuOverlay',
     address: 0x80062dd4,
     type: 'u32',
-    meaning: 'the menu overlay id last asked for (D_80062DD4, set by SysMenuLoadMenuFileById): 1 = the Item screen; 3 = the Materia screen; 4 = the Equip screen; 0 back on the main menu',
-    source: `Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c, src/main/ovl.c; the init table D_800493A8 has ITEMMENU_Init as entry 1. Tier 2 (#135): reads 1 one frame after Circle on the main menu's Item row (save-boot-14a, 14c) and still 1 on the Item screen's tab row after one Cross (14d); reads 0 after a second Cross returns to the main menu (14e) and after Circle on main-menu row 2 (14f), while itemMenuScreen holds stale or unrelated data (0, 0x43784343). Tier 2 (#121): one Circle on the Equip row (row 3) leaves it at 0, a party pick coming first (save-boot-15a); the next Circle, 60 frames later, makes it read 4 (YAMA_EQIPMENU_EQUIP in the decomp's enum YamadaOvl), and the Weapon slot and list then equip a spare weapon (15b, 15c). Tier 2 (#241): on the Materia row (row 2) the same Circle every 60 frames makes it read 3 (YAMA_EQIPMENU_MATERIA) at the second press (ovl_wait 61, save-boot-22a); Circle, Circle then moves inventory materia slot 0 into Cloud's weapon materia slot 0 (22b); a rerun matches`,
+    meaning: 'the menu overlay id last asked for (D_80062DD4, set by SysMenuLoadMenuFileById): 1 = the Item screen; 3 = the Materia screen; 4 = the Equip screen; 10 = the Save screen; 0 back on the main menu',
+    source: `Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c, src/main/ovl.c; the init table D_800493A8 has ITEMMENU_Init as entry 1. Tier 2 (#135): reads 1 one frame after Circle on the main menu's Item row (save-boot-14a, 14c) and still 1 on the Item screen's tab row after one Cross (14d); reads 0 after a second Cross returns to the main menu (14e) and after Circle on main-menu row 2 (14f), while itemMenuScreen holds stale or unrelated data (0, 0x43784343). Tier 2 (#121): one Circle on the Equip row (row 3) leaves it at 0, a party pick coming first (save-boot-15a); the next Circle, 60 frames later, makes it read 4 (YAMA_EQIPMENU_EQUIP in the decomp's enum YamadaOvl), and the Weapon slot and list then equip a spare weapon (15b, 15c). Tier 2 (#241): on the Materia row (row 2) the same Circle every 60 frames makes it read 3 (YAMA_EQIPMENU_MATERIA) at the second press (ovl_wait 61, save-boot-22a); Circle, Circle then moves inventory materia slot 0 into Cloud's weapon materia slot 0 (22b); a rerun matches. Tier 2 (#257): Circle on the world map menu's Save row (row 9) makes it read 10 (YAMA_SAVEMENU) one frame later (save-boot-32a, ovl_wait 1)`,
     status: 'confirmed',
     scenario: SC('save-boot-14e-item-screen-cross-twice'),
-    values: Object.freeze({ 0: 'other', 1: 'item', 3: 'materia', 4: 'equip' }),
-    confirmedValues: Object.freeze({ 0: SC('save-boot-14e-item-screen-cross-twice'), 1: SC('save-boot-14a-item-screen-open'), 3: SC('save-boot-22a-materia-screen-open'), 4: SC('save-boot-15b-equip-screen-open') }),
+    values: Object.freeze({ 0: 'other', 1: 'item', 3: 'materia', 4: 'equip', 10: 'save' }),
+    confirmedValues: Object.freeze({ 0: SC('save-boot-14e-item-screen-cross-twice'), 1: SC('save-boot-14a-item-screen-open'), 3: SC('save-boot-22a-materia-screen-open'), 4: SC('save-boot-15b-equip-screen-open'), 10: SC('save-boot-32a-save-file2') }),
   },
 ];
 

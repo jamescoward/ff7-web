@@ -86,3 +86,22 @@ Reading:
 
 ### Attempt 3 plan (the last of this budget; one push)
 32a/32b come back with the probes' timing: Circle until menu_ovl 10, then **300 frames**, check sv_state 0 and card_row 0, **one Circle**, then wait for sv_state 1 (900 frames). The rest is as in attempt 1. The probes stay defined in the generator (`PROBES`) but are not committed, which keeps the run at 128.
+
+### Attempt 3 (`9575714`, tier2: 128 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| **save-boot-32a-save-file2 (pass)** | ovl_wait 1, st1_wait 84, w_file 1, mask_wait 9, **card_ok 1, c_n 1, c_slot 2**, match 1 |
+| **save-boot-32b-save-file5-scroll (pass)** | ovl_wait 1, st1_wait 84, w_file 4, mask_wait 9, **card_ok 1, c_n 1, c_slot 2**, match 1 |
+| save-boot-20a-world-save-circle | pass, unchanged (c_slot 1, c_sum 1, c_mod 3, c_loc 2) |
+
+Reading:
+- **saveFilePlan works on the real Save screen.**
+  - 32a: one Down reads file_row 1.
+  - 32b: two Downs read rows 1 and 2, then two more scroll: file_off reads 1 and then 2 with the row held at 2. The offset changed 4 frames after the last press (w_file 4), and file_scroll was back at 0 within 30 frames after each scroll.
+  - Every cursor check passed, and the Yes/No prompt opened with Yes on row 0.
+- **The save landed in the planned file.** g_SaveSlotMask went 1 → 3 (file 2) and 1 → 17 (file 5), 9 frames after Yes. In both runs exactly one card slot changed (c_n 1), so file 1's block is untouched, and it holds a world-map save with a right checksum (card_ok 1).
+- The new file went into card **block 2** in both cases: the first free block, not block N. That confirms the hypothesis, and it is why which file was written is shown by the mask, not by the block number.
+- The card read took 84 frames after the card Circle (st1_wait 84): the 60-frame countdown, then the mask and headers. Both runs match.
+
+### Confirmation (this push)
+The seven Save-screen entries move to `confirmed`, with their Tier 2 evidence, and `menuOverlay` gains value 10 (`save`). The scenario files changed only in their descriptions (the entries' status), so this push's Tier 2 run is the second run of the same 32a/32b inputs. Acceptance needs both runs green with identical metrics.

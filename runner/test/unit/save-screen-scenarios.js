@@ -148,7 +148,47 @@ function saveScenario({ name, file, why }) {
   };
 }
 
-export const SCENARIOS = TARGETS.map(saveScenario);
+/** Extra locations for the attempt 2 probes (#257): raw values, no early stop. */
+const PROBE_MEMORY = {
+  ...MEMORY,
+  card_st: { addr: '0x801e8f38', type: 'u8', description: 'g_MemCardSlotStatus[0][0] (source claim: config/symbols.savemenu.us.txt 0x801E8F38; Xeeynamo/ff7-decomp@33ce78c, reference only): non-zero when memory card slot 1 holds a card.' },
+  card_t: { addr: '0x801e3860', type: 'u32', description: 'D_801E3860 (source claim: savemenu.c func_801D05C0 sets 0xF0, counted down while no window is open): the card-check timer.' },
+};
+
+/**
+ * Attempt 1 (32a/32b) timed out between ovl_wait (menuOverlay 10 one frame
+ * after the Circle) and the file list (st1_wait 0). These probes press with
+ * fixed waits only, so they always reach the end, and report raw values:
+ *   33a: the Save screen 300 frames after the Circle that opened it;
+ *   33b: as 33a, then one Circle (card 1) and 600 frames.
+ */
+const probe = (name, what, extra, metrics) => ({
+  $schema: '../schema/scenario.schema.json',
+  format: 2,
+  tier: 2,
+  name,
+  description: `#257 part 1, attempt 2 probe: ${what} Start as save-boot-20a (load ${SAVE}, close the entry window, Triangle until the world loop reads the menu, 600 frames, the planned move to Save), then one Circle (4 frames) and 300 frames. ${extra.text} Fixed waits only, so the script always reaches the end; every value is read at the last frame. Only numbers leave.`,
+  boot: { disc: 1, save: SAVE, slot: 1 },
+  memory: PROBE_MEMORY,
+  input: [...TO_SAVE_ROW().map(({ metric, ...step }) => step), PRESS('circle'), wait(300), ...extra.input],
+  assert: [{ sameState: 'rerun', metric: 'match' }],
+  metrics,
+});
+
+export const PROBES = [
+  probe('save-boot-33a-save-screen-open', 'what the Save screen holds once it is open.', { text: 'Reports menu_ovl, sv_state (0 expected: the card choice), card_row, card_st (non-zero: card 1 found), card_t (the card-check timer) and slot_mask.', input: [] }, ['menu_ovl', 'sv_state', 'card_row', 'card_st', 'card_t', 'slot_mask', 'match']),
+  probe('save-boot-33b-save-screen-card', 'what one Circle on the card choice does.', { text: 'Then one Circle (card 1) and 600 frames. Reports sv_state (1 expected: the file list), card_st, card_t, slot_mask (1 expected: file 1 only), file_row, file_off and menu_ovl.', input: [PRESS('circle'), wait(600)] }, ['sv_state', 'card_st', 'card_t', 'slot_mask', 'file_row', 'file_off', 'menu_ovl', 'match']),
+];
+
+/** The save scenarios (attempt 1; 32a/32b), defined but not committed while the probes run. */
+export const SAVE_SCENARIOS = TARGETS.map(saveScenario);
+
+/**
+ * The committed scenarios. The validator takes at most 128 tier 2 scenarios
+ * (MAX_SCENARIOS) and main has 126, so a run has room for two of ours:
+ * attempt 2 runs the probes; the save scenarios come back for attempt 3.
+ */
+export const SCENARIOS = [...PROBES];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const s of SCENARIOS) writeFileSync(path.join(OUT, `${s.name}.json`), `${JSON.stringify(s, null, 2)}\n`);

@@ -42,4 +42,29 @@ What decides attempt 2:
 - mask_wait 0 with card_ok 0: Yes/No or the write did not happen.
 
 ## Results
-_(pending: Tier 2 on the first push)_
+### Attempt 1 (`73dbd9c`, tier2: 126 pass, 2 fail; the fails are 32a and 32b)
+| scenario | metrics |
+|---|---|
+| save-boot-32a-save-file2 | **ovl_wait 1**, st1_wait 0, w_file 0, mask_wait 0, card_ok 0, c_n 0, c_slot 0, match 0 |
+| save-boot-32b-save-file5-scroll | the same |
+| every other scenario | pass, unchanged |
+
+Reading:
+- **menuOverlay reads 10 one frame after the Circle on Save** (ovl_wait 1), which matches `YAMA_SAVEMENU`. This is the first observation; it will be confirmed by a second run.
+- A wait timed out after that and at or before st1_wait. The candidates are:
+  - the one-frame check of sv_state 0 or card_row 0, 120 frames after the overlay was asked for;
+  - Circle every 60 frames until sv_state reads 2 (600 frames);
+  - sv_state 1 within 1200 frames.
+
+  Because the earlier waits are unnamed, which one timed out is not known. Possible causes: the overlay takes longer than 120 frames to load, the addresses are off, or the card-check timer (D_801E3860 = 0xF0 at init) blocks the card Circle.
+- **The validator takes at most 128 tier 2 scenarios** (`MAX_SCENARIOS`, `harness/private-eval/validate/validate.js`, a protected path), and main has 126. So each run has room for two new scenarios. Recorded as process friction for the digest.
+
+### Attempt 2 plan (one push): probes, no early stop
+32a/32b stay defined in the generator (`SAVE_SCENARIOS`) but are not committed, which keeps the run at 128. Two probes use fixed waits after the move to Save, so they always reach the end:
+- **33a**: Circle on Save, 300 frames. Reports menu_ovl, sv_state, card_row, card_st (g_MemCardSlotStatus[0][0], 0x801E8F38), card_t (D_801E3860) and slot_mask.
+- **33b**: as 33a, then one Circle and 600 frames. Reports sv_state, card_st, card_t, slot_mask, file_row, file_off and menu_ovl.
+
+What decides attempt 3:
+- If 33a reads sv_state 0, card_row 0 and card_st non-zero, and 33b reads sv_state 1, slot_mask 1 and file_row/file_off 0, the addresses are right and attempt 1 failed on timing. Attempt 3 restores 32a with longer, fixed waits before each screen.
+- If 33a reads sv_state other than 0 (or junk), the overlay is not resident where the decomp says, or the state variable is elsewhere. Next: a track search over the overlay window.
+- If 33b reads sv_state 0 with card_st 0, the card is not seen yet. Wait for card_st, or for the timer to run out, before the card Circle.

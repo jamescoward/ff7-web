@@ -13,7 +13,9 @@ import {
   SAVE_FILES, SAVE_MAX_OFFSET, SAVE_PAGE_ROWS, SAVE_SCREEN, saveFileIndex, saveFilePlan, saveFilesUsed, saveListStep,
 } from '../../../semantic/save-screen.js';
 import { loadScenario } from '../../scenario.js';
-import { LIST_START, SCENARIOS, TARGETS, maskAfter } from './save-screen-scenarios.js';
+import { LIST_START, PROBES, SAVE_SCENARIOS, SCENARIOS, TARGETS, maskAfter } from './save-screen-scenarios.js';
+
+const SAVES = SAVE_SCENARIOS;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.resolve(HERE, '../../../harness/scenarios');
@@ -139,19 +141,29 @@ describe('#257 save-screen scenarios', () => {
       assert.equal(readFileSync(file, 'utf8'), `${JSON.stringify(s, null, 2)}\n`, file);
     }
   });
-  test('every scenario loads as tier 2, with at most 8 metrics and a world-map card check', () => {
+  test('every scenario loads as tier 2 with at most 8 metrics; the save scenarios end in a world-map card check', () => {
     for (const s of SCENARIOS) {
       const sc = loadScenario(JSON.parse(readFileSync(path.join(DIR, `${s.name}.json`), 'utf8')), { allowTier2: true });
       assert.ok(s.metrics.length <= 8, s.name);
-      const card = sc.asserts.find((a) => a.kind === 'card');
-      assert.equal(card.module, 3, s.name);
+    }
+    for (const s of SAVES) {
+      const sc = loadScenario(s, { allowTier2: true });
+      assert.ok(s.metrics.length <= 8, s.name);
+      assert.equal(sc.asserts.find((a) => a.kind === 'card').module, 3, s.name);
+    }
+  });
+  test('the probes (attempt 2) use fixed waits only, so they always reach the end', () => {
+    for (const s of PROBES) {
+      const opened = s.input.findIndex((x) => x.wait?.until?.mem === 'row0');
+      assert.ok(opened > 0 && s.input.slice(opened + 1).every((x) => !x.wait?.until), s.name);
+      assert.ok(!s.assert.some((a) => 'card' in a || 'expect' in a), s.name);
     }
   });
   test('the acceptance saves to file 2 or 3', () => {
     assert.ok([1, 2].includes(TARGETS[0].file));
   });
   test('each scenario plays its plan step by step and waits for the target file\'s mask bit', () => {
-    for (const [i, s] of SCENARIOS.entries()) {
+    for (const [i, s] of SAVES.entries()) {
       const plan = saveFilePlan(LIST_START, TARGETS[i].file);
       const downs = s.input.filter((x) => x.buttons?.includes('down'));
       assert.equal(downs.length, plan.steps.length, s.name);

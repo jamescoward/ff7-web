@@ -68,3 +68,21 @@ What decides attempt 3:
 - If 33a reads sv_state 0, card_row 0 and card_st non-zero, and 33b reads sv_state 1, slot_mask 1 and file_row/file_off 0, the addresses are right and attempt 1 failed on timing. Attempt 3 restores 32a with longer, fixed waits before each screen.
 - If 33a reads sv_state other than 0 (or junk), the overlay is not resident where the decomp says, or the state variable is elsewhere. Next: a track search over the overlay window.
 - If 33b reads sv_state 0 with card_st 0, the card is not seen yet. Wait for card_st, or for the timer to run out, before the card Circle.
+
+### Attempt 2 (`983ec75`, tier2: 128 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| save-boot-33a-save-screen-open | menu_ovl 10, **sv_state 0, card_row 0, card_st 1**, card_t 93, slot_mask 1, match 1 |
+| save-boot-33b-save-screen-card | **sv_state 1, file_row 0, file_off 0, slot_mask 1**, card_st 1, card_t 0, menu_ovl 10, match 1 |
+
+Reading:
+- **The source addresses read as predicted.**
+  - 300 frames after the Circle on Save, the screen is on the card choice (state 0) with card 1 seen.
+  - One Circle later (plus 600 frames) it is on the file list (state 1), with the cursor on file 1 and the mask showing file 1 only.
+  - menuOverlay reads 10 in both runs: two observations, counting attempt 1.
+- The card-check timer still read 93 at frame 300. It counts down only while no window is open, so the screen spent roughly its first 150 frames opening. That supports the reading that attempt 1's check 120 frames after the overlay request came too early. It is the likely failure, not a proven one.
+- The timer does not block the card Circle: 33b's Circle came while it read 93.
+- slot_mask already reads 1 before the card is read, presumably left from an earlier read. It is checked again after the card read in the save scenarios.
+
+### Attempt 3 plan (the last of this budget; one push)
+32a/32b come back with the probes' timing: Circle until menu_ovl 10, then **300 frames**, check sv_state 0 and card_row 0, **one Circle**, then wait for sv_state 1 (900 frames). The rest is as in attempt 1. The probes stay defined in the generator (`PROBES`) but are not committed, which keeps the run at 128.

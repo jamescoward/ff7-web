@@ -89,16 +89,24 @@ export function scriptFromFilePlan(plan, metric) {
   return out;
 }
 
+/**
+ * The Save screen needs time to open (attempt 2, save-boot-33a): 300 frames
+ * after the Circle on Save it reads sv_state 0 and card_row 0 with card 1
+ * seen; attempt 1's check 120 frames after it timed out. One Circle then
+ * reaches the file list (33b: sv_state 1 within 600 frames).
+ */
+export const SAVE_OPEN_FRAMES = 300;
+
 /** From the main menu's Save row to the file list, checked at each screen. */
 const TO_FILE_LIST = [
   // save-boot-20a's steps, without its menu_wait metric (8-metric limit).
   ...TO_SAVE_ROW().map(({ metric, ...step }) => step),
   { wait: { until: { mem: 'menu_ovl', equals: MENU_OVERLAY_SAVE }, timeout: 600, press: { buttons: ['circle'], every: 60, hold: 4 } }, metric: 'ovl_wait' },
-  wait(120),
+  wait(SAVE_OPEN_FRAMES),
   until('sv_state', SAVE_SCREEN.card, 1),
   until('card_row', 0, 1),
-  { wait: { until: { mem: 'sv_state', equals: SAVE_SCREEN.checking }, timeout: 600, press: { buttons: ['circle'], every: 60, hold: 4 } } },
-  until('sv_state', SAVE_SCREEN.file, 1200, 'st1_wait'),
+  PRESS('circle'),
+  until('sv_state', SAVE_SCREEN.file, 900, 'st1_wait'),
   wait(30),
   until('file_row', LIST_START.row, 1),
   until('file_off', LIST_START.offset, 1),
@@ -122,7 +130,7 @@ function saveScenario({ name, file, why }) {
     format: 2,
     tier: 2,
     name,
-    description: `#257 part 1 (${why}): save to file ${file + 1} by plan from the world map. Start as save-boot-20a (load ${SAVE}, close the entry window, Triangle until the world loop reads the menu, 600 frames, the planned move to Save). Circle every 60 frames until menu_ovl reads ${MENU_OVERLAY_SAVE} (ovl_wait), 120 frames, check the card choice (sv_state ${SAVE_SCREEN.card}, card_row 0), Circle every 60 frames until sv_state reads ${SAVE_SCREEN.checking} (reading the card), wait for the file list (sv_state ${SAVE_SCREEN.file}; st1_wait), 30 frames, check file_row 0, file_off 0, slot_mask ${MASK_BEFORE}. Then saveFilePlan from row 0 offset 0 to file index ${file}: ${plan.steps.length} ${plan.steps[0].button} presses (${plan.steps.length - scrolls} row moves, ${scrolls} scrolls), each followed by a wait of at most ${SETTLE} frames for the moving cursor, a one-frame check of the other, and after a scroll a wait for file_scroll 0 (w_file is the last). Then Circle, sv_state ${SAVE_SCREEN.confirm} with yes_row ${SAVE_CONFIRM.yes}, Circle, and wait for slot_mask to read ${mask} (file ${file + 1}'s bit added; mask_wait), then 120 frames. Checks: card_ok (a slot changed, the first changed one holds a save with a right checksum and module ${WORLD}); c_n 1 (one card slot changed, so file 1's block is untouched); c_slot the card block written; slot_mask ${mask}; back on the file list; a rerun matches. Only numbers leave.`,
+    description: `#257 part 1 (${why}): save to file ${file + 1} by plan from the world map. Start as save-boot-20a (load ${SAVE}, close the entry window, Triangle until the world loop reads the menu, 600 frames, the planned move to Save). Circle every 60 frames until menu_ovl reads ${MENU_OVERLAY_SAVE} (ovl_wait), ${SAVE_OPEN_FRAMES} frames for the screen to open (save-boot-33a), check the card choice (sv_state ${SAVE_SCREEN.card}, card_row 0), one Circle (card 1), wait for the file list (sv_state ${SAVE_SCREEN.file}; st1_wait, as save-boot-33b), 30 frames, check file_row 0, file_off 0, slot_mask ${MASK_BEFORE}. Then saveFilePlan from row 0 offset 0 to file index ${file}: ${plan.steps.length} ${plan.steps[0].button} presses (${plan.steps.length - scrolls} row moves, ${scrolls} scrolls), each followed by a wait of at most ${SETTLE} frames for the moving cursor, a one-frame check of the other, and after a scroll a wait for file_scroll 0 (w_file is the last). Then Circle, sv_state ${SAVE_SCREEN.confirm} with yes_row ${SAVE_CONFIRM.yes}, Circle, and wait for slot_mask to read ${mask} (file ${file + 1}'s bit added; mask_wait), then 120 frames. Checks: card_ok (a slot changed, the first changed one holds a save with a right checksum and module ${WORLD}); c_n 1 (one card slot changed, so file 1's block is untouched); c_slot the card block written; slot_mask ${mask}; back on the file list; a rerun matches. Only numbers leave.`,
     boot: { disc: 1, save: SAVE, slot: 1 },
     memory: MEMORY,
     input: [
@@ -185,10 +193,11 @@ export const SAVE_SCENARIOS = TARGETS.map(saveScenario);
 
 /**
  * The committed scenarios. The validator takes at most 128 tier 2 scenarios
- * (MAX_SCENARIOS) and main has 126, so a run has room for two of ours:
- * attempt 2 runs the probes; the save scenarios come back for attempt 3.
+ * (MAX_SCENARIOS) and main has 126, so a run has room for two of ours. The
+ * probes passed in attempt 2 (notes/257-native-save.md) and stay defined
+ * here; attempt 3 runs the save scenarios.
  */
-export const SCENARIOS = [...PROBES];
+export const SCENARIOS = [...SAVE_SCENARIOS];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const s of SCENARIOS) writeFileSync(path.join(OUT, `${s.name}.json`), `${JSON.stringify(s, null, 2)}\n`);

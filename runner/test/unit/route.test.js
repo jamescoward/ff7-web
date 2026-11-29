@@ -33,11 +33,12 @@ import {
   padFor,
   readPlayer,
   readWalkmesh,
+  readWalkmeshFrom,
   unpackLeg,
   windowStates,
 } from '../../../semantic/walkmesh.js';
 import { padMask } from '../../pad.js';
-import { BATTLE_EVERY, NAME_EVERY, NO_DIRECTION, REPLAN_WAIT, ROUTE_OUTCOME, ROUTE_REPORT, SCENE_QUIET, emptyRoute, replanCode, routeMetrics, runRoute } from '../../route.js';
+import { BATTLE_EVERY, MESH_FALLBACK, NAME_EVERY, NO_DIRECTION, REPLAN_WAIT, ROUTE_OUTCOME, ROUTE_REPORT, SCENE_QUIET, emptyRoute, meshFallback, replanCode, routeMetrics, runRoute } from '../../route.js';
 import { loadScenario2, playScript } from '../../format2.js';
 
 const BASE = 0x80000000;
@@ -194,7 +195,8 @@ function toyBackend(tris, opts = {}) {
   // presses have been made, then back to field, which reloads for `reload`
   // frames (fieldLoading not settled; the player cannot move). With
   // `stale`, the walkmesh's triangles pointer then reads wrong for that many
-  // more frames (field settled; the player still cannot move).
+  // more frames (field settled; the player still cannot move, unless
+  // `staleMoves`: then he can, as a field whose pointer stays wrong).
   const bt = opts.battle;
   let staleLeft = 0;
   let staleWas = 0;
@@ -215,7 +217,7 @@ function toyBackend(tris, opts = {}) {
         f.dv.setUint32(f.at(WALKMESH.trianglesVar), staleWas, true);
         battleState = 'done';
       }
-      return true;
+      return !bt.staleMoves;
     }
     if (battleState === 'reload') {
       if (--reloadLeft <= 0) {
@@ -642,6 +644,62 @@ describe('runner/route.js', () => {
     assert.equal(replanCode({ count: 5 }, { posI: 4 }), 0);
   });
 
+  it('reads a mesh from one source alone when the two disagree (stretch 3, budget 2, attempt 2)', () => {
+    const tris = corridor(3);
+    const f = fakeRam(tris);
+    const read = (a, l) => {
+      if (a < BASE || a + l > BASE + f.ram.length) throw new RangeError('not main RAM');
+      return f.ram.slice(a - BASE, a - BASE + l);
+    };
+    const strict = readWalkmesh(read);
+    // While they agree, both sources give the strict mesh.
+    for (const source of ['vars', 'header']) assert.deepEqual(readWalkmeshFrom(read, source), strict, source);
+    assert.deepEqual(readWalkmeshFrom(read, 'other'), { error: 'source' });
+    const triAt = f.dv.getUint32(f.at(WALKMESH.trianglesVar), true);
+    const hdrRef = f.dv.getUint32(f.at(WALKMESH.headerRef), true);
+    // The triangles variable reads wrong: the strict read and 'vars' refuse, 'header' still reads the mesh.
+    f.dv.setUint32(f.at(WALKMESH.trianglesVar), 0, true);
+    assert.deepEqual(readWalkmesh(read), { error: 'pointers' });
+    assert.ok(readWalkmeshFrom(read, 'vars').error);
+    assert.deepEqual(readWalkmeshFrom(read, 'header'), strict);
+    assert.deepEqual(meshFallback(read, { posI: 2 }), { mesh: strict, code: MESH_FALLBACK.header });
+    assert.equal(meshFallback(read, { posI: strict.count }), null, 'the player must stand in the mesh');
+    assert.equal(meshFallback(read, null), null);
+    // The header reads wrong instead: 'vars' reads the mesh, checked against the count before the triangles.
+    f.dv.setUint32(f.at(WALKMESH.trianglesVar), triAt, true);
+    f.dv.setUint32(f.at(WALKMESH.headerRef), 0x12345678, true);
+    assert.deepEqual(readWalkmesh(read), { error: 'header' });
+    assert.deepEqual(readWalkmeshFrom(read, 'vars'), strict);
+    assert.deepEqual(meshFallback(read, { posI: 0 }), { mesh: strict, code: MESH_FALLBACK.vars });
+    // A count before the triangles that disagrees with the span between the variables: 'vars' refuses.
+    f.dv.setUint16(f.at(triAt - WALKMESH.dataOffset), strict.count + 1, true);
+    assert.deepEqual(readWalkmeshFrom(read, 'vars'), { error: 'count' });
+    assert.equal(meshFallback(read, { posI: 0 }), null);
+    f.dv.setUint32(f.at(WALKMESH.headerRef), hdrRef, true);
+  });
+
+  it('with meshFallback, re-plans on a single source once the wait runs out, and says which (stretch 3, budget 2, attempt 2)', () => {
+    // The triangles variable stays wrong long after the battle, and the player can move meanwhile (what md1_2 showed: mfail 4 after the full wait).
+    const opts = { control: 128, battle: { atX: 60, presses: 5, reload: 100, stale: 100000, staleMoves: true }, gateway: { x1: 150, y1: 0, x2: 150, y2: 32, to: 0x76 } };
+    // Without it the route still ends with no walkmesh.
+    const b0 = toyBackend(corridor(5), opts);
+    const r0 = runRoute(b0, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']] }, frameOn(b0));
+    assert.deepEqual([r0.outcome, r0.mfail, r0.mwait], [ROUTE_OUTCOME.noMesh, 4, REPLAN_WAIT]);
+    // With it: the triangles variable is stale, so the header's mesh is used (8), after the full wait, and the gateway is reached.
+    const b = toyBackend(corridor(5), opts);
+    const r = runRoute(b, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']], meshFallback: true }, frameOn(b));
+    assert.equal(r.outcome, ROUTE_OUTCOME.reached);
+    assert.equal(r.mfail, MESH_FALLBACK.header);
+    assert.equal(r.mwait, REPLAN_WAIT, 'the fallback comes only after the wait');
+    assert.ok(r.mpos > 0);
+    assert.equal(r.legs.reduce((n, l) => n + (l % 10000), 0), r.frames);
+    // A stale period inside the wait never needs the fallback: mfail stays 4, as without it.
+    const bw = toyBackend(corridor(5), { ...opts, battle: { ...opts.battle, stale: 250, staleMoves: false } });
+    const rw = runRoute(bw, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']], meshFallback: true }, frameOn(bw));
+    assert.deepEqual([rw.outcome, rw.mfail], [ROUTE_OUTCOME.reached, 4]);
+    assert.ok(rw.mwait > 0 && rw.mwait < REPLAN_WAIT);
+  });
+
   it('notes a choice window met in a scene drive when ask is set (#168 attempt 3)', () => {
     const opts = {
       control: 128,
@@ -734,6 +792,9 @@ describe('format 2 route step', () => {
     const sb = loadScenario2(doc({ to: { gateway: 0 }, timeout: 100, scene: 50, battle: [['circle']], report: { battles: 'nb' } }, ['nb']), {});
     assert.deepEqual(sb.steps[0].battle, [['circle']]);
     assert.throws(() => loadScenario2(doc({ to: { gateway: 0 }, timeout: 100, battle: [['circle']] }, []), {}), /battle needs scene/);
+    assert.equal(loadScenario2(doc({ to: { gateway: 0 }, timeout: 100, scene: 50, meshFallback: true }, []), {}).steps[0].meshFallback, true);
+    assert.equal(loadScenario2(doc({ to: { gateway: 0 }, timeout: 100, scene: 50 }, []), {}).steps[0].meshFallback, undefined);
+    assert.throws(() => loadScenario2(doc({ to: { gateway: 0 }, timeout: 100, meshFallback: true }, []), {}), /meshFallback needs scene/);
   });
 
   it('refuses a metric it names that is not listed', () => {

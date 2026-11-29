@@ -677,3 +677,24 @@ The other 126 scenarios are unchanged, including `touch-s2-md1-2`: named 929, nl
   - A diagnostic report: which of the three checks failed, and the walkmesh's error code.
   - Possibly the walkmesh or trigger pointer before and after the battle, compared as equal or unequal only.
   - If the battle moves the field's data and the pointer stays stale, the fix would be to re-read the pointer after the battle. If Cloud's triangle index is invalid after a battle, wait until it is valid.
+
+## Stretch 3, budget 2 (owner, 2026-11-29)
+
+### Attempt 1 results (`bc7ca30`, main with #304 merged in; tier2 check 141349956581): 128 pass, 1 fail (`touch-s3-md1-2-gw1`)
+| out_g | remain | mfail | mwait | mpos | map_cur | left | match |
+|---|---|---|---|---|---|---|---|
+| 5 (no walkmesh) | 21 | 4 (pointers) | 600 | 32 | 118 | 0 | 1 |
+
+- The walkmesh header (D_8009A044) reads, and its count is in range. But `g_WalkmeshTriangles` / `g_WalkmeshAccesses` don't agree with it, and they still disagree after 600 frames with nothing held. So this isn't a reload in progress: after the battle, one of the two sources stays different.
+- The player reads (mpos 32: triangle 31). Deterministic (match 1).
+- Which source is the stale one isn't known yet.
+
+### Attempt 2: a single-source mesh after the wait
+- `readWalkmeshFrom(readMem, source)` (`semantic/walkmesh.js`, synced) reads one source alone:
+  - `'vars'`: the two overlay variables, which the movement code uses. The count is their span / 24, and the FieldWalkmesh count just before the triangles must equal it.
+  - `'header'`: the header's mesh alone.
+  - `readWalkmesh` is unchanged and stays the strict default.
+- New route option `meshFallback` (schema, `format2.js`, needs `scene`). After a drive, if the pointers still disagree once `REPLAN_WAIT` runs out, the route takes the first consistent single source whose mesh holds the player's triangle. `mfail` becomes 7 (variables) or 8 (header); it stays 4 if neither is consistent.
+- `touch-s3-md1-2-gw1` turns it on. Its metrics are unchanged; `mfail` now also says which source was used.
+- Toy tests: a permanently stale triangles variable, with the player free to move. Without the option the route ends with no walkmesh. With it, the route waits the full 600 frames, then uses the header's mesh (8) and reaches the gateway. A mutation that drops the fallback fails the test. Unit tests for both sources: a stale variable, a stale header, and a count mismatch.
+- **Hypothesis to test in Tier 2:** a source that passes its own consistency check describes the mesh the game moves Cloud on. If the route then stalls or misses the gateway, the chosen source is wrong for this field. Attempt 3 would then force the other source.

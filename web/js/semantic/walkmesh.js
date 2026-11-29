@@ -100,6 +100,13 @@ export function readWalkmesh(readMem) {
   const vars = safeRead(readMem, W.trianglesVar, 4);
   const avar = safeRead(readMem, W.accessesVar, 4);
   if (!vars || !avar || u32(vars, 0) !== tri || u32(avar, 0) !== acc) return { error: 'pointers' };
+  return meshAt(readMem, tri, count);
+}
+
+/** The mesh of `count` triangles whose data starts at `tri` (accesses right after), or { error: 'walkmesh' }. */
+function meshAt(readMem, tri, count) {
+  const W = WALKMESH;
+  const acc = tri + count * W.triangleSize;
   const tb = safeRead(readMem, tri, count * W.triangleSize);
   const ab = safeRead(readMem, acc, count * W.accessSize);
   const blocked = safeRead(readMem, W.blockedAccesses, W.blockedBytes);
@@ -116,6 +123,50 @@ export function readWalkmesh(readMem) {
   const access = new Int16Array(count * 3);
   for (let i = 0; i < count * 3; i++) access[i] = s16(ab, i * 2);
   return { count, verts, access, blocked: Uint8Array.from(blocked) };
+}
+
+/**
+ * #120 stretch 3, budget 2, attempt 2: a mesh from one source alone, for
+ * when readWalkmesh's two sources disagree (its 'pointers' error).
+ *   'vars':   g_WalkmeshTriangles and g_WalkmeshAccesses, which the field
+ *             module's movement code uses. The count is (accesses -
+ *             triangles) / triangleSize, and the FieldWalkmesh header just
+ *             before the triangles must hold the same count.
+ *   'header': D_8009A044's FieldWalkmesh alone (its count, data right after),
+ *             without the two variables.
+ * Returns the mesh, or { error } ('header', 'walkmesh', 'count', 'source').
+ * Which source matches the game after a battle is a hypothesis that Tier 2
+ * tests; readWalkmesh stays the strict default.
+ */
+export function readWalkmeshFrom(readMem, source) {
+  const W = WALKMESH;
+  if (source === 'vars') {
+    const vars = safeRead(readMem, W.trianglesVar, 4);
+    const avar = safeRead(readMem, W.accessesVar, 4);
+    if (!vars || !avar) return { error: 'walkmesh' };
+    const tri = u32(vars, 0);
+    const span = u32(avar, 0) - tri;
+    if (span <= 0 || span % W.triangleSize !== 0) return { error: 'count' };
+    const count = span / W.triangleSize;
+    if (count < 1 || count > W.maxTriangles) return { error: 'count' };
+    const head = safeRead(readMem, tri - W.dataOffset, 4);
+    if (!head) return { error: 'walkmesh' };
+    if (u16(head, 0) !== count) return { error: 'count' };
+    return meshAt(readMem, tri, count);
+  }
+  if (source === 'header') {
+    const ref = safeRead(readMem, W.headerRef, 4);
+    if (!ref) return { error: 'header' };
+    const hdr = safeRead(readMem, u32(ref, 0), 4);
+    if (!hdr) return { error: 'header' };
+    const base = u32(hdr, 0);
+    const head = safeRead(readMem, base, 4);
+    if (!head) return { error: 'walkmesh' };
+    const count = u16(head, 0);
+    if (count < 1 || count > W.maxTriangles) return { error: 'count' };
+    return meshAt(readMem, base + W.dataOffset, count);
+  }
+  return { error: 'source' };
 }
 
 /** Whether a move may enter triangle t (locks: honour blockedAccesses). */

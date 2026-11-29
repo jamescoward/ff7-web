@@ -34,6 +34,7 @@ import {
   readPlayer,
   readS16,
   readWalkmesh,
+  readWalkmeshFrom,
   routeGoal,
   steerPoint,
   windowWaiting,
@@ -67,7 +68,8 @@ export const ROUTE_OUTCOME = Object.freeze({ reached: 1, stuck: 2, timeout: 3, l
  * the `battle` press groups are pressed in turn, as BATTLE_EVERY below).
  * Stretch 3, budget 2: mfail: why the first failed re-plan read after a
  * drive failed (replanCode: 1-4 walkmesh errors, 5 no player, 6 triangle
- * index out of range; 0 none failed); mwait: the most frames a re-plan
+ * index out of range; MESH_FALLBACK 7/8 when the step's meshFallback used
+ * one source's mesh instead; 0 none failed); mwait: the most frames a re-plan
  * waited for a good read (up to REPLAN_WAIT; the outcome says whether it
  * came); mpos: the player's triangle index + 1 at that first failure (0 no
  * player or none failed).
@@ -219,6 +221,17 @@ export function runRoute(backend, step, frame) {
         why = replanCode(again, here);
       }
       res.mwait = Math.max(res.mwait, waited);
+      // Attempt 2 (budget 2): still disagreeing after the wait, and the step
+      // allows it: try each source alone (mfail 7 the overlay variables', 8
+      // the header's; it stays 4 when neither is consistent).
+      if (why === 4 && step.meshFallback) {
+        const fb = meshFallback(readMem, here);
+        if (fb) {
+          again = fb.mesh;
+          why = 0;
+          if (res.mfail === 4) res.mfail = fb.code;
+        }
+      }
       if (why !== 0) {
         res.outcome = ROUTE_OUTCOME.noMesh;
         break;
@@ -313,6 +326,23 @@ export function runRoute(backend, step, frame) {
   const talkable = res.outcome === ROUTE_OUTCOME.reached || res.outcome === ROUTE_OUTCOME.stuck;
   if (step.talk && goal.kind === 'model' && talkable) talkPhase(readMem, goal, cd, step.talk, frame, res, step.ask);
   return res;
+}
+
+/** mfail codes when the step's meshFallback found a consistent mesh from one source (#120 stretch 3, budget 2, attempt 2). */
+export const MESH_FALLBACK = Object.freeze({ vars: 7, header: 8 });
+
+/**
+ * The first single-source mesh (readWalkmeshFrom: the overlay variables',
+ * then the header's) that reads and holds the player's triangle:
+ * { mesh, code } (code from MESH_FALLBACK), or null.
+ */
+export function meshFallback(readMem, me) {
+  if (!me) return null;
+  for (const source of ['vars', 'header']) {
+    const mesh = readWalkmeshFrom(readMem, source);
+    if (!mesh.error && me.posI < mesh.count) return { mesh, code: MESH_FALLBACK[source] };
+  }
+  return null;
 }
 
 /** Frames a re-plan after a scene drive waits for a readable walkmesh and player (#120 stretch 3). */

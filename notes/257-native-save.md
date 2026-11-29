@@ -105,3 +105,43 @@ Reading:
 
 ### Confirmation (this push)
 The seven Save-screen entries move to `confirmed`, with their Tier 2 evidence, and `menuOverlay` gains value 10 (`save`). The scenario files changed only in their descriptions (the entries' status), so this push's Tier 2 run is the second run of the same 32a/32b inputs. Acceptance needs both runs green with identical metrics.
+
+# Part 2: the native Save panel (Labs flag `native-save`)
+
+## What it does
+`web/js/native-save.js`, off by default, `tier3-deferred`.
+- **When it shows:** while `saveScreen()` (new in `semantic/layer.js`) reads a page. That needs a confirmed gameState of world (3) or menu (5), a confirmed `menuOverlay` of 10, and a `saveScreenState` that is a known page (`SAVE_PAGES`).
+  - The world map runs the Save screen with gameState still 3 (#226).
+  - gameState 5 (the field menu at a save point) is allowed, but it has not been measured (#131).
+- **The 15 file buttons:** each file is marked used, empty or `?`. A file counts as used when either source says so:
+  - the card bytes the page holds (`cardSaveFiles`: the PS1 card directory's `BASCUS-94163FF7-Snn` names, frames 1-15; names only);
+  - the game's `saveSlotMask`, once the game has read the card.
+- **Taps:**
+  - A tap on an empty file runs `saveFilePlan` from the read `{ row, offset }`.
+  - Each step is checked with `saveFileCursor`, the same pair check as `itemSlotCursor`.
+  - Between presses, while `saveFileScrolling` is non-zero, the executor is not stepped. The game ignores presses during the scroll, and takes Circle only once the scroll has ended.
+  - Then the panel presses Circle and waits for page `confirm` with `saveConfirmRow` 0 (Yes). It presses Circle again only after `RELEASE_FRAMES` (6) game frames with nothing held.
+  - It then reads the mask and the card until `saveOutcome` says saved: the mask has the bit, the card's directory has the file, and the card digest changed. Otherwise, after `CHECK_POLLS`, it says "No change seen".
+- **Overwriting:** a used file asks "Overwrite file N?" in the panel. Nothing is pressed until Overwrite.
+- **Stops:** the panel stops with no further input when:
+  - the cursor goes off the plan;
+  - the file list closes during the plan;
+  - the prompt does not open (`PROMPT_POLLS`), or opens on No;
+  - a scroll does not end.
+- **Other buttons:**
+  - "Use card 1" presses Circle on the card page while `saveCardRow` reads 0.
+  - Back presses Cross.
+  - Hide uncovers the picture until the Save screen closes.
+- **Input only:** the page writes no memory and no card bytes. The card is read through `backend.getCard()`.
+
+## Found while testing (Tier 1)
+- **Back-to-back presses:** the first version pressed Yes as soon as a poll saw the prompt, which could be within a frame of the first Circle's release. A frame-sampled pad would then see one long hold. The browser test caught this as a 1-in-8 flake. The fix is `RELEASE_FRAMES`. After it, the flow tests passed 10 loops out of 10.
+- **Landscape:** the top bar sits over the picture's top-left. The panel gets a landscape `padding-top`, so file row 1 is tappable. The native Item, Equip and Materia panels have the same overlap; this was not changed here.
+
+## Not verified
+- On the real game, through the panel:
+  - nothing in part 2 was run in Tier 2: the validator's 128-scenario cap is reached (part 1);
+  - the press timing (100 ms holds, the 6-frame release gap) is not measured;
+  - the gameState 5 path (save points) is not measured;
+  - the page's `getCard()` is assumed to show the save within `CHECK_POLLS` (4 s).
+- Tier 3 (iPhone) is deferred to the owner's return (#123).

@@ -727,3 +727,26 @@ Boots from `touch-s3-end` (field 119, kept by `touch-s3-md1-2-gw1`). In the PS1 
   - `out_g` 6: the gateway is unused, or it has no walkable triangle.
   - `out_g` 2 or 3 with `scenes` > 0: a scene or a door holds Cloud. The next step is a talk (`to: { model }`).
   - `out_g` 5 at the start (`path` 0): the walkmesh's sources disagree at boot too. The start read then needs the same fallback.
+
+### Attempt 1 results (`75354a2`; tier2 check 141489911250, tier2-eval 46308673959): 131 pass, 4 fail (probes, by design)
+| probe | status | out_g | path | locked | scenes | smode | battles | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|
+| `touch-s4r-gw0` | pass | 1 (reached) | 1 | 1 | 0 | 0 | 0 | 1 | 118 |
+| `touch-s4r-gw1` | fail | 2 (stuck) | 0 | 1 | 0 | 0 | 0 | 2 | 119 |
+| `touch-s4r-gw2` | pass | 1 (reached) | 4 | 1 | 0 | 0 | 0 | 1 | **120** |
+| `touch-s4r-gw3` | fail | 6 (no goal) | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+| `touch-s4r-gw4` | fail | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+| `touch-s4r-gw5` | fail | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+
+The other 129 scenarios are unchanged, including `touch-s3-md1-2-gw1` (out_g 1, mfail 8, map_cur 119, match 1).
+- **Gateway 0 leads back to md1_2** (118). It is in Cloud's arrival triangle.
+- **Gateway 2 leads to field 120**, 4 triangles away, with no scene and no battle on the way. This is the way on (in the PS1 field list, 120 would be `nmkin_1`, which is a source claim).
+- Gateway 1 has no path that respects locked accesses (path 0; one triangle in the field is blocked). The free path stalls 2 triangles short. Where it leads isn't known. It isn't needed for the chain.
+- Gateways 3–5 are unused (out_g 6).
+- At boot the walkmesh reads cleanly in field 119: the stale-pointer problem seen after md1_2's battle doesn't carry over a field change.
+
+### Stretch 4 scenario (`touch-s4-f119-gw2`)
+- It replaces the probes. It boots from `touch-s3-end`, waits 30 frames, routes to gateway 2 with the same limits, battle groups and `meshFallback`, then waits 600 frames.
+- End checks: field mode, `map_cur` = 120 (`at_end`), HP in 1..9999, and a rerun `match`. It keeps snapshot `touch-s4-end` for stretch 5.
+- Metrics: `out_g remain battles mfail map_cur at_end match`.
+- Merge needs two green Tier 2 runs with identical metrics (as stretches 2 and 3) and a reviewer PASS.

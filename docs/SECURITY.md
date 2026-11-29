@@ -41,7 +41,7 @@ Agents may write code that runs against game data, provided that code runs only 
    - `harness/private-eval/`
    - `harness/baselines/`
 
-**Accepted residual risk:** low-bandwidth leakage through scenario pass/fail results. This is mitigated by limits on scenarios per run (at most 128, with 8 metrics each: at most about 34 kbit per run, all of it numbers and statuses; `notes/34-validator.md`) and summary-only reporting. The owner raised the cap from 32 to 64 on 2026-11-06 (#109), and from 64 to 128 on 2026-11-18 (#81).
+**Accepted residual risk:** low-bandwidth leakage through scenario pass/fail results. This is mitigated by limits on scenarios per run (at most 192, with 8 metrics each: at most about 52 kbit per run, all of it numbers and statuses; `notes/34-validator.md`) and summary-only reporting. The owner raised the cap from 32 to 64 on 2026-11-06 (#109), from 64 to 128 on 2026-11-18 (#81), and from 128 to 192 on 2026-11-29 (#120).
 
 ## Third-party services
 Device clouds, hosted previews and similar services receive only original code and homebrew test programs, never game data.

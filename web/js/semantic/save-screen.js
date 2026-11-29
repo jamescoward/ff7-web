@@ -97,3 +97,101 @@ export function saveFilesUsed(mask) {
   if (!Number.isInteger(mask) || mask < 0 || mask > 0xffff) return null;
   return Array.from({ length: SAVE_FILES }, (_, i) => ((mask >> i) & 1) === 1);
 }
+
+// ---------------------------------------------------------------------------
+// #257 part 2: what the native Save panel (Labs flag `native-save`) needs.
+
+/**
+ * saveScreenState values as page names (a source claim, each value seen in
+ * Tier 2 except format): 'card' choosing a card, 'checking' reading it,
+ * 'file' choosing a file, 'confirm' the Yes/No prompt, 'saving' writing.
+ * Any other value is no known page.
+ */
+export const SAVE_PAGES = Object.freeze({
+  [SAVE_SCREEN.card]: 'card',
+  [SAVE_SCREEN.file]: 'file',
+  [SAVE_SCREEN.checking]: 'checking',
+  [SAVE_SCREEN.checked]: 'checking',
+  [SAVE_SCREEN.saving]: 'saving',
+  [SAVE_SCREEN.format]: 'format',
+  [SAVE_SCREEN.confirm]: 'confirm',
+});
+
+/**
+ * The cursor a plan executor should see for a saveFilePlan: the file index
+ * offset + row when the read pair is the one the plan expects at that index
+ * (or is not a planned index at all), -1 when the index is planned but the
+ * pair is not (so the executor stops), null when the pair is unread or out
+ * of range. As itemSlotCursor does for the Item list (#256).
+ */
+export function saveFileCursor(plan, read) {
+  const index = saveFileIndex(read?.row, read?.offset);
+  if (index === null) return null;
+  const want = new Map();
+  if (plan?.start) want.set(plan.from, plan.start);
+  for (const s of plan?.steps ?? []) want.set(s.expect, { row: s.row, offset: s.offset });
+  const w = want.get(index);
+  if (w && (w.row !== read.row || w.offset !== read.offset)) return -1;
+  return index;
+}
+
+/**
+ * FF7 (USA) save files on a memory card are named BASCUS-94163FF7-S01 to
+ * -S15, one per FF7 file number (the PS1 card directory's file name; the
+ * project's generated saves use the same names, runner/test/unit/savegen.test.js).
+ */
+export const SAVE_FILE_NAME_PREFIX = 'BASCUS-94163FF7-S';
+
+const CARD_BYTES = 128 * 1024;
+const CARD_FRAME = 128;
+const CARD_BLOCKS = 15;
+const DIR_IN_USE_FIRST = 0x51; // directory entry state: in use, first block of a file
+const DIR_NAME_AT = 0x0a;
+const DIR_NAME_MAX = 20;
+
+/**
+ * Which FF7 files a raw 128 KiB PS1 memory card image holds, from its
+ * directory frames 1-15 (generic PS1 card layout: state byte 0x51 is the first
+ * block of a file in use, the file name is ASCII at +0x0A). Returns 15
+ * booleans (index i = file i + 1), or null unless `bytes` looks like a card
+ * ("MC" header, 128 KiB). Reads names only, never save contents.
+ */
+export function cardSaveFiles(bytes) {
+  if (!bytes || typeof bytes.length !== 'number' || bytes.length !== CARD_BYTES) return null;
+  if (bytes[0] !== 0x4d || bytes[1] !== 0x43) return null;
+  const used = new Array(SAVE_FILES).fill(false);
+  for (let block = 1; block <= CARD_BLOCKS; block++) {
+    const at = block * CARD_FRAME;
+    if (bytes[at] !== DIR_IN_USE_FIRST) continue;
+    let name = '';
+    for (let i = 0; i < DIR_NAME_MAX; i++) {
+      const c = bytes[at + DIR_NAME_AT + i];
+      if (c === 0) break;
+      name += String.fromCharCode(c);
+    }
+    if (!name.startsWith(SAVE_FILE_NAME_PREFIX)) continue;
+    const digits = name.slice(SAVE_FILE_NAME_PREFIX.length);
+    if (!/^\d\d$/.test(digits)) continue;
+    const n = Number(digits);
+    if (n >= 1 && n <= SAVE_FILES) used[n - 1] = true;
+  }
+  return used;
+}
+
+/**
+ * Did a save to file index `file` (0-14) take effect? `before` and `after`
+ * are { mask, files, digest }: saveSlotMask (or null), cardSaveFiles() (or
+ * null) and any change-detection number for the whole card (or null).
+ * saved is true only when the game's mask has the file's bit, the card's
+ * directory holds that file, and the card bytes changed. Each part is also
+ * reported, so a caller can say what was and was not seen.
+ */
+export function saveOutcome(before, after, file) {
+  if (!Number.isInteger(file) || file < 0 || file >= SAVE_FILES) throw new RangeError(`file must be a file index 0..${SAVE_FILES - 1}, got ${file}`);
+  const bit = 1 << file;
+  const maskHas = Number.isInteger(after?.mask) && (after.mask & bit) !== 0;
+  const cardHas = Array.isArray(after?.files) && after.files[file] === true;
+  const cardChanged = Number.isInteger(before?.digest) && Number.isInteger(after?.digest) && before.digest !== after.digest;
+  const wasUsed = Array.isArray(before?.files) ? before.files[file] === true : null;
+  return Object.freeze({ saved: maskHas && cardHas && cardChanged, maskHas, cardHas, cardChanged, wasUsed });
+}

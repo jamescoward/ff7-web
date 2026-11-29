@@ -89,6 +89,19 @@ export const ITEM_SCREEN_ACTIONS = Object.freeze({
 });
 
 /**
+ * Native Save screen actions (#257 part 2, Labs flag `native-save`).
+ * `select` (Circle) chooses the card on the card page (saveScreenState 0 to
+ * 2, save-boot-33b), opens the Yes/No prompt on the file page (1 to 7) and
+ * takes Yes there (7 to 4, save-boot-32a). Back presses Cross, the menus'
+ * cancel button; where it goes from each page is a source claim only
+ * (SAVEMENU_HandleSave), not measured.
+ */
+export const SAVE_SCREEN_ACTIONS = Object.freeze({
+  select: Object.freeze({ id: 'select', label: 'Use card 1', button: 'circle' }),
+  back: Object.freeze({ id: 'back', label: 'Back ✕', button: 'cross' }),
+});
+
+/**
  * Native Equip screen actions (#121, Labs flag `native-equip`). A tap on
  * the first spare weapon presses `select` twice (the Weapon slot, then the
  * list's first entry; save-boot-15c, semantic/equip-screen.js). Back

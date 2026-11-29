@@ -423,6 +423,13 @@ export function playthrough2Scenario(segment) {
  */
 export const S3_BOOT = 'touch-md1-2';
 export const S3_GATEWAY = 1;
+/**
+ * Where gateway 1 leads: field 119 (0x77), measured in Tier 2 on PR #297
+ * (3f951b5, budget 2 attempt 2: out_g 1, left 1, map_cur 119, mfail 8).
+ */
+export const S3_END_FIELD = 119;
+/** The snapshot stretch 3 keeps at its end, for the next stretch to boot from. */
+export const S3_SNAPSHOT = 'touch-s3-end';
 export const S3_SEGMENT = 'touch-3-md1-2-gw1';
 export const S3_ROUTE = Object.freeze({ timeout: 24000, patience: 120, detour: 6, nudge: 300, scene: 6000 });
 export const S3_BATTLE = Object.freeze([BATTLE_PANEL_ACTIONS.select.button, BATTLE_PANEL_ACTIONS.confirm.button]);
@@ -455,21 +462,22 @@ export function playthrough3Scenario(segment) {
     format: 2,
     tier: 2,
     name: 'touch-s3-md1-2-gw1',
-    description: `#120 stretch 3 (budget 2, attempt 2), played with touch-layer actions only: boots from ${S3_BOOT} (kept by touch-s2-md1-2) and plays the generated segment ${segment.name} (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). End checks: field mode, the field ID is no longer md1_2 (left), Cloud's HP is above 0, and a rerun matches (match). Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), remain (triangles left to the goal), mfail (why the first re-plan read after a drive failed: 1-4 walkmesh header, data, count, pointers; 5 no player; 6 triangle index out of range; 7 or 8 the pointers disagreed and the overlay variables' (7) or the header's (8) mesh was used instead; 0 none), mwait (frames the re-plan waited for a good read, at most 600), mpos (the player's triangle index + 1 at that failure), map_cur (the field ID at the end, raw), left and match (1 holds, 0 not). Only those numbers leave.`,
+    description: `#120 stretch 3 (budget 2, attempt 2, end pinned), played with touch-layer actions only: boots from ${S3_BOOT} (kept by touch-s2-md1-2) and plays the generated segment ${segment.name} (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). End checks: field mode, the field ID is ${S3_END_FIELD} (0x${S3_END_FIELD.toString(16)}, where gateway 1 leads; at_end), Cloud's HP is above 0, and a rerun matches (match). Keeps snapshot ${S3_SNAPSHOT} for the next stretch. Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), remain (triangles left to the goal), mfail (why the first re-plan read after a drive failed: 1-4 walkmesh header, data, count, pointers; 5 no player; 6 triangle index out of range; 7 or 8 the pointers disagreed and the overlay variables' (7) or the header's (8) mesh was used instead; 0 none), mwait (frames the re-plan waited for a good read, at most 600), mpos (the player's triangle index + 1 at that failure), map_cur (the field ID at the end, raw), at_end and match (1 holds, 0 not). Only those numbers leave.`,
     boot: { from: S3_BOOT },
     memory: {
       game_state: MEMORY.game_state,
-      map_cur: { ...MEMORY.map_cur, description: MEMORY.map_cur.description.replace('md1_1 0x75', 'md1_1 0x75, md1_2 0x76') },
+      map_cur: { ...MEMORY.map_cur, description: MEMORY.map_cur.description.replace('md1_1 0x75', `md1_1 0x75, md1_2 0x76, gateway 1 of md1_2 ${S3_END_FIELD}`) },
       hp0: MEMORY.hp0,
     },
     input: [{ segment: segment.name }],
     assert: [
       { expect: { mem: 'game_state', equals: 1 } },
-      { expect: { mem: 'map_cur', differs: MD1_2 }, metric: 'left' },
+      { expect: { mem: 'map_cur', equals: S3_END_FIELD }, metric: 'at_end' },
       { expect: { mem: 'hp0', in: [1, 9999] } },
       { sameState: 'rerun', metric: 'match' },
     ],
-    metrics: ['out_g', 'remain', 'mfail', 'mwait', 'mpos', 'map_cur', 'left', 'match'],
+    snapshot: S3_SNAPSHOT,
+    metrics: ['out_g', 'remain', 'mfail', 'mwait', 'mpos', 'map_cur', 'at_end', 'match'],
   };
 }
 

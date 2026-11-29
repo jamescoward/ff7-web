@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { S3_BATTLE, S3_BOOT, S3_GATEWAY, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
+import { S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, BATTLE_WIDGET_COMMAND, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET } from '../../../semantic/addresses.js';
 import { BATTLE_PANEL_ACTIONS, FIELD_ACTIONS, NAMING_ACTIONS } from '../../../semantic/controls.js';
 
@@ -166,6 +166,16 @@ describe('#120 stretch 3 attempt 2 (touch-s3-md1-2-gw1)', () => {
     assert.deepEqual(sc.input, [{ segment: seg.name }]);
     assert.ok(sc.metrics.length <= 8);
     assert.deepEqual(seg.steps.find((s) => s.route).route.to, { gateway: S3_GATEWAY });
+  });
+
+  test('pins the field gateway 1 leads to, and keeps a snapshot there for the next stretch', () => {
+    const sc = playthrough3Scenario(stretch3());
+    assert.equal(S3_END_FIELD, 119, 'measured in Tier 2 (PR #297, 3f951b5)');
+    assert.deepEqual(sc.assert.find((a) => a.metric === 'at_end'), { expect: { mem: 'map_cur', equals: S3_END_FIELD }, metric: 'at_end' });
+    assert.ok(sc.assert.some((a) => a.expect && a.expect.mem === 'game_state' && a.expect.equals === 1), 'field mode');
+    assert.ok(sc.assert.some((a) => a.sameState === 'rerun' && a.metric === 'match'));
+    assert.equal(sc.snapshot, S3_SNAPSHOT);
+    assert.ok(stretch3().steps.find((s) => s.route).route.meshFallback, 'the single-source fallback is on');
   });
 
   test('battles are driven with the battle panel\'s select and Confirm only; no raw button script', () => {

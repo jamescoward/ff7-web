@@ -698,3 +698,12 @@ The other 126 scenarios are unchanged, including `touch-s2-md1-2`: named 929, nl
 - `touch-s3-md1-2-gw1` turns it on. Its metrics are unchanged; `mfail` now also says which source was used.
 - Toy tests: a permanently stale triangles variable, with the player free to move. Without the option the route ends with no walkmesh. With it, the route waits the full 600 frames, then uses the header's mesh (8) and reaches the gateway. A mutation that drops the fallback fails the test. Unit tests for both sources: a stale variable, a stale header, and a count mismatch.
 - **Hypothesis to test in Tier 2:** a source that passes its own consistency check describes the mesh the game moves Cloud on. If the route then stalls or misses the gateway, the chosen source is wrong for this field. Attempt 3 would then force the other source.
+
+### Attempt 2 results (`3f951b5`; tier2 check 141354162732): 129 pass, 0 fail
+| out_g | remain | mfail | mwait | mpos | map_cur | left | match |
+|---|---|---|---|---|---|---|---|
+| **1 (reached)** | 1 | **8 (header's mesh)** | 600 | 32 | **119** | **1** | 1 |
+
+- **Cloud leaves md1_2 through gateway 1 to field 119**, with touch-layer actions only, and the rerun matches.
+- After md1_2's battle, the header's walkmesh is the one the game moves Cloud on. The overlay variables stay different, or fail their own check: the fallback tries them first and didn't take them. Which of those two it is isn't reported.
+- Next push: the end is pinned (`map_cur` equals 119, metric `at_end`, replacing `left`), and the scenario keeps snapshot `touch-s3-end` for the next stretch. Two green Tier 2 runs with identical metrics are needed before merging, as for stretch 2.

@@ -117,8 +117,8 @@ Agents may merge their own PRs when **all** of these hold:
 
 Use squash-merge. PRs that touch protected paths get the `needs-owner` label and wait for the owner. Until the CI checks exist (before M1's harness lands), the "required checks" are the commands listed in the PR report, and they must have been run and pass.
 
-## Trip mode (2026-11-09 to 2026-12-05)
-The owner is away and checks nothing until they return (owner decision, 2026-11-06). Scheduled sessions keep working under these extra rules. They apply while this section is here; the owner removes it on return.
+## Trip mode (2026-11-09 to 2026-12-22)
+The owner is away and checks nothing until they return (owner decision, 2026-11-06; extended to 2026-12-22, owner, 2026-11-29, because the subscription continues). Scheduled sessions keep working under these extra rules. They apply while this section is here; the owner removes it on return.
 
 1. **Pause switch.** Before anything else, list open issues with the label `agents-paused`. If there is one, exit without changing anything.
 2. **One implementer at a time.** If an open PR or a `status:in-progress` issue got a push or comment in the last 90 minutes from another session, assume that session is still working: don't touch its branch. Take other ready work that doesn't overlap, or exit.
@@ -138,7 +138,7 @@ The owner is away and checks nothing until they return (owner decision, 2026-11-
    - **Overflow (owner, 2026-11-08).** When no UI-lane issue is ready or in flight, the second implementer may take one ready game-state issue that nothing blocks and no one has claimed, preferring #130, #117 and #112 in that order. It claims the issue first (protocol step 3), so the main implementer then leaves it alone. It never takes #81, #111, #120 or #121, which stay with the main implementer, and it keeps rule 2 (no branch another session touched in the last 90 minutes). Tier 2 runs are shared, so it batches hypotheses as usual.
    - **After 2026-11-25** the second subscription has ended: the main implementer takes any ready issue, in either lane. A UI-lane or overflow claim the second implementer left open counts as abandoned from then on.
    - A lane issue already claimed by the other implementer stays with it.
-10. **Hand-off before the subscription ends.** The last scheduled run (2026-12-04) brings `STATUS.md` up to date for the owner's return, finishes or checkpoints in-flight work, and posts a final digest.
+10. **Hand-off before the subscription ends** (now: before the owner returns). The last scheduled run (2026-12-21) brings `STATUS.md` up to date for the owner's return, finishes or checkpoints in-flight work, and posts a final digest. Its scheduled prompt may still say the subscription ends on 2026-12-05; that is out of date: the subscription continues and the owner returns on 2026-12-22 (owner, 2026-11-29).
 11. **Defaults over owner decisions** (owner, 2026-11-18; `docs/decisions/2026-11-18-defaults-over-owner-decisions.md`). A reversible choice no longer parks an issue with `needs-owner`: pick a sensible default, record it as a `Decision (agent default, …)` comment on the issue, list it in the digest, and carry on. This covers UI and layout (landscape especially), Labs-flagged feature design, planning, and **one** fresh 3-attempt budget per issue after a reported 3/3 stop. Protected paths, the trust boundary, licences and anything against `CLAUDE.md` still need the owner.
 
 ## Running out of quota

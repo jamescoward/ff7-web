@@ -39,7 +39,7 @@ Each rule has a test in `test/validate.test.js`.
 
 | Hostile input | Rule | Result |
 |---|---|---|
-| Huge file (also a sparse 4 GiB file) | Read at most 64 KiB + 1 bytes | reject `too-large` |
+| Huge file (also a sparse 4 GiB file) | Read at most 96 KiB + 1 bytes (64 KiB until 2026-11-29) | reject `too-large` |
 | Deep nesting | String-aware bracket depth > 6, checked before `JSON.parse` | reject `too-deep` |
 | Long strings | Names `^[a-z0-9][a-z0-9-]{0,63}$`, metric keys `^[a-z][a-z0-9_]{0,31}$` | reject `schema` |
 | Text hidden in numbers | Integers within ±2³²; other numbers with ≤ 3 decimal places and within ±10⁶; must be finite | reject `schema` |
@@ -47,7 +47,7 @@ Each rule has a test in `test/validate.test.js`.
 | Non-UTF-8 bytes (invalid, overlong, surrogates, truncated) | `TextDecoder` with `fatal: true` | reject `not-utf8` |
 | Symlinks | `lstat` before opening, then `O_NOFOLLOW`; the directory itself is checked with `lstat` | reject `not-regular-file` / `bad-directory` |
 | FIFOs, devices, directories | Opened with `O_NONBLOCK`; `fstat` must be a regular file | reject `not-regular-file` |
-| More than 128 scenarios (32 until #109, 64 until 2026-11-18) | — | reject `too-many-scenarios` |
+| More than 192 scenarios (32 until #109, 64 until 2026-11-18, 128 until 2026-11-29) | — | reject `too-many-scenarios` |
 | A name not in `--expect` (free text) | Names must be listed | reject `unexpected-name` |
 | A metric key not listed for its scenario | Keys must be listed per scenario | reject `unexpected-metric` |
 | Information in the order | Scenarios sorted by name, keys sorted | normalised |
@@ -56,14 +56,14 @@ Each rule has a test in `test/validate.test.js`.
 | Sandbox report | Only `limits_hit` names from a fixed list | other fields dropped |
 | Malformed report or expect file | Error messages never quote the file | exit 2 |
 
-**Summary size:** at most `SUMMARY_MAX_BYTES` = 64 KiB (16 KiB until #109, 32 KiB until 2026-11-18), checked at run time. A test builds the worst case (128 scenarios with 64-character names, 8 metrics each, all 4 limits) and measures it under the cap.
+**Summary size:** at most `SUMMARY_MAX_BYTES` = 96 KiB (16 KiB until #109, 32 KiB until 2026-11-18, 64 KiB until 2026-11-29), checked at run time. A test builds the worst case (`MAX_SCENARIOS` scenarios with 64-character names, 8 metrics each, all 4 limits) and measures it under the cap.
 
 **What can leak:** names, keys and order are fixed before the run. A hostile program controls only these:
 - which expected scenarios report, and each one's status (4 outcomes per scenario);
 - which expected keys are present, and their values. Integers range over ±2³²; other numbers have 3 decimals within ±10⁶, about 33 bits each.
 - a rejection reason, as an alternative outcome.
 
-That is at most 128 × (2 + 8 × 33.3) + log₂(14) ≈ **34.4 kbit per run, all of it numbers and statuses** (32 scenarios and 8.6 kbit until #109; 64 scenarios and 17.2 kbit until 2026-11-18, when the owner raised the cap to 128 for #81, #120, #121 and #135). Add up to 4 bits if the program deliberately hits sandbox limits. Each metric's 33.3 bits is log₂(2³³+1 integers + 2·10⁹ three-decimal floats + absent). A test computes this from the constants and fails above 35 kbit (9 kbit before #109, 18 kbit before 2026-11-18). Reviewer round 2 checked the arithmetic; the first draft of this note said 34.2 bits per metric and 8.8 kbit, which overstated it. To narrow it, lower `MAX_METRICS` or `MAX_INT`.
+That is at most 192 × (2 + 8 × 33.3) + log₂(14) ≈ **51.5 kbit per run, all of it numbers and statuses** (32 scenarios and 8.6 kbit until #109; 64 scenarios and 17.2 kbit until 2026-11-18, when the owner raised the cap to 128 for #81, #120, #121 and #135; 128 scenarios and 34.4 kbit until 2026-11-29, when the owner raised it to 192 for #120 and #257). Add up to 4 bits if the program deliberately hits sandbox limits. Each metric's 33.3 bits is log₂(2³³+1 integers + 2·10⁹ three-decimal floats + absent). A test computes this from the constants and fails above 52 kbit (9 kbit before #109, 18 kbit before 2026-11-18, 35 kbit before 2026-11-29). Reviewer round 2 checked the arithmetic; the first draft of this note said 34.2 bits per metric and 8.8 kbit, which overstated it. To narrow it, lower `MAX_METRICS` or `MAX_INT`.
 
 ## Why the validator doesn't use `runner/schema.js`
 

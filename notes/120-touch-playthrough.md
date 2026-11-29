@@ -759,3 +759,11 @@ The other 129 scenarios are unchanged, including `touch-s3-md1-2-gw1` (out_g 1, 
 - **Cloud leaves field 119 through gateway 2 to field 120**, with touch-layer actions only, and the rerun matches. There was no battle, and the walkmesh read cleanly (no fallback needed).
 - All other scenarios are unchanged (`touch-s3-md1-2-gw1`: out_g 1, mfail 8, map_cur 119, match 1).
 - This notes push is run 2, which checks the metrics repeat.
+
+### Stretch 4 run 2 (`5ad2556`; tier2 check 141505512034, tier2-eval 46313621971): 130 pass, 0 fail
+| out_g | remain | battles | mfail | map_cur | at_end | match |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 0 | 120 | 1 | 1 |
+
+- Identical to run 1, so the route is deterministic over two Tier 2 runs. Snapshot `touch-s4-end` is kept at field 120.
+- **Stretch 4 is done.** Stretch 5 boots from `touch-s4-end` and starts with gateway probes in field 120, as stretches 3 and 4 did.

@@ -34,6 +34,7 @@ import {
   readPlayer,
   readS16,
   readWalkmesh,
+  readWalkmeshFrom,
   routeGoal,
   steerPoint,
   windowWaiting,
@@ -63,10 +64,19 @@ export const ROUTE_OUTCOME = Object.freeze({ reached: 1, stuck: 2, timeout: 3, l
  * Budget 4 attempt 2: wlast: the windows' states when the last scene drive
  * ended (windowStates: window i's state in bits 4i..4i+3; 0 no drive or all
  * closed); wpress: Interact presses the drives made on waiting windows.
+ * #120 stretch 3: battles: battles entered during scene drives (in each,
+ * the `battle` press groups are pressed in turn, as BATTLE_EVERY below).
+ * Stretch 3, budget 2: mfail: why the first failed re-plan read after a
+ * drive failed (replanCode: 1-4 walkmesh errors, 5 no player, 6 triangle
+ * index out of range; MESH_FALLBACK 7/8 when the step's meshFallback used
+ * one source's mesh instead; 0 none failed); mwait: the most frames a re-plan
+ * waited for a good read (up to REPLAN_WAIT; the outcome says whether it
+ * came); mpos: the player's triangle index + 1 at that first failure (0 no
+ * player or none failed).
  * #168: ask: the first window (index + 1) the talk phase saw waiting in
  * state 6 with its pointer enabled, a choice (0: none; needs step.ask).
  */
-export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'ask']);
+export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'ask', 'battles', 'mfail', 'mwait', 'mpos']);
 /** Frames without moving before a route counts as stuck (a step's `patience` overrides it). */
 export const ROUTE_STUCK_FRAMES = 60;
 /** Most legs one step may report (metrics are 8 a scenario; more go to later scenarios with legFrom). */
@@ -89,9 +99,12 @@ export const SCENE_QUIET = 90;
 /** Naming screen: each press group of `naming` is held this many frames, one group every NAME_EVERY frames, in turn. */
 export const NAME_HOLD = 4;
 export const NAME_EVERY = 30;
+/** Battle (stretch 3): each press group of `battle` is held this many frames, one group every BATTLE_EVERY frames, in turn. */
+export const BATTLE_HOLD = 4;
+export const BATTLE_EVERY = 30;
 
 /** A result with nothing done: every report 0, no legs. */
-export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, ask: 0 });
+export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, ask: 0, battles: 0, mfail: 0, mwait: 0, mpos: 0 });
 
 /**
  * Run a route step on a backend. step: { to: { gateway } | { model },
@@ -115,6 +128,8 @@ export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, fram
  *   every window has been closed in field mode for SCENE_QUIET frames. Then
  *   the walkmesh is read again and the route re-planned.
  * - naming: press groups (arrays of pad button names) for the naming screen.
+ * - battle (stretch 3): press groups for battle mode (gameState 2) inside a
+ *   scene drive, held BATTLE_HOLD frames, one every BATTLE_EVERY, in turn.
  * - ask (#168, with talk): 'note' records the first choice window the talk
  *   phase sees (a window in state 6 with pointerEnabled 1) and presses on
  *   through it, which picks the option under the pointer; 'stop' records it
@@ -186,13 +201,38 @@ export function runRoute(backend, step, frame) {
         frame(padMask(buttons));
         codes.push(-1);
       };
-      driveScene(readMem, Math.min(scene, step.timeout - codes.length), pressButtons, step.naming ?? [], res, () => codes.length, step.ask);
+      driveScene(readMem, Math.min(scene, step.timeout - codes.length), pressButtons, { naming: step.naming ?? [], battle: step.battle ?? [], ask: step.ask }, res, () => codes.length);
       if (goalReached(readMem, goal, startField)) continue;
       if (readS16(readMem, ROUTE_WATCH.gameState) !== ROUTE_WATCH.fieldMode) continue; // still out: the timeout or the next drive ends it
       // A menu or a scene may have reloaded the field: read the walkmesh again and re-plan.
-      const again = readWalkmesh(readMem);
-      const here = readPlayer(readMem);
-      if (again.error || !here || here.posI >= again.count) {
+      // After a battle the read can fail for a while (#120 stretch 3): retry it
+      // with nothing held, once a frame, for up to REPLAN_WAIT frames.
+      let again = readWalkmesh(readMem);
+      let here = readPlayer(readMem);
+      let why = replanCode(again, here);
+      if (why !== 0 && res.mfail === 0) { res.mfail = why; res.mpos = here ? here.posI + 1 : 0; }
+      let waited = 0;
+      while (why !== 0 && waited < REPLAN_WAIT && codes.length < step.timeout) {
+        frame(padMask([]));
+        codes.push(-1);
+        waited += 1;
+        again = readWalkmesh(readMem);
+        here = readPlayer(readMem);
+        why = replanCode(again, here);
+      }
+      res.mwait = Math.max(res.mwait, waited);
+      // Attempt 2 (budget 2): still disagreeing after the wait, and the step
+      // allows it: try each source alone (mfail 7 the overlay variables', 8
+      // the header's; it stays 4 when neither is consistent).
+      if (why === 4 && step.meshFallback) {
+        const fb = meshFallback(readMem, here);
+        if (fb) {
+          again = fb.mesh;
+          why = 0;
+          if (res.mfail === 4) res.mfail = fb.code;
+        }
+      }
+      if (why !== 0) {
         res.outcome = ROUTE_OUTCOME.noMesh;
         break;
       }
@@ -288,6 +328,38 @@ export function runRoute(backend, step, frame) {
   return res;
 }
 
+/** mfail codes when the step's meshFallback found a consistent mesh from one source (#120 stretch 3, budget 2, attempt 2). */
+export const MESH_FALLBACK = Object.freeze({ vars: 7, header: 8 });
+
+/**
+ * The first single-source mesh (readWalkmeshFrom: the overlay variables',
+ * then the header's) that reads and holds the player's triangle:
+ * { mesh, code } (code from MESH_FALLBACK), or null.
+ */
+export function meshFallback(readMem, me) {
+  if (!me) return null;
+  for (const source of ['vars', 'header']) {
+    const mesh = readWalkmeshFrom(readMem, source);
+    if (!mesh.error && me.posI < mesh.count) return { mesh, code: MESH_FALLBACK[source] };
+  }
+  return null;
+}
+
+/** Frames a re-plan after a scene drive waits for a readable walkmesh and player (#120 stretch 3). */
+export const REPLAN_WAIT = 600;
+
+/**
+ * Why a re-plan read fails (the `mfail` report): 0 it does not; 1-4 the
+ * walkmesh read's error ('header', 'walkmesh', 'count', 'pointers'); 5 no
+ * player model; 6 the player's triangle index is not below the mesh count.
+ */
+export function replanCode(mesh, me) {
+  if (mesh.error) return { header: 1, walkmesh: 2, count: 3, pointers: 4 }[mesh.error] ?? 4;
+  if (!me) return 5;
+  if (me.posI >= mesh.count) return 6;
+  return 0;
+}
+
 /** The nearest other model within NEAR_RANGE of `me` on the ground, ignoring height and solidity (index + 1, 0 none). */
 function nearestModel(readMem, me) {
   const n = readS16(readMem, ROUTE_WATCH.modelCount);
@@ -315,18 +387,22 @@ function inScene(readMem) {
 /**
  * A scene drive (budget 4), for at most `limit` frames: no direction held;
  * Interact pressed whenever a window waits for Circle; on the naming screen
- * the `naming` press groups in turn; out of field mode otherwise, nothing.
- * Ends once every window has been closed in field mode for SCENE_QUIET
- * frames. Fills res.wmask, res.named, res.nleft, res.smode and res.evt;
+ * the `naming` press groups in turn; in battle the `battle` groups in turn;
+ * out of field mode otherwise, nothing.
+ * Ends once every window has been closed in a settled field (fieldLoading
+ * 2) for SCENE_QUIET frames. Fills res.wmask, res.named, res.nleft, res.smode, res.evt and
+ * res.battles;
  * at() gives the route frame count so far.
  */
-function driveScene(readMem, limit, pressButtons, naming, res, at, ask) {
-  driveSceneFrames(readMem, limit, pressButtons, naming, res, at, ask);
+function driveScene(readMem, limit, pressButtons, groups, res, at) {
+  driveSceneFrames(readMem, limit, pressButtons, groups, res, at);
   res.wlast = windowStates(readMem);
 }
 
-function driveSceneFrames(readMem, limit, pressButtons, naming, res, at, ask) {
+function driveSceneFrames(readMem, limit, pressButtons, { naming, battle, ask }, res, at) {
   let closed = 0;
+  let batN = 0;
+  let inBattle = false;
   let hold = 0;
   let rest = 0;
   let nameN = 0;
@@ -345,10 +421,22 @@ function driveSceneFrames(readMem, limit, pressButtons, naming, res, at, ask) {
         res.smode = gs ?? 0;
         res.evt = readEventCmd(readMem) ?? 0;
       }
-      pressButtons([]);
+      if (gs === ROUTE_WATCH.battleMode) {
+        if (!inBattle) {
+          inBattle = true;
+          res.battles += 1;
+          batN = 0;
+        }
+        const group = battle.length ? battle[Math.floor(batN / BATTLE_EVERY) % battle.length] : [];
+        pressButtons(batN % BATTLE_EVERY < BATTLE_HOLD ? group : []);
+        batN += 1;
+      } else {
+        pressButtons([]);
+      }
       closed = 0;
       continue;
     }
+    inBattle = false;
     if (res.named && !res.nleft) res.nleft = Math.max(nameN, 1);
     let open = false;
     ROUTE_WATCH.windows.forEach((a, i) => {
@@ -358,7 +446,9 @@ function driveSceneFrames(readMem, limit, pressButtons, naming, res, at, ask) {
         res.wmask |= 1 << i;
       }
     });
-    closed = open ? 0 : closed + 1;
+    // Stretch 3: after a battle the field reloads; the walkmesh is valid only once it has settled.
+    const settled = readS16(readMem, ROUTE_WATCH.fieldLoading) === ROUTE_WATCH.fieldSettled;
+    closed = open || !settled ? 0 : closed + 1;
     if (closed >= SCENE_QUIET) return;
     // #168: with step.ask, a choice window met in a drive is noted too (and pressed on, as 'note').
     if (ask && !res.ask && hold === 0) res.ask = askWindow(readMem);

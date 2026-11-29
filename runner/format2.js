@@ -192,7 +192,9 @@ function loadScript(steps, memory, where, { allowUntil = true } = {}) {
       const r = s.route;
       if (r.talk !== undefined && r.to.model === undefined) throw new ScenarioError(`${w}.route: talk needs a model goal`);
       if (r.naming !== undefined && r.scene === undefined) throw new ScenarioError(`${w}.route: naming needs scene`);
+      if (r.battle !== undefined && r.scene === undefined) throw new ScenarioError(`${w}.route: battle needs scene`);
       if (r.ask !== undefined && r.talk === undefined) throw new ScenarioError(`${w}.route: ask needs talk`);
+      if (r.meshFallback !== undefined && r.scene === undefined) throw new ScenarioError(`${w}.route: meshFallback needs scene`);
       return {
         kind: 'route',
         to: { ...r.to },
@@ -204,6 +206,8 @@ function loadScript(steps, memory, where, { allowUntil = true } = {}) {
         ...(r.nudge !== undefined ? { nudge: r.nudge } : {}),
         ...(r.scene !== undefined ? { scene: r.scene } : {}),
         ...(r.naming !== undefined ? { naming: r.naming.map((g) => [...g]) } : {}),
+        ...(r.battle !== undefined ? { battle: r.battle.map((g) => [...g]) } : {}),
+        ...(r.meshFallback ? { meshFallback: true } : {}),
         report: { ...(r.report ?? {}) },
         leg: [...(r.leg ?? [])],
         legFrom: r.legFrom ?? 0,

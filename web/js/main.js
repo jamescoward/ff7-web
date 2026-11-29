@@ -14,6 +14,7 @@ import { createInteractLabel, INTERACT_FLAG } from './interact-label.js';
 import { createMenuPanel, PANEL_FLAG } from './menu-panel.js';
 import { createNamingConfirm, NAMING_FLAG } from './naming-confirm.js';
 import { createItemScreen, ITEM_FLAG } from './native-item.js';
+import { createSaveScreen, SAVE_FLAG } from './native-save.js';
 import { createEquipScreen, EQUIP_FLAG } from './native-equip.js';
 import { createMateriaScreen, MATERIA_FLAG } from './native-materia.js';
 import { createGameNames } from './game-names.js';
@@ -193,6 +194,18 @@ labs.registerFlag(ITEM_FLAG, {
     'The classic pad still works while the panel is up (portrait and landscape).',
   ],
 });
+labs.registerFlag(SAVE_FLAG, {
+  label: 'Native Save screen',
+  description: 'When the game\'s Save screen is open, a native panel covers the picture: the memory card\'s 15 files, each marked used or empty (no names). On the card choice, "Use card 1" presses Circle. Tap a file: the cursor moves there one step at a time, Circle opens the game\'s Yes/No prompt, Circle takes Yes, and the panel reads the card to say "Saved to file N". A used file asks before overwriting. Back presses Cross; Hide shows the picture again.',
+  pr: 302,
+  checklist: [
+    'World map, menu, Save: the panel covers the picture; "Use card 1", then do the file rows match the game\'s list (used or empty)?',
+    'Tap an empty file (for example file 2): does the game save there, and does the panel say "Saved to file 2"?',
+    'Tap a used file: the panel asks "Overwrite file N?"; Cancel sends nothing, Overwrite saves there.',
+    'Tap file 5 or later: the game\'s list scrolls, and the save lands in that file. Export the card and load it after a restart.',
+    'Hide shows the picture until Save closes; the classic pad still works while the panel is up (portrait and landscape).',
+  ],
+});
 labs.registerFlag(EQUIP_FLAG, {
   label: 'Native Equip screen',
   description: 'When the game\'s Equip screen is open, a native panel covers the picture: each party member\'s weapon, armor and accessory, and the spare weapons (numbers and counts, no names). With one party member, tap the first spare weapon: Circle, then Circle, is pressed and the panel reads the weapon to confirm the change. Other weapons and larger parties are shown but not tappable yet. Back presses Cross; Hide shows the picture again.',
@@ -368,6 +381,7 @@ const battlePanel = createBattlePanel({ root: $('battle-panel'), mixer, labs });
 const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names: gameNames.names });
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
+const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
 const borderCrop = createBorderCrop({
   labs,
   onChange: () => { if (lastFrame?.buffer?.byteLength) pendingFrame = lastFrame; },
@@ -465,6 +479,7 @@ const backendReady = createWorkerBackend({
     itemScreen.setGate(gate);
     equipScreen.setGate(gate);
     materiaScreen.setGate(gate);
+    saveScreen.setGate(gate);
     gameNames.setGate(gate);
   },
   onState: (sample) => overlay.update(sample),
@@ -489,6 +504,7 @@ const backendReady = createWorkerBackend({
   itemScreen.setBackend(b);
   equipScreen.setBackend(b);
   materiaScreen.setBackend(b);
+  saveScreen.setBackend(b);
   gameNames.setBackend(b);
   applySpeedFlag();
   backend.onFrameEnd((f) => {
@@ -626,6 +642,7 @@ window.ff7web = {
   itemScreen,
   equipScreen,
   materiaScreen,
+  saveScreen,
   gameNames,
   battlePanel,
   crt,

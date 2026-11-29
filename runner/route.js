@@ -19,6 +19,7 @@ import {
   ROUTE_BUTTONS,
   ROUTE_TALK_BUTTON,
   ROUTE_WATCH,
+  askWindow,
   blockingModel,
   findPath,
   goalReached,
@@ -70,8 +71,10 @@ export const ROUTE_OUTCOME = Object.freeze({ reached: 1, stuck: 2, timeout: 3, l
  * waited for a good read (up to REPLAN_WAIT; the outcome says whether it
  * came); mpos: the player's triangle index + 1 at that first failure (0 no
  * player or none failed).
+ * #168: ask: the first window (index + 1) the talk phase saw waiting in
+ * state 6 with its pointer enabled, a choice (0: none; needs step.ask).
  */
-export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'battles', 'mfail', 'mwait', 'mpos']);
+export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'ask', 'battles', 'mfail', 'mwait', 'mpos']);
 /** Frames without moving before a route counts as stuck (a step's `patience` overrides it). */
 export const ROUTE_STUCK_FRAMES = 60;
 /** Most legs one step may report (metrics are 8 a scenario; more go to later scenarios with legFrom). */
@@ -99,7 +102,7 @@ export const BATTLE_HOLD = 4;
 export const BATTLE_EVERY = 30;
 
 /** A result with nothing done: every report 0, no legs. */
-export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, battles: 0, mfail: 0, mwait: 0, mpos: 0 });
+export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, ask: 0, battles: 0, mfail: 0, mwait: 0, mpos: 0 });
 
 /**
  * Run a route step on a backend. step: { to: { gateway } | { model },
@@ -125,6 +128,13 @@ export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, fram
  * - naming: press groups (arrays of pad button names) for the naming screen.
  * - battle (stretch 3): press groups for battle mode (gameState 2) inside a
  *   scene drive, held BATTLE_HOLD frames, one every BATTLE_EVERY, in turn.
+ * - ask (#168, with talk): 'note' records the first choice window the talk
+ *   phase sees (a window in state 6 with pointerEnabled 1) and presses on
+ *   through it, which picks the option under the pointer; 'stop' records it
+ *   and ends the talk phase there, leaving the choice open for the script's
+ *   next steps.
+ *   With `scene`, a scene drive also records the first choice window it
+ *   meets (attempt 3), and always presses on through it.
  * Returns emptyRoute()'s fields, filled in.
  */
 export function runRoute(backend, step, frame) {
@@ -189,7 +199,7 @@ export function runRoute(backend, step, frame) {
         frame(padMask(buttons));
         codes.push(-1);
       };
-      driveScene(readMem, Math.min(scene, step.timeout - codes.length), pressButtons, { naming: step.naming ?? [], battle: step.battle ?? [] }, res, () => codes.length);
+      driveScene(readMem, Math.min(scene, step.timeout - codes.length), pressButtons, { naming: step.naming ?? [], battle: step.battle ?? [], ask: step.ask }, res, () => codes.length);
       if (goalReached(readMem, goal, startField)) continue;
       if (readS16(readMem, ROUTE_WATCH.gameState) !== ROUTE_WATCH.fieldMode) continue; // still out: the timeout or the next drive ends it
       // A menu or a scene may have reloaded the field: read the walkmesh again and re-plan.
@@ -301,7 +311,7 @@ export function runRoute(backend, step, frame) {
     res.remain = rest ? rest.length : 0;
   }
   const talkable = res.outcome === ROUTE_OUTCOME.reached || res.outcome === ROUTE_OUTCOME.stuck;
-  if (step.talk && goal.kind === 'model' && talkable) talkPhase(readMem, goal, cd, step.talk, frame, res);
+  if (step.talk && goal.kind === 'model' && talkable) talkPhase(readMem, goal, cd, step.talk, frame, res, step.ask);
   return res;
 }
 
@@ -359,7 +369,7 @@ function driveScene(readMem, limit, pressButtons, groups, res, at) {
   res.wlast = windowStates(readMem);
 }
 
-function driveSceneFrames(readMem, limit, pressButtons, { naming, battle }, res, at) {
+function driveSceneFrames(readMem, limit, pressButtons, { naming, battle, ask }, res, at) {
   let closed = 0;
   let batN = 0;
   let inBattle = false;
@@ -410,6 +420,8 @@ function driveSceneFrames(readMem, limit, pressButtons, { naming, battle }, res,
     const settled = readS16(readMem, ROUTE_WATCH.fieldLoading) === ROUTE_WATCH.fieldSettled;
     closed = open || !settled ? 0 : closed + 1;
     if (closed >= SCENE_QUIET) return;
+    // #168: with step.ask, a choice window met in a drive is noted too (and pressed on, as 'note').
+    if (ask && !res.ask && hold === 0) res.ask = askWindow(readMem);
     if (hold === 0 && rest === 0 && windowWaiting(readMem)) {
       hold = ROUTE_TALK_HOLD;
       res.wpress += 1;
@@ -466,9 +478,10 @@ function pressThrough(readMem, limit, press) {
  * `limit` frames; then, with no direction held, press Interact whenever a
  * window waits for Circle, until every window has been closed for
  * ROUTE_TALK_CLOSED frames (or `limit` more frames pass). Fills res.talk,
- * res.talked and res.window.
+ * res.talked and res.window; with `ask` ('note' or 'stop'), also res.ask,
+ * and 'stop' ends the phase at the first choice without pressing on it.
  */
-function talkPhase(readMem, goal, cd, limit, frame, res) {
+function talkPhase(readMem, goal, cd, limit, frame, res, ask) {
   let n = 0;
   let code = -1;
   while (n < limit) {
@@ -496,6 +509,11 @@ function talkPhase(readMem, goal, cd, limit, frame, res) {
     if (closed >= ROUTE_TALK_CLOSED) {
       res.talked = Math.max(m, 1);
       return;
+    }
+    if (ask && hold === 0) {
+      const a = askWindow(readMem);
+      if (a && !res.ask) res.ask = a;
+      if (a && ask === 'stop') return;
     }
     if (hold === 0 && rest === 0 && windowWaiting(readMem)) hold = ROUTE_TALK_HOLD;
     if (hold > 0) {

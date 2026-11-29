@@ -1,0 +1,51 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "format": 2,
+  "tier": 2,
+  "name": "touch-s4r-gw0",
+  "description": "#120 stretch 4, attempt 1 (a probe, may fail by design): boots from touch-s3-end (field 119, kept by touch-s3-md1-2-gw1) and plays the generated segment touch-4r-gw0 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files): a touch-action route to gateway 0. Passes when the game is in field mode in another field at the end (left). Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), path (triangles, locked accesses respected; 0 none), locked (triangles blocked), scenes (drives run), smode (first gameState other than field seen in a drive, 0 none), battles (entered during drives), remain (triangles left to the goal) and map_cur (the field ID at the end, raw). Only those numbers leave.",
+  "boot": {
+    "from": "touch-s3-end"
+  },
+  "memory": {
+    "game_state": {
+      "addr": "0x8009c560",
+      "type": "u16",
+      "description": "gameState: g_GameState (s16 as u16; confirmed #76): field 1, battle 2. Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt"
+    },
+    "map_cur": {
+      "addr": "0x8009a05c",
+      "type": "u16",
+      "description": "fieldId: g_FieldCurrentMap (s16 as u16; confirmed #77): md1stin 0x74, md1_1 0x75, md1_2 0x76, field 119 (gateway 1 of md1_2). Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt, include/game.h"
+    }
+  },
+  "input": [
+    {
+      "segment": "touch-4r-gw0"
+    }
+  ],
+  "assert": [
+    {
+      "expect": {
+        "mem": "game_state",
+        "equals": 1
+      }
+    },
+    {
+      "expect": {
+        "mem": "map_cur",
+        "differs": 119
+      }
+    }
+  ],
+  "metrics": [
+    "out_g",
+    "path",
+    "locked",
+    "scenes",
+    "smode",
+    "battles",
+    "remain",
+    "map_cur"
+  ]
+}

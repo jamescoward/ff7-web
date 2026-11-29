@@ -715,3 +715,55 @@ The other 126 scenarios are unchanged, including `touch-s2-md1-2`: named 929, nl
 
 - Identical to `3f951b5` (only `left` became `at_end`), so the route is deterministic over two Tier 2 runs. Snapshot `touch-s3-end` is kept at field 119.
 - **Stretch 3 is done.** The next stretch boots from `touch-s3-end`.
+
+## Stretch 4: field 119 onwards (fresh 3-attempt budget, 2026-11-29)
+Boots from `touch-s3-end` (field 119, kept by `touch-s3-md1-2-gw1`). In the PS1 field list, 119 would be `nrthmk` (the reactor gate), then `nmkin_1` (120) and `elevtr1` (121). That is a source claim, not a result.
+
+### Attempt 1 (gateway probes)
+- `touch-s4r-gw0` … `touch-s4r-gw5`: wait 30 frames, then a scene-driving `route` to gateway g with stretch 3's limits (timeout 24000, patience 120, detour 6, nudge 300, scene 6000), battle groups (the battle panel's select, then Confirm) and `meshFallback`, then wait 600 frames. The cap is 192 Tier 2 scenarios, so main's 129 plus 6 fit.
+- Metrics: `out_g path locked scenes smode battles remain map_cur`. Each probe passes when it ends in field mode in another field. They may fail by design.
+- What each result means:
+  - `out_g` 1 with `map_cur` ≠ 119: the gateway leads to that field. 118 is back to md1_2; anything else is a candidate for the way on.
+  - `out_g` 6: the gateway is unused, or it has no walkable triangle.
+  - `out_g` 2 or 3 with `scenes` > 0: a scene or a door holds Cloud. The next step is a talk (`to: { model }`).
+  - `out_g` 5 at the start (`path` 0): the walkmesh's sources disagree at boot too. The start read then needs the same fallback.
+
+### Attempt 1 results (`75354a2`; tier2 check 141489911250, tier2-eval 46308673959): 131 pass, 4 fail (probes, by design)
+| probe | status | out_g | path | locked | scenes | smode | battles | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|
+| `touch-s4r-gw0` | pass | 1 (reached) | 1 | 1 | 0 | 0 | 0 | 1 | 118 |
+| `touch-s4r-gw1` | fail | 2 (stuck) | 0 | 1 | 0 | 0 | 0 | 2 | 119 |
+| `touch-s4r-gw2` | pass | 1 (reached) | 4 | 1 | 0 | 0 | 0 | 1 | **120** |
+| `touch-s4r-gw3` | fail | 6 (no goal) | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+| `touch-s4r-gw4` | fail | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+| `touch-s4r-gw5` | fail | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 119 |
+
+The other 129 scenarios are unchanged, including `touch-s3-md1-2-gw1` (out_g 1, mfail 8, map_cur 119, match 1).
+- **Gateway 0 leads back to md1_2** (118). It is in Cloud's arrival triangle.
+- **Gateway 2 leads to field 120**, 4 triangles away, with no scene and no battle on the way. This is the way on (in the PS1 field list, 120 would be `nmkin_1`, which is a source claim).
+- Gateway 1 has no path that respects locked accesses (path 0; one triangle in the field is blocked). The free path stalls 2 triangles short. Where it leads isn't known. It isn't needed for the chain.
+- Gateways 3–5 are unused (out_g 6).
+- At boot the walkmesh reads cleanly in field 119: the stale-pointer problem seen after md1_2's battle doesn't carry over a field change.
+
+### Stretch 4 scenario (`touch-s4-f119-gw2`)
+- It replaces the probes. It boots from `touch-s3-end`, waits 30 frames, routes to gateway 2 with the same limits, battle groups and `meshFallback`, then waits 600 frames.
+- End checks: field mode, `map_cur` = 120 (`at_end`), HP in 1..9999, and a rerun `match`. It keeps snapshot `touch-s4-end` for stretch 5.
+- Metrics: `out_g remain battles mfail map_cur at_end match`.
+- Merge needs two green Tier 2 runs with identical metrics (as stretches 2 and 3) and a reviewer PASS.
+
+### Stretch 4 run 1 (`46a6a2c`; tier2-eval 46309803596): 130 pass, 0 fail
+| out_g | remain | battles | mfail | map_cur | at_end | match |
+|---|---|---|---|---|---|---|
+| 1 (reached) | 1 | 0 | 0 | 120 | 1 | 1 |
+
+- **Cloud leaves field 119 through gateway 2 to field 120**, with touch-layer actions only, and the rerun matches. There was no battle, and the walkmesh read cleanly (no fallback needed).
+- All other scenarios are unchanged (`touch-s3-md1-2-gw1`: out_g 1, mfail 8, map_cur 119, match 1).
+- This notes push is run 2, which checks the metrics repeat.
+
+### Stretch 4 run 2 (`5ad2556`; tier2 check 141505512034, tier2-eval 46313621971): 130 pass, 0 fail
+| out_g | remain | battles | mfail | map_cur | at_end | match |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 0 | 0 | 120 | 1 | 1 |
+
+- Identical to run 1, so the route is deterministic over two Tier 2 runs. Snapshot `touch-s4-end` is kept at field 120.
+- **Stretch 4 is done.** Stretch 5 boots from `touch-s4-end` and starts with gateway probes in field 120, as stretches 3 and 4 did.

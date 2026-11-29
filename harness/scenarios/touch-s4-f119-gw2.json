@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "format": 2,
+  "tier": 2,
+  "name": "touch-s4-f119-gw2",
+  "description": "#120 stretch 4, played with touch-layer actions only: boots from touch-s3-end (field 119, kept by touch-s3-md1-2-gw1) and plays the generated segment touch-4-f119-gw2 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). End checks: field mode, the field ID is 120 (0x78, where gateway 2 leads; at_end), Cloud's HP is above 0, and a rerun matches (match). Keeps snapshot touch-s4-end for the next stretch. Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), remain (triangles left to the goal), battles (entered during drives), mfail (why the first re-plan read after a drive failed, as touch-s3-md1-2-gw1; 0 none), map_cur (the field ID at the end, raw), at_end and match (1 holds, 0 not). Only those numbers leave.",
+  "boot": {
+    "from": "touch-s3-end"
+  },
+  "memory": {
+    "game_state": {
+      "addr": "0x8009c560",
+      "type": "u16",
+      "description": "gameState: g_GameState (s16 as u16; confirmed #76): field 1, battle 2. Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt"
+    },
+    "map_cur": {
+      "addr": "0x8009a05c",
+      "type": "u16",
+      "description": "fieldId: g_FieldCurrentMap (s16 as u16; confirmed #77): md1stin 0x74, md1_1 0x75, md1_2 0x76, field 119 (gateway 1 of md1_2), field 120 (gateway 2 of field 119). Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt, include/game.h"
+    },
+    "hp0": {
+      "addr": "0x8009d85c",
+      "type": "u16",
+      "description": "partyHp0: g_ActiveCharacters[0].hp (s16 as u16; confirmed #78): Cloud's current HP. Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt, include/game.h ActiveCharacterData"
+    }
+  },
+  "input": [
+    {
+      "segment": "touch-4-f119-gw2"
+    }
+  ],
+  "assert": [
+    {
+      "expect": {
+        "mem": "game_state",
+        "equals": 1
+      }
+    },
+    {
+      "expect": {
+        "mem": "map_cur",
+        "equals": 120
+      },
+      "metric": "at_end"
+    },
+    {
+      "expect": {
+        "mem": "hp0",
+        "in": [
+          1,
+          9999
+        ]
+      }
+    },
+    {
+      "sameState": "rerun",
+      "metric": "match"
+    }
+  ],
+  "snapshot": "touch-s4-end",
+  "metrics": [
+    "out_g",
+    "remain",
+    "battles",
+    "mfail",
+    "map_cur",
+    "at_end",
+    "match"
+  ]
+}

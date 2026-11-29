@@ -624,6 +624,12 @@ body {
 .ns-ask-text { font-size: 14px; }
 .ns-ask .btn, .ns-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 .ns-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+/* Landscape phones: the top bar sits over the picture's top-left corner, so
+   the panel starts below it (the bar's 44 px buttons plus padding) and
+   scrolls inside itself. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .native-save { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
 
 /* "Use default name" (#289), Labs flag `naming-confirm` (off by default): one
    button in the picture's top-right corner, shown by js/naming-confirm.js only

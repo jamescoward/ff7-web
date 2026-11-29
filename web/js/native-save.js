@@ -44,6 +44,11 @@ export const PRESS_MS = 100;
 export const PROMPT_POLLS = 8;
 /** Polls (at SAVE_HZ) to wait for the save to show in the mask and the card. */
 export const CHECK_POLLS = 16;
+/**
+ * Game frames with nothing held between the plan's Circle and the Yes press,
+ * so the game sees two presses, not one long hold.
+ */
+export const RELEASE_FRAMES = 6;
 /** Plan-loop turns to wait for a scroll to end before giving up. */
 export const SCROLL_TURNS = 120;
 const SOURCE = 'native-save';
@@ -103,6 +108,7 @@ export function createSaveScreen({ root, mixer, labs, timers = globalThis, hz = 
   let asking = null; // file index awaiting the overwrite answer
   let run = null; // { exec, plan, to, loop, busy, lastFrame, waitTurns } while a plan runs
   let pressing = null;
+  let releasedAt = null; // the frame the last press was released on
   let starting = false;
   let flow = null; // { phase: 'prompt' | 'check', file, before, polls } after the plan
   let last = null; // last outcome, for tests and debugging
@@ -148,7 +154,7 @@ export function createSaveScreen({ root, mixer, labs, timers = globalThis, hz = 
   }
   function pressFor(button) {
     mixer.set(SOURCE, PAD[button]);
-    pressing = timers.setTimeout(() => { pressing = null; mixer.set(SOURCE, 0); render(); }, PRESS_MS);
+    pressing = timers.setTimeout(() => { pressing = null; releasedAt = frameNow() ?? null; mixer.set(SOURCE, 0); render(); }, PRESS_MS);
     render();
   }
   /** Stop with a message: release everything and send nothing more. */
@@ -200,6 +206,8 @@ export function createSaveScreen({ root, mixer, labs, timers = globalThis, hz = 
     f.polls += 1;
     if (f.phase === 'prompt') {
       if (view?.page === 'confirm') {
+        const frame = frameNow();
+        if (Number.isInteger(frame) && Number.isInteger(releasedAt) && frame - releasedAt < RELEASE_FRAMES) { f.polls -= 1; return; }
         if (view.confirmRow !== SAVE_CONFIRM.yes) { halt('Stopped: the prompt is not on Yes', { file: f.file, error: { reason: 'prompt row', actual: view.confirmRow } }); return; }
         flow = { ...f, phase: 'check', polls: 0 };
         setMsg('Saving…');

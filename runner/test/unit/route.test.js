@@ -36,7 +36,7 @@ import {
   windowStates,
 } from '../../../semantic/walkmesh.js';
 import { padMask } from '../../pad.js';
-import { BATTLE_EVERY, NAME_EVERY, NO_DIRECTION, ROUTE_OUTCOME, ROUTE_REPORT, SCENE_QUIET, emptyRoute, routeMetrics, runRoute } from '../../route.js';
+import { BATTLE_EVERY, NAME_EVERY, NO_DIRECTION, REPLAN_WAIT, ROUTE_OUTCOME, ROUTE_REPORT, SCENE_QUIET, emptyRoute, replanCode, routeMetrics, runRoute } from '../../route.js';
 import { loadScenario2, playScript } from '../../format2.js';
 
 const BASE = 0x80000000;
@@ -188,17 +188,35 @@ function toyBackend(tris, opts = {}) {
   // A battle (opts.battle: { atX, presses, reload }, stretch 3): when the
   // player reaches x >= atX, gameState goes to battle until `presses` Circle
   // presses have been made, then back to field, which reloads for `reload`
-  // frames (fieldLoading not settled; the player cannot move).
+  // frames (fieldLoading not settled; the player cannot move). With
+  // `stale`, the walkmesh's triangles pointer then reads wrong for that many
+  // more frames (field settled; the player still cannot move).
   const bt = opts.battle;
+  let staleLeft = 0;
+  let staleWas = 0;
   let battleState = 'idle';
   let battleLeft = 0;
   let reloadLeft = 0;
   const battleFrame = (edge) => {
     if (!bt || battleState === 'done') return false;
+    const afterReload = () => {
+      if (!bt.stale) { battleState = 'done'; return; }
+      staleWas = f.dv.getUint32(f.at(WALKMESH.trianglesVar), true);
+      f.dv.setUint32(f.at(WALKMESH.trianglesVar), 0, true);
+      staleLeft = bt.stale;
+      battleState = 'stale';
+    };
+    if (battleState === 'stale') {
+      if (--staleLeft <= 0) {
+        f.dv.setUint32(f.at(WALKMESH.trianglesVar), staleWas, true);
+        battleState = 'done';
+      }
+      return true;
+    }
     if (battleState === 'reload') {
       if (--reloadLeft <= 0) {
         f.dv.setInt16(f.at(ROUTE_WATCH.fieldLoading), ROUTE_WATCH.fieldSettled, true);
-        battleState = 'done';
+        afterReload();
       }
       return true;
     }
@@ -215,7 +233,7 @@ function toyBackend(tris, opts = {}) {
       if (reloadLeft > 0) {
         f.dv.setInt16(f.at(ROUTE_WATCH.fieldLoading), 0, true);
         battleState = 'reload';
-      } else battleState = 'done';
+      } else afterReload();
     }
     return true;
   };
@@ -559,6 +577,37 @@ describe('runner/route.js', () => {
     assert.equal(rr.outcome, ROUTE_OUTCOME.reached);
     assert.equal(rr.scenes, 1, 'one drive covers the battle and the reload');
     assert.ok(rr.frames >= r.frames + 400, `frames ${rr.frames} vs ${r.frames} without the reload`);
+  });
+
+  it('after a battle, waits for a readable walkmesh before re-planning, and reports why (stretch 3, budget 2)', () => {
+    const opts = { control: 128, battle: { atX: 60, presses: 5, reload: 100, stale: 250 }, gateway: { x1: 150, y1: 0, x2: 150, y2: 32, to: 0x76 } };
+    const b = toyBackend(corridor(5), opts);
+    const r = runRoute(b, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']] }, frameOn(b));
+    assert.equal(r.outcome, ROUTE_OUTCOME.reached);
+    assert.equal(r.mfail, 4, 'the walkmesh read failed on its pointers');
+    assert.ok(r.mpos > 0, 'the player was read');
+    assert.ok(r.mwait > 0 && r.mwait <= REPLAN_WAIT, `waited ${r.mwait}`);
+    assert.equal(r.legs.reduce((n, l) => n + (l % 10000), 0), r.frames);
+    // Stale for longer than REPLAN_WAIT: the route ends with no walkmesh, as before, and says why.
+    const bs = toyBackend(corridor(5), { ...opts, battle: { ...opts.battle, stale: REPLAN_WAIT + 300 } });
+    const rs = runRoute(bs, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']] }, frameOn(bs));
+    assert.equal(rs.outcome, ROUTE_OUTCOME.noMesh);
+    assert.equal(rs.mfail, 4);
+    assert.equal(rs.mwait, REPLAN_WAIT);
+    // No stale period: nothing failed, nothing waited.
+    const bn = toyBackend(corridor(5), { ...opts, battle: { ...opts.battle, stale: 0 } });
+    const rn = runRoute(bn, { to: { gateway: 0 }, timeout: 4000, scene: 2000, battle: [['circle']] }, frameOn(bn));
+    assert.deepEqual([rn.outcome, rn.mfail, rn.mwait, rn.mpos], [ROUTE_OUTCOME.reached, 0, 0, 0]);
+  });
+
+  it('replanCode names each failed check', () => {
+    assert.equal(replanCode({ error: 'header' }, null), 1);
+    assert.equal(replanCode({ error: 'walkmesh' }, null), 2);
+    assert.equal(replanCode({ error: 'count' }, null), 3);
+    assert.equal(replanCode({ error: 'pointers' }, null), 4);
+    assert.equal(replanCode({ count: 5 }, null), 5);
+    assert.equal(replanCode({ count: 5 }, { posI: 5 }), 6);
+    assert.equal(replanCode({ count: 5 }, { posI: 4 }), 0);
   });
 
   it('presses through every Circle-waiting window state, not only 6, and reports wlast and wpress (budget 4 attempt 2)', () => {

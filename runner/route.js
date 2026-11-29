@@ -64,8 +64,14 @@ export const ROUTE_OUTCOME = Object.freeze({ reached: 1, stuck: 2, timeout: 3, l
  * closed); wpress: Interact presses the drives made on waiting windows.
  * #120 stretch 3: battles: battles entered during scene drives (in each,
  * the `battle` press groups are pressed in turn, as BATTLE_EVERY below).
+ * Stretch 3, budget 2: mfail: why the first failed re-plan read after a
+ * drive failed (replanCode: 1-4 walkmesh errors, 5 no player, 6 triangle
+ * index out of range; 0 none failed); mwait: the most frames a re-plan
+ * waited for a good read (up to REPLAN_WAIT; the outcome says whether it
+ * came); mpos: the player's triangle index + 1 at that first failure (0 no
+ * player or none failed).
  */
-export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'battles']);
+export const ROUTE_REPORT = Object.freeze(['outcome', 'path', 'free', 'locked', 'frames', 'legs', 'talk', 'talked', 'window', 'detours', 'block', 'opened', 'wstall', 'remain', 'near', 'scenes', 'wmask', 'named', 'nleft', 'smode', 'evt', 'wlast', 'wpress', 'battles', 'mfail', 'mwait', 'mpos']);
 /** Frames without moving before a route counts as stuck (a step's `patience` overrides it). */
 export const ROUTE_STUCK_FRAMES = 60;
 /** Most legs one step may report (metrics are 8 a scenario; more go to later scenarios with legFrom). */
@@ -93,7 +99,7 @@ export const BATTLE_HOLD = 4;
 export const BATTLE_EVERY = 30;
 
 /** A result with nothing done: every report 0, no legs. */
-export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, battles: 0 });
+export const emptyRoute = () => ({ outcome: 0, path: 0, free: 0, locked: 0, frames: 0, legs: [], talk: 0, talked: 0, window: 0, detours: 0, block: 0, opened: 0, wstall: 0, remain: 0, near: 0, scenes: 0, wmask: 0, named: 0, nleft: 0, smode: 0, evt: 0, wlast: 0, wpress: 0, battles: 0, mfail: 0, mwait: 0, mpos: 0 });
 
 /**
  * Run a route step on a backend. step: { to: { gateway } | { model },
@@ -187,9 +193,23 @@ export function runRoute(backend, step, frame) {
       if (goalReached(readMem, goal, startField)) continue;
       if (readS16(readMem, ROUTE_WATCH.gameState) !== ROUTE_WATCH.fieldMode) continue; // still out: the timeout or the next drive ends it
       // A menu or a scene may have reloaded the field: read the walkmesh again and re-plan.
-      const again = readWalkmesh(readMem);
-      const here = readPlayer(readMem);
-      if (again.error || !here || here.posI >= again.count) {
+      // After a battle the read can fail for a while (#120 stretch 3): retry it
+      // with nothing held, once a frame, for up to REPLAN_WAIT frames.
+      let again = readWalkmesh(readMem);
+      let here = readPlayer(readMem);
+      let why = replanCode(again, here);
+      if (why !== 0 && res.mfail === 0) { res.mfail = why; res.mpos = here ? here.posI + 1 : 0; }
+      let waited = 0;
+      while (why !== 0 && waited < REPLAN_WAIT && codes.length < step.timeout) {
+        frame(padMask([]));
+        codes.push(-1);
+        waited += 1;
+        again = readWalkmesh(readMem);
+        here = readPlayer(readMem);
+        why = replanCode(again, here);
+      }
+      res.mwait = Math.max(res.mwait, waited);
+      if (why !== 0) {
         res.outcome = ROUTE_OUTCOME.noMesh;
         break;
       }
@@ -283,6 +303,21 @@ export function runRoute(backend, step, frame) {
   const talkable = res.outcome === ROUTE_OUTCOME.reached || res.outcome === ROUTE_OUTCOME.stuck;
   if (step.talk && goal.kind === 'model' && talkable) talkPhase(readMem, goal, cd, step.talk, frame, res);
   return res;
+}
+
+/** Frames a re-plan after a scene drive waits for a readable walkmesh and player (#120 stretch 3). */
+export const REPLAN_WAIT = 600;
+
+/**
+ * Why a re-plan read fails (the `mfail` report): 0 it does not; 1-4 the
+ * walkmesh read's error ('header', 'walkmesh', 'count', 'pointers'); 5 no
+ * player model; 6 the player's triangle index is not below the mesh count.
+ */
+export function replanCode(mesh, me) {
+  if (mesh.error) return { header: 1, walkmesh: 2, count: 3, pointers: 4 }[mesh.error] ?? 4;
+  if (!me) return 5;
+  if (me.posI >= mesh.count) return 6;
+  return 0;
 }
 
 /** The nearest other model within NEAR_RANGE of `me` on the ground, ignoring height and solidity (index + 1, 0 none). */

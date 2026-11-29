@@ -3,7 +3,7 @@
   "format": 2,
   "tier": 2,
   "name": "touch-s3-md1-2-gw1",
-  "description": "#120 stretch 3 (attempt 2), played with touch-layer actions only: boots from touch-md1-2 (kept by touch-s2-md1-2) and plays the generated segment touch-3-md1-2-gw1 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). End checks: field mode (field), the field ID is no longer md1_2 (left), Cloud's HP is above 0 (hp_ok), and a rerun matches (match). Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), battles (battles entered on the way), remain (triangles left to the goal), map_cur (the field ID at the end, raw), and the end checks (1 holds, 0 not). Only those numbers leave.",
+  "description": "#120 stretch 3 (budget 2, attempt 1), played with touch-layer actions only: boots from touch-md1-2 (kept by touch-s2-md1-2) and plays the generated segment touch-3-md1-2-gw1 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). End checks: field mode, the field ID is no longer md1_2 (left), Cloud's HP is above 0, and a rerun matches (match). Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), remain (triangles left to the goal), mfail (why the first re-plan read after a drive failed: 1-4 walkmesh header, data, count, pointers; 5 no player; 6 triangle index out of range; 0 none), mwait (frames the re-plan waited for a good read, at most 600), mpos (the player's triangle index + 1 at that failure), map_cur (the field ID at the end, raw), left and match (1 holds, 0 not). Only those numbers leave.",
   "boot": {
     "from": "touch-md1-2"
   },
@@ -34,8 +34,7 @@
       "expect": {
         "mem": "game_state",
         "equals": 1
-      },
-      "metric": "field"
+      }
     },
     {
       "expect": {
@@ -51,8 +50,7 @@
           1,
           9999
         ]
-      },
-      "metric": "hp_ok"
+      }
     },
     {
       "sameState": "rerun",
@@ -61,12 +59,12 @@
   ],
   "metrics": [
     "out_g",
-    "battles",
     "remain",
+    "mfail",
+    "mwait",
+    "mpos",
     "map_cur",
-    "field",
     "left",
-    "hp_ok",
     "match"
   ]
 }

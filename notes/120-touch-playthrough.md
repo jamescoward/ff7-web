@@ -750,3 +750,12 @@ The other 129 scenarios are unchanged, including `touch-s3-md1-2-gw1` (out_g 1, 
 - End checks: field mode, `map_cur` = 120 (`at_end`), HP in 1..9999, and a rerun `match`. It keeps snapshot `touch-s4-end` for stretch 5.
 - Metrics: `out_g remain battles mfail map_cur at_end match`.
 - Merge needs two green Tier 2 runs with identical metrics (as stretches 2 and 3) and a reviewer PASS.
+
+### Stretch 4 run 1 (`46a6a2c`; tier2-eval 46309803596): 130 pass, 0 fail
+| out_g | remain | battles | mfail | map_cur | at_end | match |
+|---|---|---|---|---|---|---|
+| 1 (reached) | 1 | 0 | 0 | 120 | 1 | 1 |
+
+- **Cloud leaves field 119 through gateway 2 to field 120**, with touch-layer actions only, and the rerun matches. There was no battle, and the walkmesh read cleanly (no fallback needed).
+- All other scenarios are unchanged (`touch-s3-md1-2-gw1`: out_g 1, mfail 8, map_cur 119, match 1).
+- This notes push is run 2, which checks the metrics repeat.

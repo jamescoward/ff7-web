@@ -3,7 +3,7 @@
 // (harness/private-eval/eval/lib.js) over the committed scenarios and
 // compare it with the runner's own reading of chains (findTier2Scenarios),
 // so a chain can never be split, and check that --only filters before the
-// 128-scenario cap. No core, no disc.
+// 192-scenario cap. No core, no disc.
 // Original project code, GPL-2.0-or-later.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

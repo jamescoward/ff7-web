@@ -707,3 +707,11 @@ The other 126 scenarios are unchanged, including `touch-s2-md1-2`: named 929, nl
 - **Cloud leaves md1_2 through gateway 1 to field 119**, with touch-layer actions only, and the rerun matches.
 - After md1_2's battle, the header's walkmesh is the one the game moves Cloud on. The overlay variables stay different, or fail their own check: the fallback tries them first and didn't take them. Which of those two it is isn't reported.
 - Next push: the end is pinned (`map_cur` equals 119, metric `at_end`, replacing `left`), and the scenario keeps snapshot `touch-s3-end` for the next stretch. Two green Tier 2 runs with identical metrics are needed before merging, as for stretch 2.
+
+### Pinned results (`490cee6`; tier2 check 141358244470): 129 pass, 0 fail
+| out_g | remain | mfail | mwait | mpos | map_cur | at_end | match |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 8 | 600 | 32 | 119 | 1 | 1 |
+
+- Identical to `3f951b5` (only `left` became `at_end`), so the route is deterministic over two Tier 2 runs. Snapshot `touch-s3-end` is kept at field 119.
+- **Stretch 3 is done.** The next stretch boots from `touch-s3-end`.

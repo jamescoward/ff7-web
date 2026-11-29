@@ -20,7 +20,8 @@
 import { decodeItem, decodeMateria, ACCESSORY_NONE } from './inventory.js';
 import { fieldUnits, nearbyFrom } from './nearby.js';
 import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex } from './battle-lists.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT } from './addresses.js';
+import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -107,6 +108,8 @@ export function pushMovieSample(samples, frame, value) {
 /** Raw g_GameState in battle (#76). */
 const BATTLE_GAME_STATE = 2;
 const MENU_GAME_STATE = 5;
+/** Raw g_GameState on the world map (#80): its menu, Save included, runs with gameState still 3 (#226). */
+const WORLD_GAME_STATE = 3;
 /** fieldEventCmd's character name entry value (#120 budget 4, #289): with gameState menu, the naming screen runs. */
 const NAME_ENTRY_EVENT_CMD = 6;
 /** itemMenuScreen values the native Item screen acts on (#135): confirmed in Tier 2. */
@@ -578,6 +581,51 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const value = { page, listRow: null, listOffset: await one('itemListOffset'), targetSlot: null };
       if (page === 'list') value.listRow = await one('itemListRow');
       else value.targetSlot = await one('itemTargetSlot');
+      return { value, confirmed: true };
+    },
+
+    /**
+     * #257 part 2: the game's Save screen. { value: { page, state, cardRow,
+     * fileRow, fileOffset, scrolling, confirmRow, mask } }. page is a
+     * SAVE_PAGES name ('card', 'checking', 'file', 'confirm', 'saving',
+     * 'format'), null when the Save screen is not open or the state is no
+     * known page. The Save screen runs from the world map's menu with
+     * gameState still world (#226) and from the field menu (gameState menu;
+     * not measured, #131). Its variables live in the SAVEMENU overlay, so
+     * they are read only while a confirmed gameState is world or menu and a
+     * confirmed menuOverlay names the Save overlay (MENU_OVERLAY_SAVE). Each
+     * field is null unless that chain and its own entry are confirmed; the
+     * file cursors are null when out of range.
+     */
+    async saveScreen() {
+      const none = { page: null, state: null, cardRow: null, fileRow: null, fileOffset: null, scrolling: null, confirmRow: null, mask: null };
+      const g = await read(['gameState']);
+      if (!g.values) return fail(g);
+      const gs = g.values.gameState;
+      if (!(g.confirmed && (gs === WORLD_GAME_STATE || gs === MENU_GAME_STATE))) return { value: none, confirmed: g.confirmed, reason: 'not in a menu' };
+      const o = await read(['menuOverlay']);
+      if (!o.values) return fail(o);
+      if (!o.confirmed) return { value: none, confirmed: false };
+      if (o.values.menuOverlay !== MENU_OVERLAY_SAVE) return { value: none, confirmed: true, reason: 'not the Save screen' };
+      const st = await read(['saveScreenState']);
+      if (!st.values) return fail(st);
+      if (!st.confirmed) return { value: none, confirmed: false };
+      const state = st.values.saveScreenState;
+      const page = SAVE_PAGES[state] ?? null;
+      if (page === null) return { value: { ...none, state }, confirmed: true, reason: 'unknown Save screen state' };
+      const one = async (name) => {
+        const r = await read([name]);
+        return r.values && r.confirmed ? r.values[name] : null;
+      };
+      const value = { ...none, page, state, mask: await one('saveSlotMask') };
+      if (page === 'card') value.cardRow = await one('saveCardRow');
+      if (page === 'file' || page === 'confirm') {
+        const row = await one('saveFileRow');
+        const offset = await one('saveFileOffset');
+        if (saveFileIndex(row, offset) !== null) { value.fileRow = row; value.fileOffset = offset; }
+        value.scrolling = await one('saveFileScrolling');
+      }
+      if (page === 'confirm') value.confirmRow = await one('saveConfirmRow');
       return { value, confirmed: true };
     },
 

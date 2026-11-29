@@ -608,6 +608,23 @@ body {
 .nm-slots, .nm-list, .nm-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .nm-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 
+/* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):
+   the same panel as the native Item screen (.native-item; ns- classes mirror
+   its ni- ones): 15 file buttons in three columns (used files marked, the
+   game's cursor outlined), an overwrite prompt shown only while it asks, then
+   Use card 1, Back and Hide; the panel scrolls, the page does not
+   (js/native-save.js, <html data-native-save-on>). */
+.ns-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.ns-title { font-weight: 600; }
+.ns-msg { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ns-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.native-save .ns-file[data-used] { background: #ffffff1a; }
+.ns-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+.ns-ask[hidden] { display: none; }
+.ns-ask-text { font-size: 14px; }
+.ns-ask .btn, .ns-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+.ns-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+
 /* "Use default name" (#289), Labs flag `naming-confirm` (off by default): one
    button in the picture's top-right corner, shown by js/naming-confirm.js only
    while a confirmed naming screen is open (<html data-naming-confirm-on>). It

@@ -715,3 +715,15 @@ The other 126 scenarios are unchanged, including `touch-s2-md1-2`: named 929, nl
 
 - Identical to `3f951b5` (only `left` became `at_end`), so the route is deterministic over two Tier 2 runs. Snapshot `touch-s3-end` is kept at field 119.
 - **Stretch 3 is done.** The next stretch boots from `touch-s3-end`.
+
+## Stretch 4: field 119 onwards (fresh 3-attempt budget, 2026-11-29)
+Boots from `touch-s3-end` (field 119, kept by `touch-s3-md1-2-gw1`). In the PS1 field list, 119 would be `nrthmk` (the reactor gate), then `nmkin_1` (120) and `elevtr1` (121). That is a source claim, not a result.
+
+### Attempt 1 (gateway probes)
+- `touch-s4r-gw0` … `touch-s4r-gw5`: wait 30 frames, then a scene-driving `route` to gateway g with stretch 3's limits (timeout 24000, patience 120, detour 6, nudge 300, scene 6000), battle groups (the battle panel's select, then Confirm) and `meshFallback`, then wait 600 frames. The cap is 192 Tier 2 scenarios, so main's 129 plus 6 fit.
+- Metrics: `out_g path locked scenes smode battles remain map_cur`. Each probe passes when it ends in field mode in another field. They may fail by design.
+- What each result means:
+  - `out_g` 1 with `map_cur` ≠ 119: the gateway leads to that field. 118 is back to md1_2; anything else is a candidate for the way on.
+  - `out_g` 6: the gateway is unused, or it has no walkable triangle.
+  - `out_g` 2 or 3 with `scenes` > 0: a scene or a door holds Cloud. The next step is a talk (`to: { model }`).
+  - `out_g` 5 at the start (`path` 0): the walkmesh's sources disagree at boot too. The start read then needs the same fallback.

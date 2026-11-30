@@ -59,11 +59,17 @@ describe('menu theme: contrast helper', () => {
 for (const name of BROWSERS) {
   describe(`menu theme: ${name}`, () => {
     let browser;
-    before(async () => { browser = await launch(pw, name); });
+    let skip;
+    before(async () => {
+      const r = await launch(pw, name);
+      browser = r.browser;
+      skip = r.skip;
+    });
     after(() => browser?.close());
 
-    test('flag off (default): no panel is themed and the panels look as before', async () => {
-      const { context, page, errors } = await openApp(browser, '/');
+    test('flag off (default): no panel is themed and the panels look as before', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '');
       try {
         assert.equal(await page.evaluate((f) => window.ff7web.labs.isOn(f), MENU_THEME_FLAG), false);
         assert.equal(await page.evaluate(() => 'menuThemeOn' in document.documentElement.dataset), false);
@@ -77,21 +83,22 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('flag on: every native panel carries the theme and its tokens resolve', async () => {
-      const { context, page, errors } = await openApp(browser, `/?labs=${MENU_THEME_FLAG}`);
+    test('flag on: every native panel carries the theme and its tokens resolve', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, `?labs=${MENU_THEME_FLAG}`);
       try {
         assert.equal(await page.evaluate(() => 'menuThemeOn' in document.documentElement.dataset), true);
-        const t = await tokens(page, ALL_TOKENS);
-        for (const [k, v] of Object.entries(t)) assert.notEqual(v, '', `${k} resolves`);
-        for (const k of [...TEXT_TOKENS, DISABLED_TOKEN, ...BACKGROUND_TOKENS]) assert.ok(parseColor(t[k]), `${k} is an opaque colour: ${t[k]}`);
+        const tk = await tokens(page, ALL_TOKENS);
+        for (const [k, v] of Object.entries(tk)) assert.notEqual(v, '', `${k} resolves`);
+        for (const k of [...TEXT_TOKENS, DISABLED_TOKEN, ...BACKGROUND_TOKENS]) assert.ok(parseColor(tk[k]), `${k} is an opaque colour: ${tk[k]}`);
         const looks = await panelLooks(page, THEMED_PANELS);
         assert.equal(looks.length, 6);
         for (const l of looks) {
           assert.equal(l.themed, true, l.id);
           assert.match(l.bgImage, /linear-gradient/, `${l.id}: gradient fill`);
           assert.equal(l.border, '2px', `${l.id}: border`);
-          assert.equal(l.radius, t['--ffw-radius'], `${l.id}: rounded corners`);
-          assert.equal(contrastRatio(l.color, t['--ffw-text']), 1, `${l.id}: light text`);
+          assert.equal(l.radius, tk['--ffw-radius'], `${l.id}: rounded corners`);
+          assert.equal(contrastRatio(l.color, tk['--ffw-text']), 1, `${l.id}: light text`);
           assert.match(l.numeric, /tabular-nums/, `${l.id}: tabular figures`);
           assert.notEqual(l.shadow, 'none', `${l.id}: text shadow`);
         }
@@ -99,23 +106,25 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('contrast computed from the tokens: text 4.5:1, disabled 3:1 on every background', async () => {
-      const { context, page } = await openApp(browser, `/?labs=${MENU_THEME_FLAG}`);
+    test('contrast computed from the tokens: text 4.5:1, disabled 3:1 on every background', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page } = await openApp(browser, `?labs=${MENU_THEME_FLAG}`);
       try {
-        const t = await tokens(page, [...TEXT_TOKENS, DISABLED_TOKEN, ...BACKGROUND_TOKENS]);
+        const tk = await tokens(page, [...TEXT_TOKENS, DISABLED_TOKEN, ...BACKGROUND_TOKENS]);
         for (const bg of BACKGROUND_TOKENS) {
           for (const fg of TEXT_TOKENS) {
-            const r = contrastRatio(t[fg], t[bg]);
-            assert.ok(r >= 4.5, `${fg} ${t[fg]} on ${bg} ${t[bg]}: ${r.toFixed(2)}:1`);
+            const r = contrastRatio(tk[fg], tk[bg]);
+            assert.ok(r >= 4.5, `${fg} ${tk[fg]} on ${bg} ${tk[bg]}: ${r.toFixed(2)}:1`);
           }
-          const r = contrastRatio(t[DISABLED_TOKEN], t[bg]);
+          const r = contrastRatio(tk[DISABLED_TOKEN], tk[bg]);
           assert.ok(r >= 3, `${DISABLED_TOKEN} on ${bg}: ${r.toFixed(2)}:1`);
         }
       } finally { await context.close(); }
     });
 
-    test('switching the flag in a visit adds and removes the theme', async () => {
-      const { context, page, errors } = await openApp(browser, '/');
+    test('switching the flag in a visit adds and removes the theme', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '');
       try {
         const themed = async () => (await panelLooks(page, THEMED_PANELS)).map((l) => l.themed);
         await page.evaluate((f) => window.ff7web.labs.setFlag(f, true), MENU_THEME_FLAG);
@@ -127,8 +136,9 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('rows: 44 px targets, one chosen state, greyed disabled rows (main menu panel shown)', async () => {
-      const { context, page } = await openApp(browser, `/?labs=${MENU_THEME_FLAG}`);
+    test('rows: 44 px targets, one chosen state, greyed disabled rows (main menu panel shown)', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page } = await openApp(browser, `?labs=${MENU_THEME_FLAG}`);
       try {
         const m = await page.evaluate(() => {
           const root = document.getElementById('menu-panel');
@@ -149,12 +159,12 @@ for (const name of BROWSERS) {
             disabledColor: cs(d).color, disabledOpacity: cs(d).opacity,
           };
         });
-        const t = await tokens(page, ['--ffw-row', '--ffw-row-on', DISABLED_TOKEN]);
+        const tk = await tokens(page, ['--ffw-row', '--ffw-row-on', DISABLED_TOKEN]);
         assert.ok(m.n >= 10, `menu rows: ${m.n}`);
         for (const [w, h] of m.sizes) assert.ok(w >= 44 && h >= 44, `row ${w}x${h}`);
-        assert.equal(contrastRatio(m.plain, t['--ffw-row']), 1, `plain row ${m.plain}`);
-        assert.equal(contrastRatio(m.chosen, t['--ffw-row-on']), 1, `chosen row ${m.chosen}`);
-        assert.equal(contrastRatio(m.disabledColor, t[DISABLED_TOKEN]), 1, `disabled text ${m.disabledColor}`);
+        assert.equal(contrastRatio(m.plain, tk['--ffw-row']), 1, `plain row ${m.plain}`);
+        assert.equal(contrastRatio(m.chosen, tk['--ffw-row-on']), 1, `chosen row ${m.chosen}`);
+        assert.equal(contrastRatio(m.disabledColor, tk[DISABLED_TOKEN]), 1, `disabled text ${m.disabledColor}`);
         assert.equal(m.disabledOpacity, '1', 'disabled rows are greyed by colour, not faded');
       } finally { await context.close(); }
     });

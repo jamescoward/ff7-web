@@ -506,6 +506,28 @@
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
+        "name": "menuColors",
+        "address": 2147783176,
+        "type": "u8",
+        "stride": 1,
+        "count": 12,
+        "meaning": "g_MenuColors: the colours the game draws window backgrounds with, R, G, B for the top-left, top-right, bottom-left and bottom-right corners (MENU_COLOR_CORNERS). Config edits these bytes; field scripts can too",
+        "source": "Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code) config/symbols.main.us.txt (g_MenuColors 0x80049208), include/game.h (NUM_MENU_COLOR 12, \"4 corners x RGB\"; SaveHeader.menu_color at +0x48, the header being 0x54 bytes), src/main/1CDA4.c (the window background is a POLY_G4 with vertices top-left, top-right, bottom-left, bottom-right coloured from g_MenuColors[0..2], [3..5], [6..8], [9..11]) and src/menu/savemenu.c (after a load g_MenuColors[i] = Savemap.header.menu_color[i]; a save copies them back). Not run in Tier 2 yet (#287, notes/287-window-colors.md)",
+        "status": "hypothesis",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "savemapMenuColors",
+        "address": 2148124460,
+        "type": "u8",
+        "stride": 1,
+        "count": 12,
+        "meaning": "the savemap header's copy of the window colours (SaveHeader.menu_color), in menuColors order. Written when the game saves; read menuColors for what is on screen",
+        "source": "Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code) config/symbols.main.us.txt (g_MenuColors 0x80049208), include/game.h (NUM_MENU_COLOR 12, \"4 corners x RGB\"; SaveHeader.menu_color at +0x48, the header being 0x54 bytes), src/main/1CDA4.c (the window background is a POLY_G4 with vertices top-left, top-right, bottom-left, bottom-right coloured from g_MenuColors[0..2], [3..5], [6..8], [9..11]) and src/menu/savemenu.c (after a load g_MenuColors[i] = Savemap.header.menu_color[i]; a save copies them back); notes/32-save-format.md savemap layout (ff7-mods flat wiki). Not run in Tier 2 yet (#287)",
+        "status": "hypothesis",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
         "name": "battleMenuWidget",
         "address": 2148481174,
         "type": "s16",
@@ -1187,6 +1209,13 @@
     "count": 12,
     "to": 18
   },
+  "MENU_COLOR_BYTES": 12,
+  "MENU_COLOR_CORNERS": [
+    "topLeft",
+    "topRight",
+    "bottomLeft",
+    "bottomRight"
+  ],
   "MENU_OVERLAY_EQUIP": 4,
   "MENU_OVERLAY_ITEM": 1,
   "MENU_OVERLAY_MATERIA": 3,

@@ -2,8 +2,8 @@
   "$schema": "../schema/scenario.schema.json",
   "format": 2,
   "tier": 2,
-  "name": "touch-s5r-gw0",
-  "description": "#120 stretch 5, attempt 1 (a probe, may fail by design): boots from touch-s4-end (field 120, kept by touch-s4-f119-gw2) and plays the generated segment touch-5r-gw0 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files): a touch-action route to gateway 0. Passes when the game is in field mode in another field at the end (left). Metrics: out_g (route outcome: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), path (triangles, locked accesses respected; 0 none), locked (triangles blocked), scenes (drives run), smode (first gameState other than field seen in a drive, 0 none), battles (entered during drives), remain (triangles left to the goal) and map_cur (the field ID at the end, raw). Only those numbers leave.",
+  "name": "touch-s5t-m6",
+  "description": "#120 stretch 5, attempt 2 (a probe, may fail by design): boots from touch-s4-end (field 120, kept by touch-s4-f119-gw2) and plays the generated segment touch-5t-m6 (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files): a touch-action talk with model 6, then a route to gateway 1. Passes when the game is in field mode in another field at the end (left). Metrics: out_t and out_g (the two routes' outcomes: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path), talk (frames until a message window opened in the talk phase, 0 none), path (triangles to gateway 1, locked accesses respected; 0 none), locked (triangles blocked when the gateway route started), remain (triangles left to the gateway), scenes (drives run on the gateway route) and map_cur (the field ID at the end, raw). Only those numbers leave.",
   "boot": {
     "from": "touch-s4-end"
   },
@@ -21,7 +21,7 @@
   },
   "input": [
     {
-      "segment": "touch-5r-gw0"
+      "segment": "touch-5t-m6"
     }
   ],
   "assert": [
@@ -39,13 +39,13 @@
     }
   ],
   "metrics": [
+    "out_t",
+    "talk",
     "out_g",
     "path",
     "locked",
-    "scenes",
-    "smode",
-    "battles",
     "remain",
+    "scenes",
     "map_cur"
   ]
 }

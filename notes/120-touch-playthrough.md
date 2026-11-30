@@ -796,3 +796,22 @@ The other 130 scenarios are unchanged, including `touch-s4-f119-gw2` (out_g 1, b
   - `locked` < 8, or `path` > 0, after a talk: that talk opens the way. `map_cur` ≠ 120 with `out_g` 1 means it reached the next field.
   - `talk` 0: no window opened, so that model doesn't talk from where the route ended.
   - Every probe still `out_g` 2 with locked 8: the lock isn't a talk. Attempt 3 then looks at the 3 scenes on the free path, with per-leg reports (`legs`, `block`).
+
+### Attempt 2 results (`20ae428`; tier2 check 141643052355, tier2-eval 46356879480): 130 pass, 6 fail (probes, by design)
+| probe | out_t | talk | out_g | path | locked | remain | scenes | map_cur |
+|---|---|---|---|---|---|---|---|---|
+| `touch-s5t-m2` | 2 (stuck) | 0 | 3 (timeout) | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m3` | 1 (reached) | 0 | 2 (stuck) | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m4` | 2 | 0 | 3 | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m5` | 2 | 0 | 3 | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m6` | 3 (timeout) | 0 | 3 | 0 | 8 | 21 | 3 | 120 |
+| `touch-s5t-m7` | 1 | **4** | 3 | 0 | 8 | 21 | 0 | 120 |
+
+The other 130 scenarios are unchanged (`touch-s4-f119-gw2`: out_g 1, battles 0, mfail 0, map_cur 120, match 1).
+- **The hypothesis is refuted for models 3 and 7:** after either talk, `locked` is still 8 and `path` 0. Model 7 opened a window 4 frames into its talk phase. Model 3 was reached but opened none.
+- **Models 2, 4, 5 and 6 were never reached** (stuck or timeout), so a talk with one of them is still untested.
+- Every route to gateway 1 ends **21 triangles short**, whatever the start. The route keeps moving without counting as stuck (out_g 3 in 5 of 6), as #168 saw. So Cloud is held at one place on the free path, most likely at a locked access the game enforces.
+- Tier 2 cost: the 24000-frame timeouts took shard 0 to about 16 minutes.
+
+### Attempt 3 (last of the budget): stall diagnostics
+`touch-s5d-gw1`, `touch-s5d-m2`, `touch-s5d-m4`, `touch-s5d-m5`, `touch-s5d-m6`: one scene-driving route each, to gateway 1 or to a model attempt 2 didn't reach, with a 6000-frame timeout. Metrics: `out remain free detours block near wstall opened`. They measure where and why each route stops (a model in solid contact, a nearby model, an open window, nudge windows), so the next budget can act on facts rather than guesses.

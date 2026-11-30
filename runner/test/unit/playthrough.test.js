@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { S5_BOOT, S5_GATEWAY, S5_MODELS, S5_PROBE_METRICS, S5_TALK, stretch5Probe, stretch5ProbeScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
+import { S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_GOALS, S5_MODELS, S5_PROBE_METRICS, stretch5Probe, stretch5ProbeScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, BATTLE_WIDGET_COMMAND, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET } from '../../../semantic/addresses.js';
 import { BATTLE_PANEL_ACTIONS, FIELD_ACTIONS, NAMING_ACTIONS } from '../../../semantic/controls.js';
 
@@ -228,15 +228,18 @@ describe('#120 stretch 4 (touch-s4-f119-gw2)', () => {
   });
 });
 
-describe('#120 stretch 5 attempt 2 (touch-s5t-m* probes)', () => {
-  test('each probe boots from stretch 4\'s snapshot, sorts after it, talks to its model, then routes to gateway 1', () => {
+describe('#120 stretch 5 attempt 3 (touch-s5d-* diagnostic probes)', () => {
+  test('one probe to gateway 1 and one to each model attempt 2 did not reach, booting from stretch 4\'s snapshot', () => {
     const s4 = playthrough4Scenario(stretch4());
     assert.equal(S5_BOOT, s4.snapshot);
     assert.equal(S5_GATEWAY, 1, 'attempt 1 (PR #307): gateway 1 is the only gateway on');
-    assert.deepEqual([...S5_MODELS], [2, 3, 4, 5, 6, 7]);
-    for (const m of S5_MODELS) {
-      const seg = stretch5Probe(m);
-      const sc = stretch5ProbeScenario(seg, m);
+    assert.deepEqual([...S5_MODELS], [2, 4, 5, 6], 'attempt 2 (20ae428): models not reached');
+    assert.deepEqual(S5_GOALS.map((g) => g), [{ gateway: 1 }, { model: 2 }, { model: 4 }, { model: 5 }, { model: 6 }]);
+    const names = new Set();
+    for (const to of S5_GOALS) {
+      const seg = stretch5Probe(to);
+      const sc = stretch5ProbeScenario(seg, to);
+      names.add(sc.name);
       assert.equal(sc.boot.from, s4.snapshot);
       assert.ok(sc.name > s4.name, sc.name);
       assert.deepEqual(sc.input, [{ segment: seg.name }]);
@@ -245,22 +248,19 @@ describe('#120 stretch 5 attempt 2 (touch-s5t-m* probes)', () => {
       assert.equal(sc.snapshot, undefined, 'a probe keeps no snapshot');
       assert.deepEqual(sc.assert.find((a) => a.expect && a.expect.mem === 'map_cur'), { expect: { mem: 'map_cur', differs: S4_END_FIELD } });
       const routes = seg.steps.filter((s) => s.route).map((s) => s.route);
-      assert.equal(routes.length, 2);
-      assert.deepEqual(routes[0].to, { model: m });
-      assert.equal(routes[0].talk, S5_TALK);
-      assert.deepEqual(routes[1].to, { gateway: S5_GATEWAY });
-      assert.equal(routes[1].talk, undefined);
-      const names = routes.flatMap((r) => Object.values(r.report));
-      assert.equal(new Set(names).size, names.length, 'no metric reported twice');
-      for (const r of routes) assert.ok(r.meshFallback && r.scene > 0);
-      for (const name of names) assert.ok(sc.metrics.includes(name), name);
+      assert.equal(routes.length, 1);
+      assert.deepEqual(routes[0].to, to);
+      assert.equal(routes[0].timeout, S5_DIAG_TIMEOUT);
+      assert.ok(routes[0].meshFallback && routes[0].scene > 0 && routes[0].nudge > 0);
+      assert.equal(routes[0].talk, undefined, 'diagnostics only: no talk phase');
+      assert.deepEqual(Object.values(routes[0].report), [...S5_PROBE_METRICS]);
     }
+    assert.equal(names.size, S5_GOALS.length, 'one scenario per goal');
   });
 
   test('probes use touch actions only: drag routing, scene Interact and the battle panel', () => {
-    for (const m of S5_MODELS) {
-      const seg = stretch5Probe(m);
-      for (const s of seg.steps) {
+    for (const to of S5_GOALS) {
+      for (const s of stretch5Probe(to).steps) {
         assert.ok(!s.buttons, 'no raw press');
         assert.ok(s.route || (s.wait && !s.wait.press), JSON.stringify(s));
         if (s.route) assert.deepEqual(s.route.battle, [[BATTLE_PANEL_ACTIONS.select.button], [BATTLE_PANEL_ACTIONS.confirm.button]]);

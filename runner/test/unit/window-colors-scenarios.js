@@ -44,7 +44,7 @@ const byteMem = (prefix, name, label) =>
   Object.fromEntries(
     [...Array(MENU_COLOR_BYTES).keys()].map((i) => [
       `${prefix}${i}`,
-      { addr: hex(entry(name).address + i), type: 'u8', description: `${label} byte ${i}: corner ${Math.floor(i / 3)} (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), ${'RGB'[i % 3]} (hypothesis #287).` },
+      { addr: hex(entry(name).address + i), type: 'u8', description: `${label} byte ${i}: corner ${Math.floor(i / 3)} (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), ${'RGB'[i % 3]} (confirmed #287).` },
     ]),
   );
 const MEMORY = {

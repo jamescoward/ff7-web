@@ -28,122 +28,122 @@
     "mc0": {
       "addr": "0x80049208",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "mc1": {
       "addr": "0x80049209",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "mc2": {
       "addr": "0x8004920a",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "mc3": {
       "addr": "0x8004920b",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "mc4": {
       "addr": "0x8004920c",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "mc5": {
       "addr": "0x8004920d",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "mc6": {
       "addr": "0x8004920e",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "mc7": {
       "addr": "0x8004920f",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "mc8": {
       "addr": "0x80049210",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "mc9": {
       "addr": "0x80049211",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "mc10": {
       "addr": "0x80049212",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "mc11": {
       "addr": "0x80049213",
       "type": "u8",
-      "description": "g_MenuColors (0x80049208) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "g_MenuColors (0x80049208) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "sv0": {
       "addr": "0x8009c72c",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "sv1": {
       "addr": "0x8009c72d",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "sv2": {
       "addr": "0x8009c72e",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "sv3": {
       "addr": "0x8009c72f",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "sv4": {
       "addr": "0x8009c730",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "sv5": {
       "addr": "0x8009c731",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "sv6": {
       "addr": "0x8009c732",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "sv7": {
       "addr": "0x8009c733",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "sv8": {
       "addr": "0x8009c734",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     },
     "sv9": {
       "addr": "0x8009c735",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
     },
     "sv10": {
       "addr": "0x8009c736",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
     },
     "sv11": {
       "addr": "0x8009c737",
       "type": "u8",
-      "description": "savemap header menu_color (0x8009C72C) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (hypothesis #287)."
+      "description": "savemap header menu_color (0x8009C72C) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
     }
   },
   "input": [

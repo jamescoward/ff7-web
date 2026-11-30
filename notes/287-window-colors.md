@@ -11,7 +11,7 @@ Xeeynamo/ff7-decomp@33ce78c (reference only, no code copied; AGPL, and its maint
 
 ## What was added
 - Save generator: optional `windowColors` (4 × `{ r, g, b }`), written at savemap 0x0048 + 3 × corner (`runner/savegen/layout.js` `MENU_COLORS`, `harness/schema/save.schema.json`).
-- `semantic/addresses.js`: `menuColors` (0x80049208) and `savemapMenuColors` (savemap + 0x48), u8 × 12, hypotheses until Tier 2 passes. `MENU_COLOR_CORNERS` names the corner order.
+- `semantic/addresses.js`: `menuColors` (0x80049208) and `savemapMenuColors` (savemap + 0x48), u8 × 12, confirmed by save-boot-33a. `MENU_COLOR_CORNERS` names the corner order.
 - `semantic/window-colors.js`: `decodeWindowColors(bytes)`, a pure function that returns four frozen corners or null.
 - `semantic/layer.js`: `windowColors()` makes one 12-byte read of `menuColors`. It returns `value: null` unless the entry is confirmed, so part 2 keeps its default tokens until then.
 
@@ -24,7 +24,16 @@ Xeeynamo/ff7-decomp@33ce78c (reference only, no code copied; AGPL, and its maint
 Only frame counts, 1/0 and the first and last author-chosen bytes leave.
 
 ### Results
-_Pending: the first Tier 2 run._
+| run | commit | check run | result | 33a metrics |
+|---|---|---|---|---|
+| 1 | `d1f07c1` | 142179054798 | 131/131 pass | load_done 371, menu_wait 1, mc0_ok 1, mc11_ok 1, sv0_ok 1, mc0 200, mc11 8, match 1 |
+
+The scenario passed, so every one of its 38 checks held:
+- all 12 `g_MenuColors` bytes equal the save's, in order, and none changed from the field mark to the open menu;
+- all 12 savemap header bytes equal the save's;
+- a rerun from the same snapshot matches.
+
+Both entries are now confirmed. A second run checks that the metrics are identical.
 
 ## Limits
 - One save, one field. The default colours (a New Game) are not read: they would be game data, and the reader does not need them.

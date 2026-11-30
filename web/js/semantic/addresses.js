@@ -805,8 +805,9 @@ const MENU_COLOR_ENTRIES = [
     stride: 1,
     count: MENU_COLOR_BYTES,
     meaning: 'g_MenuColors: the colours the game draws window backgrounds with, R, G, B for the top-left, top-right, bottom-left and bottom-right corners (MENU_COLOR_CORNERS). Config edits these bytes; field scripts can too',
-    source: `${MENU_COLOR_SOURCE}. Not run in Tier 2 yet (#287, notes/287-window-colors.md)`,
-    status: 'hypothesis',
+    source: `${MENU_COLOR_SOURCE}. Tier 2 (#287, notes/287-window-colors.md): after a generated save with four author-chosen corners (all 12 bytes distinct) loads at md1stin, all 12 bytes equal the save's, in order, and stay unchanged while the field menu opens (save-boot-33a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-33a-window-colors'),
   },
   {
     name: 'savemapMenuColors',
@@ -815,8 +816,9 @@ const MENU_COLOR_ENTRIES = [
     stride: 1,
     count: MENU_COLOR_BYTES,
     meaning: 'the savemap header\'s copy of the window colours (SaveHeader.menu_color), in menuColors order. Written when the game saves; read menuColors for what is on screen',
-    source: `${MENU_COLOR_SOURCE}; ${SAVEMAP_NOTE}. Not run in Tier 2 yet (#287)`,
-    status: 'hypothesis',
+    source: `${MENU_COLOR_SOURCE}; ${SAVEMAP_NOTE}. Tier 2 (#287): all 12 bytes equal the generated save's after the load and with the field menu open (save-boot-33a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-33a-window-colors'),
   },
 ];
 

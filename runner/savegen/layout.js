@@ -123,6 +123,19 @@ export const packMateria = (id, ap) => ((ap << 8) | id) >>> 0;
 /** Pack an item index and quantity into the savemap's u16 (wiki "Save Item List"). */
 export const packItem = (index, quantity) => ((quantity << ITEM_INDEX_BITS) | index) & 0xffff;
 
+/**
+ * Menu window colours (#287): savemap 0x0048, 12 bytes, the four corners of
+ * the window gradient as R, G, B in the order top-left, top-right,
+ * bottom-left, bottom-right (decomp include/game.h SaveHeader.menu_color,
+ * "4 corners x RGB", 0x0C bytes before the 0x54 header end; src/main/1CDA4.c
+ * draws g_MenuColors[0..2] at the window's top-left vertex, [3..5] top-right,
+ * [6..8] bottom-left, [9..11] bottom-right; src/menu/savemenu.c copies the
+ * savemap's bytes into g_MenuColors after a load). Only the header holds
+ * them; there is no second savemap copy.
+ */
+export const MENU_COLORS = 0x0048;
+export const MENU_COLOR_CORNERS = 4;
+
 /** Module values (wiki, 0x0B94). */
 export const MODULE_FIELD = 1;
 /**

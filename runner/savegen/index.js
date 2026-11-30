@@ -18,7 +18,7 @@ import { savemapChecksum } from './checksum.js';
 import {
   BANK_BASE, BANK_SIZE, BLOCK_HEADER, CHARACTER, CHARACTER_BASE, CHARACTER_EQUIPMENT, CHARACTER_MATERIA, CHARACTER_MATERIA_SLOTS,
   CHARACTER_SIZE, ITEM_BASE, MATERIA_BASE, MATERIA_EMPTY, packItem, packMateria, BLOCK_SIZE, CARD_SIZE, DIR, DIR_IN_USE_FIRST, FF_TEXT_END, FRAME_SIZE,
-  ICON_FLAG_STATIC_1, MODULE_AUX_FIELD, MODULE_FIELD, SAVEMAP, SAVEMAP_IN_BLOCK, SAVEMAP_SIZE,
+  ICON_FLAG_STATIC_1, MENU_COLORS, MODULE_AUX_FIELD, MODULE_FIELD, SAVEMAP, SAVEMAP_IN_BLOCK, SAVEMAP_SIZE,
   TYPE_SIZE, fileName,
 } from './layout.js';
 
@@ -116,6 +116,12 @@ export function planWrites(desc) {
   }
   for (const [i, m] of (desc.materia ?? []).entries()) {
     w.push({ name: `materia[${i}]`, offset: MATERIA_BASE + 4 * m.slot, type: 'u32', value: packMateria(m.id, m.ap) });
+  }
+  // #287: the menu window's corner colours, 3 bytes each (top-left, top-right, bottom-left, bottom-right).
+  for (const [i, c] of (desc.windowColors ?? []).entries()) {
+    for (const [j, key] of ['r', 'g', 'b'].entries()) {
+      w.push({ name: `windowColors[${i}].${key}`, offset: MENU_COLORS + 3 * i + j, type: 'u8', value: c[key] });
+    }
   }
   for (const [i, v] of (desc.vars ?? []).entries()) {
     w.push({

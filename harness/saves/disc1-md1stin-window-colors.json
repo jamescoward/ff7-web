@@ -1,0 +1,25 @@
+{
+  "$schema": "../schema/save.schema.json",
+  "format": 1,
+  "label": "ff7-web md1stin colours",
+  "slot": 1,
+  "field": {
+    "id": 116,
+    "x": 32767,
+    "y": 0,
+    "triangle": 12,
+    "direction": 0
+  },
+  "party": [
+    0,
+    255,
+    255
+  ],
+  "progress": 6,
+  "windowColors": [
+    { "r": 200, "g": 16, "b": 40 },
+    { "r": 24, "g": 180, "b": 60 },
+    { "r": 90, "g": 30, "b": 210 },
+    { "r": 250, "g": 240, "b": 8 }
+  ]
+}

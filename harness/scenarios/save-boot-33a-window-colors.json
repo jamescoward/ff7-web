@@ -1,0 +1,462 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "format": 2,
+  "tier": 2,
+  "name": "save-boot-33a-window-colors",
+  "description": "#287 part 1 (acceptance): the menu window's four corner colours read back from RAM. Load harness/saves/disc1-md1stin-window-colors.json (Cloud alone at md1stin; author-chosen corners (200,16,40), (24,180,60), (90,30,210), (250,240,8), top-left, top-right, bottom-left, bottom-right) as save-boot-1-load does, wait for the field to load and 60 frames. Checks: all 12 bytes of g_MenuColors (menuColors) and of the savemap header copy (savemapMenuColors) equal the save's, in order. Then open the field menu with Triangle (menu_wait), 60 frames, and check g_MenuColors again (the menu draws with it). A rerun matches. Reports the raw first and last bytes of g_MenuColors; only frame counts, 1/0 and author-chosen bytes leave.",
+  "boot": {
+    "disc": 1,
+    "save": "disc1-md1stin-window-colors",
+    "slot": 1
+  },
+  "memory": {
+    "game_state": {
+      "addr": "0x8009c560",
+      "type": "u16",
+      "description": "g_GameState (s16 as u16; confirmed #76): field 1, menu 5."
+    },
+    "map_cur": {
+      "addr": "0x8009a05c",
+      "type": "u16",
+      "description": "g_FieldCurrentMap (s16 as u16; confirmed #77): the field ID."
+    },
+    "loading": {
+      "addr": "0x800965e8",
+      "type": "u16",
+      "description": "g_IsFieldLoading (s16 as u16; confirmed #77): 2 in a settled field (the field-loaded segment waits on it)."
+    },
+    "mc0": {
+      "addr": "0x80049208",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "mc1": {
+      "addr": "0x80049209",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "mc2": {
+      "addr": "0x8004920a",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "mc3": {
+      "addr": "0x8004920b",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "mc4": {
+      "addr": "0x8004920c",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "mc5": {
+      "addr": "0x8004920d",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "mc6": {
+      "addr": "0x8004920e",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "mc7": {
+      "addr": "0x8004920f",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "mc8": {
+      "addr": "0x80049210",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "mc9": {
+      "addr": "0x80049211",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "mc10": {
+      "addr": "0x80049212",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "mc11": {
+      "addr": "0x80049213",
+      "type": "u8",
+      "description": "g_MenuColors (0x80049208) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "sv0": {
+      "addr": "0x8009c72c",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 0: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "sv1": {
+      "addr": "0x8009c72d",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 1: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "sv2": {
+      "addr": "0x8009c72e",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 2: corner 0 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "sv3": {
+      "addr": "0x8009c72f",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 3: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "sv4": {
+      "addr": "0x8009c730",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 4: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "sv5": {
+      "addr": "0x8009c731",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 5: corner 1 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "sv6": {
+      "addr": "0x8009c732",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 6: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "sv7": {
+      "addr": "0x8009c733",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 7: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "sv8": {
+      "addr": "0x8009c734",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 8: corner 2 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    },
+    "sv9": {
+      "addr": "0x8009c735",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 9: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), R (confirmed #287)."
+    },
+    "sv10": {
+      "addr": "0x8009c736",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 10: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), G (confirmed #287)."
+    },
+    "sv11": {
+      "addr": "0x8009c737",
+      "type": "u8",
+      "description": "savemap header menu_color (0x8009C72C) byte 11: corner 3 (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right), B (confirmed #287)."
+    }
+  },
+  "input": [
+    {
+      "wait": {
+        "until": {
+          "mem": "game_state",
+          "equals": 1
+        },
+        "timeout": 3600,
+        "press": {
+          "buttons": [
+            "circle"
+          ],
+          "every": 30,
+          "hold": 4
+        }
+      }
+    },
+    {
+      "segment": "field-loaded"
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "map_cur",
+          "equals": 116
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "wait": {
+        "frames": 60
+      }
+    },
+    {
+      "mark": "field"
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "game_state",
+          "equals": 5
+        },
+        "timeout": 600,
+        "press": {
+          "buttons": [
+            "triangle"
+          ],
+          "every": 60,
+          "hold": 4
+        }
+      },
+      "metric": "menu_wait"
+    },
+    {
+      "wait": {
+        "frames": 60
+      }
+    }
+  ],
+  "assert": [
+    {
+      "change": {
+        "mem": "mc0",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc1",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc2",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc3",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc4",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc5",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc6",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc7",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc8",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc9",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc10",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "change": {
+        "mem": "mc11",
+        "is": "unchanged",
+        "since": "field"
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc0",
+        "equals": 200
+      },
+      "metric": "mc0_ok"
+    },
+    {
+      "expect": {
+        "mem": "mc1",
+        "equals": 16
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc2",
+        "equals": 40
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc3",
+        "equals": 24
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc4",
+        "equals": 180
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc5",
+        "equals": 60
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc6",
+        "equals": 90
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc7",
+        "equals": 30
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc8",
+        "equals": 210
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc9",
+        "equals": 250
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc10",
+        "equals": 240
+      }
+    },
+    {
+      "expect": {
+        "mem": "mc11",
+        "equals": 8
+      },
+      "metric": "mc11_ok"
+    },
+    {
+      "expect": {
+        "mem": "sv0",
+        "equals": 200
+      },
+      "metric": "sv0_ok"
+    },
+    {
+      "expect": {
+        "mem": "sv1",
+        "equals": 16
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv2",
+        "equals": 40
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv3",
+        "equals": 24
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv4",
+        "equals": 180
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv5",
+        "equals": 60
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv6",
+        "equals": 90
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv7",
+        "equals": 30
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv8",
+        "equals": 210
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv9",
+        "equals": 250
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv10",
+        "equals": 240
+      }
+    },
+    {
+      "expect": {
+        "mem": "sv11",
+        "equals": 8
+      }
+    },
+    {
+      "expect": {
+        "mem": "game_state",
+        "equals": 5
+      }
+    },
+    {
+      "sameState": "rerun",
+      "metric": "match"
+    }
+  ],
+  "metrics": [
+    "load_done",
+    "menu_wait",
+    "mc0_ok",
+    "mc11_ok",
+    "sv0_ok",
+    "mc0",
+    "mc11",
+    "match"
+  ]
+}

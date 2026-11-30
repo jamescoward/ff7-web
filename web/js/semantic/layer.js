@@ -21,7 +21,8 @@ import { decodeItem, decodeMateria, ACCESSORY_NONE } from './inventory.js';
 import { fieldUnits, nearbyFrom } from './nearby.js';
 import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex } from './battle-lists.js';
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT } from './addresses.js';
+import { decodeWindowColors } from './window-colors.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -722,6 +723,21 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       if (!r.values) return fail(r);
       const v = r.values.partyPick;
       return { value: Number.isInteger(v) && v >= 0 && v < 3 ? v : null, confirmed: r.confirmed };
+    },
+
+    /**
+     * #287: the menu window's corner colours, as the game draws them
+     * (g_MenuColors). { value: [{ r, g, b } x 4] | null, confirmed }, corners
+     * in MENU_COLOR_CORNERS order (top-left, top-right, bottom-left,
+     * bottom-right). value is null unless the entry is confirmed, so callers
+     * keep their default colours until Tier 2 has read the colours back.
+     */
+    async windowColors() {
+      const r = await readRun('menuColors', 0, MENU_COLOR_BYTES);
+      if (!r.values) return fail(r);
+      if (!r.confirmed) return { value: null, confirmed: false };
+      const value = decodeWindowColors(r.values);
+      return { value, confirmed: value !== null };
     },
 
     /** #117: the materia inventory. { value: [{ slot, id, ap }] } for each non-empty slot, in slot order. */

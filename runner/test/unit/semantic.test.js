@@ -106,7 +106,9 @@ describe('address table', () => {
       // #289
       'fieldEventCmd',
       // #257
-      'saveScreenState', 'saveCardRow', 'saveFileRow', 'saveFileOffset', 'saveFileScrolling', 'saveConfirmRow', 'saveSlotMask'];
+      'saveScreenState', 'saveCardRow', 'saveFileRow', 'saveFileOffset', 'saveFileScrolling', 'saveConfirmRow', 'saveSlotMask',
+      // #287
+      'menuColors', 'savemapMenuColors'];
     const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
     const tier2 = (file) => {
       const doc = JSON.parse(readFileSync(path.join(root, file), 'utf8'));

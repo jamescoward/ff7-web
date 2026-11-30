@@ -142,6 +142,22 @@
         }
       }
     },
+    "windowColors": {
+      "description": "Optional (#287): the menu window's four corner colours, top-left, top-right, bottom-left, bottom-right (savemap 0x0048 + 3 * corner: R, G, B bytes; decomp SaveHeader.menu_color). Omitted: the baseline's colours stay.",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["r", "g", "b"],
+        "additionalProperties": false,
+        "properties": {
+          "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "b": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+      }
+    },
     "vars": {
       "description": "Field script variables in the five save memory banks (bank 1-5 = savemap 0x0BA4 + 0x100 * (bank - 1)).",
       "type": "array",

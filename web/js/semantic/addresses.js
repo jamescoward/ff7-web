@@ -785,6 +785,41 @@ const FIELD_ENTRIES = [
   },
 ];
 
+/**
+ * #287: the menu window's four corner colours (Config, "Window color"). The
+ * game draws every menu and message window's background as a gradient over
+ * g_MenuColors, 12 bytes: R, G, B for the top-left, top-right, bottom-left
+ * and bottom-right corners. The savemap header holds the copy a save keeps;
+ * a load copies it into g_MenuColors, and a save copies it back.
+ */
+const DECOMP_287 = 'Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)';
+const MENU_COLOR_SOURCE = `${DECOMP_287} config/symbols.main.us.txt (g_MenuColors 0x80049208), include/game.h (NUM_MENU_COLOR 12, "4 corners x RGB"; SaveHeader.menu_color at +0x48, the header being 0x54 bytes), src/main/1CDA4.c (the window background is a POLY_G4 with vertices top-left, top-right, bottom-left, bottom-right coloured from g_MenuColors[0..2], [3..5], [6..8], [9..11]) and src/menu/savemenu.c (after a load g_MenuColors[i] = Savemap.header.menu_color[i]; a save copies them back)`;
+/** Corners of the window gradient, in g_MenuColors order. */
+export const MENU_COLOR_CORNERS = Object.freeze(['topLeft', 'topRight', 'bottomLeft', 'bottomRight']);
+export const MENU_COLOR_BYTES = 12;
+const MENU_COLOR_ENTRIES = [
+  {
+    name: 'menuColors',
+    address: 0x80049208,
+    type: 'u8',
+    stride: 1,
+    count: MENU_COLOR_BYTES,
+    meaning: 'g_MenuColors: the colours the game draws window backgrounds with, R, G, B for the top-left, top-right, bottom-left and bottom-right corners (MENU_COLOR_CORNERS). Config edits these bytes; field scripts can too',
+    source: `${MENU_COLOR_SOURCE}. Not run in Tier 2 yet (#287, notes/287-window-colors.md)`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'savemapMenuColors',
+    address: SAVEMAP + 0x48,
+    type: 'u8',
+    stride: 1,
+    count: MENU_COLOR_BYTES,
+    meaning: 'the savemap header\'s copy of the window colours (SaveHeader.menu_color), in menuColors order. Written when the game saves; read menuColors for what is on screen',
+    source: `${MENU_COLOR_SOURCE}; ${SAVEMAP_NOTE}. Not run in Tier 2 yet (#287)`,
+    status: 'hypothesis',
+  },
+];
+
 export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   {
     name: 'gameState',
@@ -916,6 +951,7 @@ export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   })),
   ...STAT_ENTRIES,
   ...WINDOW_ENTRIES,
+  ...MENU_COLOR_ENTRIES,
   ...BATTLE_MENU_ENTRIES,
   ...INVENTORY_ENTRIES,
   ...ITEM_MENU_ENTRIES,

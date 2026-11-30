@@ -767,3 +767,72 @@ The other 129 scenarios are unchanged, including `touch-s3-md1-2-gw1` (out_g 1, 
 
 - Identical to run 1, so the route is deterministic over two Tier 2 runs. Snapshot `touch-s4-end` is kept at field 120.
 - **Stretch 4 is done.** Stretch 5 boots from `touch-s4-end` and starts with gateway probes in field 120, as stretches 3 and 4 did.
+
+## Stretch 5: field 120 onwards (fresh 3-attempt budget, 2026-11-30)
+Boots from `touch-s4-end` (field 120, kept by `touch-s4-f119-gw2`). In the PS1 field list, 120 would be `nmkin_1`. That is a source claim, not a result. #168 saw routes in this field, from a generated save, run out of time without stalling.
+
+### Attempt 1 (gateway probes)
+`touch-s5r-gw0` … `touch-s5r-gw5` are built as stretch 4's probes: wait 30 frames, then a scene-driving `route` to gateway g with stretch 3's limits, battle groups and `meshFallback`, then wait 600 frames. Metrics: `out_g path locked scenes smode battles remain map_cur`.
+
+### Attempt 1 results (`6cfcea5`; tier2 check 141638913427, tier2-eval 46355581943): 131 pass, 5 fail (probes, by design)
+| probe | status | out_g | path | locked | scenes | smode | battles | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|
+| `touch-s5r-gw0` | pass | 1 (reached) | 2 | 8 | 0 | 0 | 0 | 1 | 119 |
+| `touch-s5r-gw1` | fail | 2 (stuck) | 0 | 8 | 3 | 0 | 0 | 21 | 120 |
+| `touch-s5r-gw2` | fail | 6 (no goal) | 0 | 8 | 0 | 0 | 0 | 0 | 120 |
+| `touch-s5r-gw3` | fail | 6 | 0 | 8 | 0 | 0 | 0 | 0 | 120 |
+| `touch-s5r-gw4` | fail | 6 | 0 | 8 | 0 | 0 | 0 | 0 | 120 |
+| `touch-s5r-gw5` | fail | 6 | 0 | 8 | 0 | 0 | 0 | 0 | 120 |
+
+The other 130 scenarios are unchanged, including `touch-s4-f119-gw2` (out_g 1, battles 0, mfail 0, map_cur 120, match 1).
+- **Gateway 0 leads back to field 119.** It is 2 triangles away.
+- **Gateway 1 is the only other gateway in use, so it is the way on.** Field 120 has 8 locked triangles, and no path to gateway 1 respects them (path 0). The route took the free path, ran 3 scene drives on the way (message windows; no battle), and then stalled 21 triangles short.
+- Gateways 2–5 are unused (out_g 6).
+- Hypothesis: something in the field has to happen before the locked triangles open, most likely a talk with one of the field's models. #168 found models 2–6 talkable here (TalkOff 0), and maybe 7 and 8.
+
+### Attempt 2 (talk, then gateway 1)
+`touch-s5t-m2` … `touch-s5t-m7`: wait 30 frames, then route to model m with a 600-frame talk phase, then route to gateway 1. Both routes use stretch 3's limits, battle groups and `meshFallback`; then wait 600 frames. Metrics: `out_t talk out_g path locked remain scenes map_cur`.
+- What each result means:
+  - `locked` < 8, or `path` > 0, after a talk: that talk opens the way. `map_cur` ≠ 120 with `out_g` 1 means it reached the next field.
+  - `talk` 0: no window opened, so that model doesn't talk from where the route ended.
+  - Every probe still `out_g` 2 with locked 8: the lock isn't a talk. Attempt 3 then looks at the 3 scenes on the free path, with per-leg reports (`legs`, `block`).
+
+### Attempt 2 results (`20ae428`; tier2 check 141643052355, tier2-eval 46356879480): 130 pass, 6 fail (probes, by design)
+| probe | out_t | talk | out_g | path | locked | remain | scenes | map_cur |
+|---|---|---|---|---|---|---|---|---|
+| `touch-s5t-m2` | 2 (stuck) | 0 | 3 (timeout) | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m3` | 1 (reached) | 0 | 2 (stuck) | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m4` | 2 | 0 | 3 | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m5` | 2 | 0 | 3 | 0 | 8 | 21 | 0 | 120 |
+| `touch-s5t-m6` | 3 (timeout) | 0 | 3 | 0 | 8 | 21 | 3 | 120 |
+| `touch-s5t-m7` | 1 | **4** | 3 | 0 | 8 | 21 | 0 | 120 |
+
+The other 130 scenarios are unchanged (`touch-s4-f119-gw2`: out_g 1, battles 0, mfail 0, map_cur 120, match 1).
+- **The hypothesis is refuted for models 3 and 7:** after either talk, `locked` is still 8 and `path` 0. Model 7 opened a window 4 frames into its talk phase. Model 3 was reached but opened none.
+- **Models 2, 4, 5 and 6 were never reached** (stuck or timeout), so a talk with one of them is still untested.
+- Every route to gateway 1 ends **21 triangles short**, whatever the start. The route keeps moving without counting as stuck (out_g 3 in 5 of 6), as #168 saw. So Cloud is held at one place on the free path, most likely at a locked access the game enforces.
+- Tier 2 cost: the 24000-frame timeouts took shard 0 to about 16 minutes.
+
+### Attempt 3 (last of the budget): stall diagnostics
+`touch-s5d-gw1`, `touch-s5d-m2`, `touch-s5d-m4`, `touch-s5d-m5`, `touch-s5d-m6`: one scene-driving route each, to gateway 1 or to a model attempt 2 didn't reach, with a 6000-frame timeout. Metrics: `out remain free detours block near wstall opened`. They measure where and why each route stops (a model in solid contact, a nearby model, an open window, nudge windows), so the next budget can act on facts rather than guesses.
+
+### Attempt 3 results (`218736a`; tier2 check 141649908904, tier2-eval 46359058946): 130 pass, 5 fail (probes, by design)
+| probe | out | remain | free | detours | block | near | wstall | opened |
+|---|---|---|---|---|---|---|---|---|
+| `touch-s5d-gw1` | 3 (timeout) | 21 | 38 | 6 | 0 | **4** (model 3) | 0 | 0 |
+| `touch-s5d-m2` | 3 | 23 | 40 | 6 | 0 | **4** | 0 | 0 |
+| `touch-s5d-m4` | 3 | 11 | 28 | 6 | 0 | **4** | 0 | 0 |
+| `touch-s5d-m5` | 3 | 11 | 28 | 6 | 0 | **4** | 0 | 0 |
+| `touch-s5d-m6` | 3 | 2 | 15 | 0 | 0 | 0 | 0 | 0 |
+
+The other 130 scenarios are unchanged (`touch-s4-f119-gw2`: out_g 1, battles 0, mfail 0, map_cur 120, match 1). Each shard's eval step took about 9–10 minutes, down from 16 in attempt 2.
+- **One barrier, at the same place on four routes.** The routes to gateway 1 and to models 2, 4 and 5 all stop exactly **17 triangles** along their free paths (38−21, 40−23, 28−11, 28−11). At the last stall, **model 3** is the nearest model in range on all four. It isn't in solid contact (block 0), no window is open (wstall 0), nudges opened none, and all 6 detours were used.
+- **Model 6 is on this side of the barrier.** Its route ran out of time 2 triangles short, with no detour and no model near. Attempt 2's route to it ran 3 scene drives.
+- So something next to model 3 holds Cloud: most likely a locked access that the field script opens. Attempt 2 reached model 3, but its 600-frame talk phase opened no window (talk 0).
+
+### Stretch 5 stops (3/3 attempts, 2026-11-30)
+The budget is spent without leaving field 120. What a next budget can try, using the facts above:
+1. **Model 3's script:** whether it talks at all at this progress, from which side, and what opens the locked accesses near it. Xeeynamo/ff7-decomp may have field 120's script, as a reference for structure only.
+2. **The stall point:** report the player's triangle and the blocked access at the 17-triangle mark (a new route report, or `legs` with `legFrom`), and try Interact there while facing each locked edge.
+3. **Model 6 and the 3 scenes:** attempt 2's route to model 6 ran 3 scene drives that the gateway routes didn't. A talk with model 6 after reaching it (timeout above 6000 frames, 2 triangles left) is untested.
+- Tooling: the probe generators (`stretch5Probe`, `stretch5ProbeScenario`) and their tests are at `218736a` on branch `issue-120-stretch-5`. PR #307 merged only these notes and `STATUS.md`.

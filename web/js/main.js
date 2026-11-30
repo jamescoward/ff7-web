@@ -12,6 +12,7 @@ import { BATTLE_CROP_FLAG, createBattleCrop } from './battle-crop.js';
 import { createDialogueTaps, TAPS_FLAG } from './dialogue-taps.js';
 import { createInteractLabel, INTERACT_FLAG } from './interact-label.js';
 import { createMenuPanel, PANEL_FLAG } from './menu-panel.js';
+import { createMenuTheme, MENU_THEME_FLAG, THEMED_PANELS } from './menu-theme.js';
 import { createNamingConfirm, NAMING_FLAG } from './naming-confirm.js';
 import { createItemScreen, ITEM_FLAG } from './native-item.js';
 import { createSaveScreen, SAVE_FLAG } from './native-save.js';
@@ -294,6 +295,18 @@ labs.registerFlag(HIRES_FLAG, {
     'Turn it off and reload: is the picture as before?',
   ],
 });
+labs.registerFlag(MENU_THEME_FLAG, {
+  label: 'Menu window theme',
+  description: 'The native panels (main menu, battle commands, Item, Equip, Materia and Save screens) get one shared window style: a blue gradient window with a light border, light text and a warm accent for headings. Only their look changes; what they do is the same.',
+  pr: 285,
+  checklist: [
+    'Outdoors in sunlight: is the text on the blue windows easy to read, greyed rows included?',
+    'Are the rows easy to hit, and is the chosen or pressed row clear in every panel?',
+    'Landscape (Item, Equip, Materia and Save cover the picture; battle row with Battle crop): does the window look right, nothing clipped?',
+    'Does it feel like one style across all six panels?',
+    'Flag off: the panels look as before.',
+  ],
+});
 // The core reads its options once, when it starts: freeze the flag for this load.
 const hiResActive = labs.isOn(HIRES_FLAG);
 if (hiResActive) document.documentElement.dataset.hiRes = '';
@@ -382,6 +395,8 @@ const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
 const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
+// Menu theme (#285): one window style on every native panel's root while its flag is on.
+const menuTheme = createMenuTheme({ labs, roots: THEMED_PANELS.map((id) => $(id)) });
 const borderCrop = createBorderCrop({
   labs,
   onChange: () => { if (lastFrame?.buffer?.byteLength) pendingFrame = lastFrame; },
@@ -638,6 +653,7 @@ window.ff7web = {
   dialogueTaps,
   interactLabel,
   menuPanel,
+  menuTheme,
   namingConfirm,
   itemScreen,
   equipScreen,

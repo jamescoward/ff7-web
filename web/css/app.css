@@ -652,3 +652,64 @@ body {
   border: 1px solid #ffffff66;
 }
 .nc-btn:disabled { opacity: 0.6; }
+
+/* Menu theme (#285), Labs flag `menu-theme` (off by default): one shared window
+   style for every native panel, applied by js/menu-theme.js as the class
+   .ff-window on each panel's root (<html data-menu-theme-on>). Drawn from
+   scratch in CSS: a blue vertical gradient, a thin light bevelled border,
+   slightly rounded corners and a soft drop shadow; light text with a dark
+   shadow, a warm accent for headings, greyed disabled rows and tabular
+   figures. Every colour is a token below, so #287 can replace --ffw-top and
+   --ffw-bottom with the player's own window colours. Tokens are opaque so the
+   contrast test (web/test/menu-theme-browser.test.js) can compute them: text,
+   accent and muted text reach 4.5:1 on both gradient stops and every row
+   background (plain, chosen, used save file); disabled text reaches 3:1. These rules sit last so they win over each
+   panel's own colours at equal specificity; with the flag off none apply.
+   Agent-default values (Trip mode rule 11), not sampled from the game. */
+:root {
+  --ffw-top: #2c4fb4;
+  --ffw-bottom: #0c1a52;
+  --ffw-edge: #dfe5f5;
+  --ffw-edge-dark: #6d7fb8;
+  --ffw-row: #1b3484;
+  --ffw-row-edge: #5a70b4;
+  --ffw-row-on: #3354bc;
+  --ffw-row-used: #284a9e;
+  --ffw-text: #f4f6fb;
+  --ffw-accent: #ffe08a;
+  --ffw-muted: #ccd4ea;
+  --ffw-disabled: #a9b5d8;
+  --ffw-shadow: #00000099;
+  --ffw-cursor: #ffe08a;
+  --ffw-radius: 6px;
+}
+.ff-window {
+  background: linear-gradient(to bottom, var(--ffw-top), var(--ffw-bottom));
+  border: 2px solid var(--ffw-edge);
+  border-right-color: var(--ffw-edge-dark);
+  border-bottom-color: var(--ffw-edge-dark);
+  border-radius: var(--ffw-radius);
+  box-shadow: inset 1px 1px 0 #ffffff40, inset -1px -1px 0 #00000059, 0 3px 10px #000000a6;
+  color: var(--ffw-text);
+  text-shadow: 1px 1px 0 var(--ffw-shadow);
+  font-variant-numeric: tabular-nums;
+}
+.ff-window .btn {
+  background: var(--ffw-row);
+  border: 1px solid var(--ffw-row-edge);
+  border-radius: calc(var(--ffw-radius) - 2px);
+  color: var(--ffw-text);
+  text-shadow: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ff-window .btn:disabled { opacity: 1; color: var(--ffw-disabled); background: var(--ffw-row); }
+/* One selected or pressed state across panels: the chosen row (data-chosen),
+   the row being pressed, and the game's cursor (outlined) all share it. */
+.ff-window .btn:active:not(:disabled),
+.ff-window .btn[data-chosen],
+.ff-window [data-chosen] { background: var(--ffw-row-on); }
+.ff-window .btn[data-cursor] { outline: 2px solid var(--ffw-cursor); outline-offset: -2px; }
+.ff-window .ni-title, .ff-window .ne-title, .ff-window .nm-title, .ff-window .ns-title { color: var(--ffw-accent); }
+.ff-window .ni-msg, .ff-window .ne-msg, .ff-window .nm-msg, .ff-window .ns-msg,
+.ff-window .ni-page, .ff-window .bp-note { color: var(--ffw-muted); }
+.native-save.ff-window .ns-file[data-used]:not([data-chosen]) { background: var(--ffw-row-used); }

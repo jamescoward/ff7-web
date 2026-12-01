@@ -40,3 +40,36 @@ runs. `iphone-profile` picks the flag up as before.
 
 ## Tier 3 (deferred, #123)
 Pointer readable at phone size; bob not distracting; nothing hidden by the notch.
+
+## Part 2, slice 1: main menu panel layout (PR #314)
+- **Layout (agent default, Trip mode rule 11).** The game's main menu puts the
+  party on the left and a narrow command column on the right. The panel has no
+  party data (adding it would mean new memory reads, outside "presentation
+  only"), so with `menu-theme` on Back and Close take a full-height left column
+  (2 parts of 7) and the ten commands a window on the right (5 parts), two to
+  a line in cursor order, labels left-aligned after the pointer's padding. The
+  panel gets shorter (260 px against 306 px on an iPhone 14 Pro), because five
+  lines replace six. A single command column, as in the game, would be ten
+  44 px lines (about 480 px) and push the pad off screen.
+- **Markup.** `buildPanel` wraps the rows in `.mp-cmds` and Back/Close in
+  `.mp-navs`. Both are `display: contents` without the theme, so the flag-off
+  grid, DOM order, tab order and every tap path are unchanged.
+- **Landscape** stays hidden, as before (#166; the existing suite asserts it).
+- **Not done here:** marking the main menu's read cursor (`data-cursor`) would
+  need the panel to poll `menuCursor()` outside a plan, which is behaviour, not
+  presentation; left for its own issue if wanted.
+
+### Reviewer follow-ups from part 1 (done in this PR)
+- `web/test/with-labs.mjs` preloads extra Labs flags (`WEB_LABS`) into every
+  Playwright context; `web/test/themed-panels-browser.test.js` runs the nine
+  panel suites unchanged with `menu-theme` on, in CI too. A child `node --test`
+  inherits `NODE_TEST_CONTEXT` and would then report in the binary protocol,
+  so the wrapper removes it.
+- `panel-layouts-browser.test.js` checks that row text does not move when the
+  pointer appears, in all six panels (a mutation that pads the pointed row
+  makes it fail: "menu-panel: x moved (17 -> 25)").
+- `createMenuPointer().destroy()` now removes `data-pointer` from every row.
+
+### Next slices
+Battle panel, Item, Equip, Materia, Save: one PR each, same pattern (CSS under
+`.<panel>.ff-window`, groups `display: contents` when the theme is off).

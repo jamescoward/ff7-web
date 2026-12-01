@@ -462,6 +462,9 @@ body {
 .mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .mp-row { min-height: 44px; min-width: 44px; font-size: 16px; }
 .mp-nav { background: var(--panel); border: 1px solid #ffffff33; }
+/* The command and Back/Close groups (#288 part 2) take no box of their own
+   unless the menu theme lays them out ("Panel layouts", last block). */
+.mp-cmds, .mp-navs { display: contents; }
 @media (orientation: landscape) and (max-height: 600px) {
   .menu-panel { display: none !important; }
 }
@@ -750,3 +753,35 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ff-window .btn[data-pointer]::before { animation: none; }
 }
+/* Panel layouts (#288 part 2), with menu-theme on: each native panel arranged
+   the way the matching in-game screen is, adapted to touch. Presentation only:
+   no button is added, removed or re-ordered in the DOM, and every row keeps
+   its 44 px target. Agent defaults (Trip mode rule 11), recorded on #288.
+   Main menu: the game puts the party on the left and a narrow command column
+   on the right. The panel has no party to show, so Back and Close take the
+   left column, full height, and the ten commands sit in a window on the
+   right, two to a line so the panel stays shorter than before (5 lines, not
+   6). Labels are left-aligned, as in the game, after the pointer's padding.
+   Landscape stays hidden, as before (#166: no free space beside the picture). */
+.menu-panel.ff-window .mp-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  align-items: stretch;
+}
+.menu-panel.ff-window .mp-navs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-column: 1;
+  grid-row: 1;
+}
+.menu-panel.ff-window .mp-navs .mp-nav { flex: 1 1 0; }
+.menu-panel.ff-window .mp-cmds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  grid-column: 2;
+  grid-row: 1;
+  padding-left: 6px;
+  border-left: 1px solid var(--ffw-row-edge);
+}
+.menu-panel.ff-window .mp-cmds .mp-row { justify-content: flex-start; text-align: left; }

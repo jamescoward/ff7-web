@@ -31,19 +31,28 @@ const SOURCE = 'menu-panel';
 /** UI policy over a mode() result: show the panel only in a confirmed menu. */
 export const panelForMode = (sample) => sample?.value?.mode === 'menu' && sample.confirmed === true;
 
-/** Build the panel's buttons once. Rows first (data-row), then Back and Close. */
+/**
+ * Build the panel's buttons once. Rows first (data-row), then Back and Close,
+ * each set in its own group: .mp-cmds and .mp-navs (#288 part 2). The groups
+ * are `display: contents` unless the menu theme lays them out as windows, so
+ * without it the buttons sit in the grid exactly as before.
+ */
 export function buildPanel(root) {
   const doc = root.ownerDocument;
   if (root.querySelector('.mp-grid')) return;
   const grid = doc.createElement('div');
   grid.className = 'mp-grid';
+  const cmds = doc.createElement('div');
+  cmds.className = 'mp-cmds';
+  const navs = doc.createElement('div');
+  navs.className = 'mp-navs';
   for (const { row, label } of menuPanelRows()) {
     const b = doc.createElement('button');
     b.type = 'button';
     b.className = 'btn mp-row';
     b.dataset.row = String(row);
     b.textContent = label;
-    grid.append(b);
+    cmds.append(b);
   }
   for (const id of ['back', 'close']) {
     const b = doc.createElement('button');
@@ -51,8 +60,9 @@ export function buildPanel(root) {
     b.className = 'btn mp-row mp-nav';
     b.dataset.action = id;
     b.textContent = MENU_PANEL_ACTIONS[id].label;
-    grid.append(b);
+    navs.append(b);
   }
+  grid.append(cmds, navs);
   root.append(grid);
 }
 

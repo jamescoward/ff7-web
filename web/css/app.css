@@ -724,3 +724,29 @@ body {
 :root[data-menu-colors] .ff-window {
   background: var(--ffw-window-image, none) 0 0 / 100% 100% no-repeat, linear-gradient(to bottom, var(--ffw-top), var(--ffw-bottom));
 }
+/* Menu pointer (#288 part 1), with menu-theme on: js/menu-pointer.js puts
+   data-pointer on one row per panel (the last tapped row, else the chosen
+   row, else the game's cursor row), and an original pointing-hand image
+   (img/pointer.svg, drawn from scratch) sits in that row's left padding, so
+   no text moves and the 44 px target is unchanged. It bobs gently towards
+   the row, and stays still under prefers-reduced-motion. */
+.ff-window .btn[data-pointer] { position: relative; }
+.ff-window .btn[data-pointer]::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 14px;
+  height: 10px;
+  margin-top: -5px;
+  background: url('../img/pointer.svg') center / contain no-repeat;
+  pointer-events: none;
+  animation: ffw-pointer-bob 0.9s ease-in-out infinite alternate;
+}
+@keyframes ffw-pointer-bob {
+  from { transform: translateX(0); }
+  to { transform: translateX(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ff-window .btn[data-pointer]::before { animation: none; }
+}

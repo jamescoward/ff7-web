@@ -12,6 +12,7 @@ import { BATTLE_CROP_FLAG, createBattleCrop } from './battle-crop.js';
 import { createDialogueTaps, TAPS_FLAG } from './dialogue-taps.js';
 import { createInteractLabel, INTERACT_FLAG } from './interact-label.js';
 import { createMenuPanel, PANEL_FLAG } from './menu-panel.js';
+import { createMenuPointer } from './menu-pointer.js';
 import { createMenuTheme, MENU_THEME_FLAG, THEMED_PANELS } from './menu-theme.js';
 import { createNamingConfirm, NAMING_FLAG } from './naming-confirm.js';
 import { createItemScreen, ITEM_FLAG } from './native-item.js';
@@ -398,6 +399,8 @@ const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCa
 // Menu theme (#285): one window style on every native panel's root while its
 // flag is on; with a confirmed reading, the player's own window colours (#287).
 const menuTheme = createMenuTheme({ labs, roots: THEMED_PANELS.map((id) => $(id)) });
+// Menu pointer (#288 part 1): the theme's pointing-hand cursor on one row per panel.
+const menuPointer = createMenuPointer({ labs, roots: THEMED_PANELS.map((id) => $(id)) });
 const borderCrop = createBorderCrop({
   labs,
   onChange: () => { if (lastFrame?.buffer?.byteLength) pendingFrame = lastFrame; },
@@ -657,6 +660,7 @@ window.ff7web = {
   interactLabel,
   menuPanel,
   menuTheme,
+  menuPointer,
   namingConfirm,
   itemScreen,
   equipScreen,

@@ -7,7 +7,18 @@
 // window colours. With the flag off nothing is added, so the panels render
 // exactly as before.
 //
-// This is rendering only: it reads no game memory and knows nothing about FF7.
+// #287 part 2: while the flag is on and the semantic gate is open, the theme
+// polls layer.windowColors() (the player's four Config corner colours, decoded
+// in semantic/) about once a second. With a confirmed reading the window
+// background becomes those four corners, shaded as two Gouraud triangles like
+// the console draws a four-point shaded quad, each corner first darkened (hue
+// kept) just enough for the theme's text tokens to keep their contrast. With
+// no confirmed reading the default tokens apply. Memory is only read, never
+// written; which bytes and which corner is which come from semantic/.
+// Original project code, GPL-2.0-or-later.
+
+import { ADDRESS_TABLE } from './semantic/addresses.js';
+import { createSemantic } from './semantic/layer.js';
 
 export const MENU_THEME_FLAG = 'menu-theme';
 export const THEME_CLASS = 'ff-window';
@@ -49,20 +60,205 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+// --- #287 part 2: the player's window colours ---------------------------
+
+// Set on <html> while the player's colours are applied: one opaque token per
+// corner (after the contrast fit), and the shaded image.
+export const CORNER_TOKENS = ['--ffw-tl', '--ffw-tr', '--ffw-bl', '--ffw-br'];
+export const IMAGE_TOKEN = '--ffw-window-image';
+export const COLORS_ATTR = 'menuColors'; // data-menu-colors on <html>
+export const COLORS_HZ = 1;
+// The contrast the theme promises (notes/285-menu-theme.md): text, accent and
+// muted text 4.5:1, disabled text 3:1, on every window background.
+export const TEXT_MIN = 4.5;
+export const DISABLED_MIN = 3;
+// The default text tokens (css/app.css), for when computed style is not available.
+export const DEFAULT_TEXT = Object.freeze({ '--ffw-text': '#f4f6fb', '--ffw-accent': '#ffe08a', '--ffw-muted': '#ccd4ea', '--ffw-disabled': '#a9b5d8' });
+export const SHADE_SIZE = 32;
+
+const isByte = (v) => Number.isInteger(v) && v >= 0 && v <= 255;
+const isRgb = (c) => c && isByte(c.r) && isByte(c.g) && isByte(c.b);
+export const rgbCss = (c) => `rgb(${c.r}, ${c.g}, ${c.b})`;
+
+/** Four { r, g, b } corners (top-left, top-right, bottom-left, bottom-right) or null. */
+export function validCorners(v) {
+  return Array.isArray(v) && v.length === 4 && v.every(isRgb) ? v.map(({ r, g, b }) => ({ r, g, b })) : null;
+}
+
+/**
+ * The corner scaled towards black (hue kept) by the smallest step that gives
+ * every text colour at least its minimum contrast against it. `texts` is
+ * [[css colour, minimum ratio], ...]. Darkening only raises contrast with
+ * light text, and black passes for every default text token.
+ */
+export function fitCorner(c, texts) {
+  const ok = (k) => {
+    const s = { r: Math.floor(c.r * k), g: Math.floor(c.g * k), b: Math.floor(c.b * k) };
+    return texts.every(([t, min]) => contrastRatio(t, rgbCss(s)) >= min) ? s : null;
+  };
+  const whole = ok(1);
+  if (whole) return whole;
+  let lo = 0; // passes
+  let hi = 1; // fails
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) lo = mid; else hi = mid;
+  }
+  return ok(lo) ?? { r: 0, g: 0, b: 0 };
+}
+
+/**
+ * RGBA pixels (w x h) of a four-point shaded quad drawn as two Gouraud
+ * triangles, (top-left, top-right, bottom-left) and (top-right, bottom-left,
+ * bottom-right), the way the console's shaded quad primitive splits it.
+ * Corners are exact; the two triangles meet on the top-right/bottom-left
+ * diagonal.
+ */
+export function shadeQuad([tl, tr, bl, br], w = SHADE_SIZE, h = SHADE_SIZE) {
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const v = h > 1 ? y / (h - 1) : 0;
+    for (let x = 0; x < w; x++) {
+      const u = w > 1 ? x / (w - 1) : 0;
+      // Barycentric weights for tl, tr, bl, br.
+      const wt = u + v <= 1 ? [1 - u - v, u, v, 0] : [0, 1 - v, 1 - u, u + v - 1];
+      const i = 4 * (y * w + x);
+      for (const [k, ch] of ['r', 'g', 'b'].entries()) {
+        out[i + k] = Math.round(wt[0] * tl[ch] + wt[1] * tr[ch] + wt[2] * bl[ch] + wt[3] * br[ch]);
+      }
+      out[i + 3] = 255;
+    }
+  }
+  return out;
+}
+
+const mid = (a, b) => ({ r: Math.round((a.r + b.r) / 2), g: Math.round((a.g + b.g) / 2), b: Math.round((a.b + b.b) / 2) });
+
+/** Pixels to a PNG data URL through a canvas; null where there is no canvas. */
+function canvasImage(doc) {
+  return (pixels, w, h) => {
+    try {
+      const c = doc.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.putImageData(new ImageData(pixels, w, h), 0, 0);
+      return c.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  };
+}
+
 // roots: the panels' root elements (missing ones are skipped); docEl: <html>.
-export function createMenuTheme({ labs, roots, docEl = document.documentElement }) {
+export function createMenuTheme({
+  labs, roots, docEl = document.documentElement, timers = globalThis, hz = COLORS_HZ,
+  semanticFor = createSemantic, makeImage = canvasImage(docEl.ownerDocument),
+}) {
   const els = roots.filter(Boolean);
+  let backend = null;
+  let source = null; // tests: { windowColors() }
+  let semantic = null;
+  let gateActive = false;
+  let handle = null;
+  let busy = false;
+  let applied = null; // { key, corners (fitted), image } while the player's colours are on
+
+  const flagOn = () => labs.isOn(MENU_THEME_FLAG);
+  const reader = () => {
+    if (source) return source;
+    if (!gateActive || !backend) return null;
+    semantic ??= semanticFor({
+      backend: { readMem: (a, l) => backend.readMem(a, l), get frame() { return backend.frame; } },
+      exeSha1: ADDRESS_TABLE.exe,
+    });
+    return semantic;
+  };
+  const shouldPoll = () => flagOn() && (source !== null || (gateActive && backend !== null));
+
+  function textTargets() {
+    let cs = null;
+    try { cs = docEl.ownerDocument.defaultView.getComputedStyle(docEl); } catch { cs = null; }
+    const tok = (n) => (cs?.getPropertyValue(n).trim() || DEFAULT_TEXT[n]);
+    return [...TEXT_TOKENS.map((n) => [tok(n), TEXT_MIN]), [tok(DISABLED_TOKEN), DISABLED_MIN]];
+  }
+
+  function clearColors() {
+    if (!applied) return;
+    applied = null;
+    for (const n of [...CORNER_TOKENS, IMAGE_TOKEN, '--ffw-top', '--ffw-bottom']) docEl.style.removeProperty(n);
+    delete docEl.dataset[COLORS_ATTR];
+  }
+  function setColors(value) {
+    const raw = validCorners(value);
+    if (!raw || !flagOn()) { clearColors(); return; }
+    const key = JSON.stringify(raw);
+    if (applied?.key === key) return;
+    const targets = textTargets();
+    const fitted = raw.map((c) => fitCorner(c, targets));
+    const image = makeImage(shadeQuad(fitted), SHADE_SIZE, SHADE_SIZE);
+    CORNER_TOKENS.forEach((n, i) => docEl.style.setProperty(n, rgbCss(fitted[i])));
+    // The plain gradient under the image (and in its place without a canvas).
+    docEl.style.setProperty('--ffw-top', rgbCss(mid(fitted[0], fitted[1])));
+    docEl.style.setProperty('--ffw-bottom', rgbCss(mid(fitted[2], fitted[3])));
+    if (image) docEl.style.setProperty(IMAGE_TOKEN, `url("${image}")`);
+    else docEl.style.removeProperty(IMAGE_TOKEN);
+    docEl.dataset[COLORS_ATTR] = image ? 'image' : 'gradient';
+    applied = { key, corners: fitted, image };
+  }
+
+  async function tick() {
+    if (busy || handle === null) return;
+    busy = true;
+    try {
+      const sem = reader();
+      if (!sem?.windowColors) return;
+      let r;
+      try { r = await sem.windowColors(); } catch { r = null; }
+      if (handle === null || !shouldPoll()) return;
+      if (!r || !('value' in r)) return; // a failed read says nothing new
+      setColors(r.confirmed === true ? r.value : null);
+    } finally {
+      busy = false;
+    }
+  }
+  function stopPoll() {
+    if (handle !== null) timers.clearInterval(handle);
+    handle = null;
+    clearColors();
+  }
+  function syncPoll() {
+    if (!shouldPoll()) { stopPoll(); return; }
+    if (handle !== null) return;
+    handle = timers.setInterval(tick, Math.round(1000 / hz));
+    tick();
+  }
+
   function apply() {
-    const on = labs.isOn(MENU_THEME_FLAG);
+    const on = flagOn();
     for (const el of els) el.classList.toggle(THEME_CLASS, on);
     if (on) docEl.dataset.menuThemeOn = '';
     else delete docEl.dataset.menuThemeOn;
+    syncPoll();
   }
   apply();
   const off = labs.onChange((name) => { if (name === MENU_THEME_FLAG) apply(); });
   return {
-    get on() { return labs.isOn(MENU_THEME_FLAG); },
+    get on() { return flagOn(); },
     apply,
-    destroy: off,
+    tick,
+    setGate(gate) {
+      gateActive = Boolean(gate?.active);
+      if (!gateActive) semantic = null;
+      syncPoll();
+    },
+    setBackend(b) { backend = b; syncPoll(); },
+    /** Tests: read from `fake` ({ windowColors() }) instead of game memory. The flag still applies. */
+    setSource(fake) { source = fake; if (handle !== null) stopPoll(); syncPoll(); },
+    /** The applied corners after the contrast fit ([{ r, g, b } x 4]), or null for the default tokens. */
+    get colors() { return applied ? applied.corners.map((c) => ({ ...c })) : null; },
+    get polling() { return handle !== null; },
+    destroy() { off(); stopPoll(); },
   };
 }

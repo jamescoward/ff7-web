@@ -713,3 +713,14 @@ body {
 .ff-window .ni-msg, .ff-window .ne-msg, .ff-window .nm-msg, .ff-window .ns-msg,
 .ff-window .ni-page, .ff-window .bp-note { color: var(--ffw-muted); }
 .native-save.ff-window .ns-file[data-used]:not([data-chosen]) { background: var(--ffw-row-used); }
+/* #287 part 2: the player's own window colours (Config). With menu-theme on
+   and a confirmed reading, js/menu-theme.js sets data-menu-colors on <html>,
+   the four fitted corner tokens (--ffw-tl, --ffw-tr, --ffw-bl, --ffw-br), the
+   plain gradient's --ffw-top/--ffw-bottom from them, and --ffw-window-image, a
+   small image of the four corners shaded like the console's shaded quad,
+   stretched over the window. Without a reading none of this is set and the
+   default tokens above apply. The landscape battle crop's background: none is
+   more specific and still wins. */
+:root[data-menu-colors] .ff-window {
+  background: var(--ffw-window-image, none) 0 0 / 100% 100% no-repeat, linear-gradient(to bottom, var(--ffw-top), var(--ffw-bottom));
+}

@@ -395,7 +395,8 @@ const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
 const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
-// Menu theme (#285): one window style on every native panel's root while its flag is on.
+// Menu theme (#285): one window style on every native panel's root while its
+// flag is on; with a confirmed reading, the player's own window colours (#287).
 const menuTheme = createMenuTheme({ labs, roots: THEMED_PANELS.map((id) => $(id)) });
 const borderCrop = createBorderCrop({
   labs,
@@ -495,6 +496,7 @@ const backendReady = createWorkerBackend({
     equipScreen.setGate(gate);
     materiaScreen.setGate(gate);
     saveScreen.setGate(gate);
+    menuTheme.setGate(gate);
     gameNames.setGate(gate);
   },
   onState: (sample) => overlay.update(sample),
@@ -520,6 +522,7 @@ const backendReady = createWorkerBackend({
   equipScreen.setBackend(b);
   materiaScreen.setBackend(b);
   saveScreen.setBackend(b);
+  menuTheme.setBackend(b);
   gameNames.setBackend(b);
   applySpeedFlag();
   backend.onFrameEnd((f) => {

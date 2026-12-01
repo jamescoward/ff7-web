@@ -757,31 +757,23 @@ body {
    the way the matching in-game screen is, adapted to touch. Presentation only:
    no button is added, removed or re-ordered in the DOM, and every row keeps
    its 44 px target. Agent defaults (Trip mode rule 11), recorded on #288.
-   Main menu: the game puts the party on the left and a narrow command column
-   on the right. The panel has no party to show, so Back and Close take the
-   left column, full height, and the ten commands sit in a window on the
-   right, two to a line so the panel stays shorter than before (5 lines, not
-   6). Labels are left-aligned, as in the game, after the pointer's padding.
-   Landscape stays hidden, as before (#166: no free space beside the picture). */
-.menu-panel.ff-window .mp-grid {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
-  align-items: stretch;
-}
+   Main menu: the game shows its commands as one window of left-aligned
+   labels, apart from everything else. Here the ten commands form that window
+   (two to a line, in cursor order, labels left-aligned after the pointer's
+   padding) and Back and Close sit on their own line below a divider. The
+   panel keeps its height and line positions: the game's party column has no
+   data here, and a shorter panel breaks an existing test that relies on the
+   page scrolling (#315). Landscape stays hidden, as before (#166). */
+.menu-panel.ff-window .mp-cmds,
 .menu-panel.ff-window .mp-navs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  grid-column: 1;
-  grid-row: 1;
-}
-.menu-panel.ff-window .mp-navs .mp-nav { flex: 1 1 0; }
-.menu-panel.ff-window .mp-cmds {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  grid-column: 2;
-  grid-row: 1;
-  padding-left: 6px;
-  border-left: 1px solid var(--ffw-row-edge);
+  grid-column: 1 / -1;
+}
+.menu-panel.ff-window .mp-navs {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ffw-row-edge);
 }
 .menu-panel.ff-window .mp-cmds .mp-row { justify-content: flex-start; text-align: left; }

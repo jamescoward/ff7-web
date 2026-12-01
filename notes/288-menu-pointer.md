@@ -42,18 +42,28 @@ runs. `iphone-profile` picks the flag up as before.
 Pointer readable at phone size; bob not distracting; nothing hidden by the notch.
 
 ## Part 2, slice 1: main menu panel layout (PR #314)
-- **Layout (agent default, Trip mode rule 11).** The game's main menu puts the
-  party on the left and a narrow command column on the right. The panel has no
-  party data (adding it would mean new memory reads, outside "presentation
-  only"), so with `menu-theme` on Back and Close take a full-height left column
-  (2 parts of 7) and the ten commands a window on the right (5 parts), two to
-  a line in cursor order, labels left-aligned after the pointer's padding. The
-  panel gets shorter (260 px against 306 px on an iPhone 14 Pro), because five
-  lines replace six. A single command column, as in the game, would be ten
-  44 px lines (about 480 px) and push the pad off screen.
+- **Layout (agent default, Trip mode rule 11).** With `menu-theme` on, the
+  ten commands form one window of left-aligned labels (two to a line, in
+  cursor order, after the pointer's padding), and Back and Close sit on their
+  own line below a divider, as the game keeps its command window apart. The
+  panel keeps its line positions (319 px against 306 px: the divider adds
+  13 px).
+- **Dead end: a shorter layout.** First tried: Back and Close in a left column
+  (where the game shows the party; the panel has no party data, and adding
+  it would mean new memory reads), commands two to a line on the right: 260 px
+  instead of 306 px. It broke the existing menu-panel test "Back and Close
+  press Triangle; the classic pad still works" with the flag on: that test
+  taps the pad's Cross at its box without scrolling it into view, and passes
+  only because tapping Back on an overflowing panel scrolls the page. With a
+  panel that fits, Cross stays at y 855 of a 660 px viewport and the tap hits
+  nothing. The contract allows new tests only, so the test is not changed
+  here: #315 makes it scroll Cross into view first, after which the shorter
+  layout can be tried again. A single command column as in the game would be
+  ten 44 px lines (about 480 px) and push the pad off screen.
 - **Markup.** `buildPanel` wraps the rows in `.mp-cmds` and Back/Close in
   `.mp-navs`. Both are `display: contents` without the theme, so the flag-off
-  grid, DOM order, tab order and every tap path are unchanged.
+  grid, DOM order, tab order and every tap path are unchanged; with it, each
+  is its own two-column grid spanning the panel.
 - **Landscape** stays hidden, as before (#166; the existing suite asserts it).
 - **Not done here:** marking the main menu's read cursor (`data-cursor`) would
   need the panel to poll `menuCursor()` outside a plan, which is behaviour, not

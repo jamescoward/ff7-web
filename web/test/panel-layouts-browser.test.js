@@ -4,10 +4,9 @@
 // this runs without the Wasm core or any game data.
 //
 // Main menu panel: flag off, the twelve buttons sit in two columns in DOM
-// order, as before; flag on, Back and Close fill a left column and the ten
-// commands a two-column window on the right, in cursor order, left-aligned,
-// every target >= 44 px, nothing overlapping, no taller than before, and
-// still hidden in landscape. Pointer: row text does not move when the pointer
+// order, as before; flag on, the ten commands form a window, two to a line in
+// cursor order and left-aligned, with Back and Close on their own line below,
+// every target >= 44 px, nothing overlapping, and still hidden in landscape. Pointer: row text does not move when the pointer
 // appears, in every panel; destroy() takes every pointer off.
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -103,25 +102,15 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('main menu, flag on: Back and Close on the left, commands in a window on the right, in cursor order', async (t) => {
+    test('main menu, flag on: a command window in cursor order, Back and Close on their own line below', async (t) => {
       if (skip) return t.skip(skip);
-      const off = await openApp(browser, '?labs=menu-panel');
-      let offHeight;
-      try {
-        await showMenuPanel(off.page);
-        offHeight = (await menuBoxes(off.page)).panel.height;
-      } finally { await off.context.close(); }
-
       const { context, page, errors } = await openApp(browser, `?labs=menu-panel,${MENU_THEME_FLAG}`);
       try {
         await showMenuPanel(page);
         const m = await menuBoxes(page);
-        assert.deepEqual(m.groups, ['grid', 'flex']);
+        assert.deepEqual(m.groups, ['grid', 'grid'], 'two windows');
         assert.deepEqual(m.rows.map((r) => r.label), LABELS);
         assert.deepEqual(m.navs.map((r) => r.label), ['Back', 'Close']);
-        const cmdLeft = Math.min(...m.rows.map((r) => r.x));
-        for (const n of m.navs) assert.ok(n.x + n.width <= cmdLeft, `${n.label} left of every command`);
-        assert.ok(m.navs[1].y > m.navs[0].y, 'Close below Back');
         // Two to a line, in cursor order: row 2k left, row 2k+1 right.
         for (let i = 0; i < m.rows.length; i++) {
           const col = i % 2;
@@ -130,7 +119,10 @@ for (const name of BROWSERS) {
           if (i >= 2) assert.ok(m.rows[i].y > m.rows[i - 2].y);
         }
         assert.ok(m.rows[1].x > m.rows[0].x, 'second column right of the first');
-        // Labels start after the left padding (where the pointer sits), not centred.
+        const cmdBottom = Math.max(...m.rows.map((r) => r.y + r.height));
+        for (const n of m.navs) assert.ok(n.y >= cmdBottom + 6, `${n.label} below the command window`);
+        assert.ok(near(m.navs[0].y, m.navs[1].y) && m.navs[1].x > m.navs[0].x, 'Back then Close on one line');
+        // Command labels start after the left padding (where the pointer sits), not centred.
         for (const r of m.rows) assert.ok(near(r.text.x, r.x + r.pad, 2), `${r.label} left-aligned (${r.text.x} vs ${r.x + r.pad})`);
         const all = [...m.rows, ...m.navs];
         for (const r of all) {
@@ -140,7 +132,6 @@ for (const name of BROWSERS) {
         for (let i = 0; i < all.length; i++) {
           for (let j = i + 1; j < all.length; j++) assert.ok(!overlaps(all[i], all[j]), `${all[i].label} overlaps ${all[j].label}`);
         }
-        assert.ok(m.panel.height <= offHeight + 0.5, `no taller than without the theme (${m.panel.height} vs ${offHeight})`);
         assert.ok(m.scrollW <= m.innerW, 'no horizontal scroll');
         assert.deepEqual(errors, []);
       } finally { await context.close(); }

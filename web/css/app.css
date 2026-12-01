@@ -462,6 +462,9 @@ body {
 .mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .mp-row { min-height: 44px; min-width: 44px; font-size: 16px; }
 .mp-nav { background: var(--panel); border: 1px solid #ffffff33; }
+/* The command and Back/Close groups (#288 part 2) take no box of their own
+   unless the menu theme lays them out ("Panel layouts", last block). */
+.mp-cmds, .mp-navs { display: contents; }
 @media (orientation: landscape) and (max-height: 600px) {
   .menu-panel { display: none !important; }
 }
@@ -750,3 +753,27 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ff-window .btn[data-pointer]::before { animation: none; }
 }
+/* Panel layouts (#288 part 2), with menu-theme on: each native panel arranged
+   the way the matching in-game screen is, adapted to touch. Presentation only:
+   no button is added, removed or re-ordered in the DOM, and every row keeps
+   its 44 px target. Agent defaults (Trip mode rule 11), recorded on #288.
+   Main menu: the game shows its commands as one window of left-aligned
+   labels, apart from everything else. Here the ten commands form that window
+   (two to a line, in cursor order, labels left-aligned after the pointer's
+   padding) and Back and Close sit on their own line below a divider. The
+   panel keeps its height and line positions: the game's party column has no
+   data here, and a shorter panel breaks an existing test that relies on the
+   page scrolling (#315). Landscape stays hidden, as before (#166). */
+.menu-panel.ff-window .mp-cmds,
+.menu-panel.ff-window .mp-navs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+.menu-panel.ff-window .mp-navs {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ffw-row-edge);
+}
+.menu-panel.ff-window .mp-cmds .mp-row { justify-content: flex-start; text-align: left; }

@@ -40,3 +40,46 @@ runs. `iphone-profile` picks the flag up as before.
 
 ## Tier 3 (deferred, #123)
 Pointer readable at phone size; bob not distracting; nothing hidden by the notch.
+
+## Part 2, slice 1: main menu panel layout (PR #314)
+- **Layout (agent default, Trip mode rule 11).** With `menu-theme` on, the
+  ten commands form one window of left-aligned labels (two to a line, in
+  cursor order, after the pointer's padding), and Back and Close sit on their
+  own line below a divider, as the game keeps its command window apart. The
+  panel keeps its line positions (319 px against 306 px: the divider adds
+  13 px).
+- **Dead end: a shorter layout.** First tried: Back and Close in a left column
+  (where the game shows the party; the panel has no party data, and adding
+  it would mean new memory reads), commands two to a line on the right: 260 px
+  instead of 306 px. It broke the existing menu-panel test "Back and Close
+  press Triangle; the classic pad still works" with the flag on: that test
+  taps the pad's Cross at its box without scrolling it into view, and passes
+  only because tapping Back on an overflowing panel scrolls the page. With a
+  panel that fits, Cross stays at y 855 of a 660 px viewport and the tap hits
+  nothing. The contract allows new tests only, so the test is not changed
+  here: #315 makes it scroll Cross into view first, after which the shorter
+  layout can be tried again. A single command column as in the game would be
+  ten 44 px lines (about 480 px) and push the pad off screen.
+- **Markup.** `buildPanel` wraps the rows in `.mp-cmds` and Back/Close in
+  `.mp-navs`. Both are `display: contents` without the theme, so the flag-off
+  grid, DOM order, tab order and every tap path are unchanged; with it, each
+  is its own two-column grid spanning the panel.
+- **Landscape** stays hidden, as before (#166; the existing suite asserts it).
+- **Not done here:** marking the main menu's read cursor (`data-cursor`) would
+  need the panel to poll `menuCursor()` outside a plan, which is behaviour, not
+  presentation; left for its own issue if wanted.
+
+### Reviewer follow-ups from part 1 (done in this PR)
+- `web/test/with-labs.mjs` preloads extra Labs flags (`WEB_LABS`) into every
+  Playwright context; `web/test/themed-panels-browser.test.js` runs the nine
+  panel suites unchanged with `menu-theme` on, in CI too. A child `node --test`
+  inherits `NODE_TEST_CONTEXT` and would then report in the binary protocol,
+  so the wrapper removes it.
+- `panel-layouts-browser.test.js` checks that row text does not move when the
+  pointer appears, in all six panels (a mutation that pads the pointed row
+  makes it fail: "menu-panel: x moved (17 -> 25)").
+- `createMenuPointer().destroy()` now removes `data-pointer` from every row.
+
+### Next slices
+Battle panel, Item, Equip, Materia, Save: one PR each, same pattern (CSS under
+`.<panel>.ff-window`, groups `display: contents` when the theme is off).

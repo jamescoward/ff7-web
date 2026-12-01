@@ -102,6 +102,12 @@ export function createMenuPointer({ labs, roots, docEl = document.documentElemen
     update,
     /** The row carrying the pointer in `root`, or null. */
     pointed(root) { return root.querySelector(`[${POINTER_ATTR}]`); },
-    destroy() { off(); if (observer) { for (const root of els) root.removeEventListener('click', onTap, true); observer.disconnect(); observer = null; } },
+    /** Stop watching and take the pointer off every row (#288 part 2). */
+    destroy() {
+      off();
+      if (observer) { for (const root of els) root.removeEventListener('click', onTap, true); observer.disconnect(); observer = null; }
+      tapped.clear();
+      for (const root of els) for (const b of root.querySelectorAll(`[${POINTER_ATTR}]`)) b.removeAttribute(POINTER_ATTR);
+    },
   };
 }

@@ -35,6 +35,12 @@ Field controls: drag-to-walk (an invisible floating joystick under the picture) 
 ### M4 — Native screens and polish
 Battle command panel with cropped scene; native menu screens starting with Materia/Equip; speed toggle, suspend, save export/import; optional native shell.
 
+### Port track
+Ports to other devices run alongside M3–M4 without displacing them. Rules: `docs/ARCHITECTURE_SURVEY.md` §8.
+
+**P1 — New 3DS (owner, 2026-12-02).** Native homebrew frontend for the New 3DS / New 2DS XL, in `ports/3ds/`: the pinned PCSX ReARMed libretro core, the game on the top screen, touch panels on the bottom screen, FF7 knowledge from `semantic/`. Groundwork that needs no device: #317, #318, #319, #320. Then a device spike, #321: a minimal host app and the owner's speed measurement.
+*Stop condition:* the core cannot run FF7 at full speed with headroom for the semantic layer on a New 3DS (#321) → report the numbers and stop the port; the groundwork in `semantic/` stays useful to the web build.
+
 ### Longer-term acceptance target
 A continuous run from new game through the first reactor mission and back — field transitions, dialogue, menus, battles, boss, saves — using touch controls without a gamepad, on the owner's iPhone.
 

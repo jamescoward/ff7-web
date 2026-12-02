@@ -42,6 +42,10 @@
 // window with Circle x4 and hold Up into the town (#140's 7i: game_state 1,
 // measured; that it is Kalm is a hypothesis), wait for the field to settle and
 // report its ID (map_cur), then route to one of models 1-4 per probe.
+// Attempt 3 results: every probe stopped before its route (o 0) on the world
+// map (map_cur 2, field_ok 0). The entry pressed Circle before window 0 had
+// opened; the 600-frame wait above (as save-boot-7-world-kalm) is the fix,
+// not yet run in Tier 2.
 // Original project code, GPL-2.0-or-later.
 
 import { writeFileSync } from 'node:fs';
@@ -97,6 +101,9 @@ const circle = [{ buttons: ['circle'], frames: 4 }, { wait: { frames: 56 } }];
 // 120 frames, then hold Up for 120 frames; then wait for the field and its settle.
 const ENTER = [
   { wait: { until: { mem: 'game_state', equals: 3 }, timeout: 3600, press: { buttons: ['circle'], every: 30, hold: 4 } } },
+  // Attempt 3 pressed the Circles straight away and never left the world map (map_cur 2, field_ok 0): window 0
+  // only reads state 6 after ~600 frames (save-boot-7h), and save-boot-7-world-kalm waits 600 frames first.
+  { wait: { frames: 600 } },
   ...circle, ...circle, ...circle, ...circle,
   { wait: { frames: 120 } },
   { buttons: ['up'], frames: 120 },

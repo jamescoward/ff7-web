@@ -500,3 +500,23 @@ What the results mean (this closes the fifth budget either way):
 - some a<k> > 0: an ask at Kalm's entry field, with its route. File the acceptance (`ask: 'stop'`, Down, Up, Circle, pointerY +16 and back, rerun) as the next step on #168, from that probe.
 - t<k> > 0 with a<k> 0: plain talks only; record which models talk.
 - o<k> 6/7 (no goal or no path) for every model, or field_ok 0: the entry field's models are not reachable from the entry point, or the entry leaves field mode; record map_cur and stop.
+
+### Attempt 3 results (`6e9dc6c`, tier2: 131 pass, 4 fail; the fails are these probes)
+| probe | map_cur | field_ok | o | r | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35b` model 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35c` model 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35d` model 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Reading:
+- **No probe left the world map.** map_cur stays 2 (the world location), the end check reads game_state other than 1, and every route is "not run" (o 0): the wait for field mode after the held Up timed out, which stops the script.
+- **Likely cause (hypothesis, not measured):** the entry script pressed Circle ×4 as soon as the world loop started, but window 0 only reaches state 6 after about 600 frames (`save-boot-7h`), and `save-boot-7-world-kalm` waits 600 frames before its Circles. The presses probably landed before the window opened, so the window then held the player and Up did nothing. #140's `7i` (Circle ×4, 120 frames, Up 120) is not on main, so its exact timing could not be checked. The generator at this PR's last commit with probes adds the 600-frame wait; that fix has not run in Tier 2.
+
+## Blockers after the fifth budget (2026-12-02)
+The fifth budget is spent (3/3). No choice window has been reached in five budgets.
+1. **mds7st1 is closed as an ask source** at progress 6: only model 7 is reachable from the generated save's start, and its talk is a plain message (attempts 1-2). After a battle there, the walkmesh read fails with error 2 for 600 frames, which `meshFallback` does not cover (a route-tooling gap #120 may meet).
+2. **Kalm was not reached:** attempt 3's world-map entry never left the world map, probably because of the entry timing above. The corrected generator is ready to restore.
+3. **Still no known ask location** (field + progress + NPC). nmkin_1's routes still don't progress (fourth budget).
+
+Next step for whoever picks #168 up (a new budget: the third to fifth were owner-granted; Trip mode rule 11 allows one agent-granted fresh budget per issue, so check #168's comments for whether one was already used): restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from this PR's last probe commit (the one with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.

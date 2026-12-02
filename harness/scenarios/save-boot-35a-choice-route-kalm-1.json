@@ -44,6 +44,11 @@
       }
     },
     {
+      "wait": {
+        "frames": 600
+      }
+    },
+    {
       "buttons": [
         "circle"
       ],

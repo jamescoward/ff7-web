@@ -483,3 +483,20 @@ mds7st1 is closed as an ask source. Candidates, in the order the issue's contrac
 3. A documented ask location (field + progress + NPC) from a reference, which would let attempt 3 go straight to the acceptance.
 
 Recommendation for whoever takes attempt 3: spend it on candidate 1 as a combined probe (enter the field from `disc1-wm1-kalm`, report `map_cur`, then route with `ask: 'note'` to models 1-4 in two scenarios), so that a found ask names its route for a follow-up acceptance issue, and close the budget with that finding either way.
+
+## Attempt 3 plan (the last in this budget; one push, 4 scenarios)
+Candidate 1 as a combined probe. The two mds7st1 probes (34a, 34b) are removed. Each new probe boots `disc1-wm1-kalm` on the world map, closes the entry window (Circle ×4 a second apart, 120 frames) and holds Up for 120 frames, exactly as #140's `save-boot-7i` (measured: ends in field mode). It then waits for the field's settle, reports the field entered (`map_cur`) and routes to one model, with the same limits, `battle`, `meshFallback` and `ask: 'note'` as attempts 1-2. One model per probe keeps within 8 metrics and starts every route from the same entry point.
+
+| probe | model | metrics |
+|---|---|---|
+| `save-boot-35a-choice-route-kalm-1` | 1 | map_cur field_ok o1 r1 b1 t1 a1 |
+| `save-boot-35b-choice-route-kalm-2` | 2 | map_cur field_ok o2 r2 b2 t2 a2 |
+| `save-boot-35c-choice-route-kalm-3` | 3 | map_cur field_ok o3 r3 b3 t3 a3 |
+| `save-boot-35d-choice-route-kalm-4` | 4 | map_cur field_ok o4 r4 b4 t4 a4 |
+
+field_ok checks game_state 1 at the end (still in field mode). Model indices are untested guesses for an unknown field (model 0 is usually the player).
+
+What the results mean (this closes the fifth budget either way):
+- some a<k> > 0: an ask at Kalm's entry field, with its route. File the acceptance (`ask: 'stop'`, Down, Up, Circle, pointerY +16 and back, rerun) as the next step on #168, from that probe.
+- t<k> > 0 with a<k> 0: plain talks only; record which models talk.
+- o<k> 6/7 (no goal or no path) for every model, or field_ok 0: the entry field's models are not reachable from the entry point, or the entry leaves field mode; record map_cur and stop.

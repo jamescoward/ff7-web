@@ -1,5 +1,6 @@
 // #168 (fourth and fifth budgets): the choice-route probes are generated, load
-// as tier 2 scenarios with at most 8 metrics, and fit the scenario cap.
+// as tier 2 scenarios with at most 8 metrics, and fit the scenario cap. World
+// probes (fifth budget, attempt 3) boot on the world map and report map_cur.
 // Original project code, GPL-2.0-or-later.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,6 +30,11 @@ describe('#168 choice-route probes', () => {
       assert.ok(s.metrics.length <= 8, s.name);
       const save = JSON.parse(readFileSync(path.join(SAVES, `${PROBES[i].save}.json`), 'utf8'));
       assert.equal(save.field.id, PROBES[i].field, s.name);
+      // A world probe boots on the world map (module state 3) at location `field` and reports the field it enters.
+      if (PROBES[i].world) {
+        assert.equal(save.module.state, 3, s.name);
+        assert.ok(s.metrics.includes('map_cur'), s.name);
+      }
     }
   });
 

@@ -160,7 +160,7 @@ The emulator gives full control over presentation, but the game always runs unde
 5. Verification gaps: an agent cannot test on a real iPhone (Playwright WebKit is not iOS Safari) and cannot use private game data. Both run on the owner's devices.
 6. Legal: bring-your-own-files does not settle trademark or copyright questions. No game names or logos in public branding; no game data, screenshots or derived code in the repository.
 
-## 8. Possible later frontends (not planned)
+## 8. Possible later frontends (3DS: preparation only)
 
 The owner may later build a native frontend for another device, for example the New 3DS / New 2DS XL: homebrew, using PCSX ReARMed's existing 3DS build, with the game on the top screen and touch panels on the bottom screen (owner, 2026-11-08).
 
@@ -170,4 +170,4 @@ What would carry over is the confirmed game knowledge in `semantic/`, so it must
 - **Little spare CPU.** The semantic layer has to be cheap to run every frame, and it can't count on replaying input faster than real time (the hidden high-speed replay in §6's input path may not be available there).
 - **Frame counts, not calls or wall time.** `mode()` and anything else that looks back over time should work on frame numbers from the backend, not on how often the caller polls or on timers.
 
-Agents must not plan or start work on another frontend; this section exists only to explain the semantic/ rule.
+**3DS preparation (owner, 2026-12-02).** The owner allowed groundwork that needs no device: #317 (data tables as JSON), #318 (conformance fixtures), #319 (frame-number audit, per-frame read budget, pure SHA-1) and #320 (cross-build the pinned core for 3DS). The device spike, #321, waits for the owner after Trip mode. 3DS code lives in this repository, under `ports/3ds/`, next to the `semantic/` it reuses; the web build and `core/` must not depend on it. Agents must not plan or start other frontend work beyond these issues and the follow-ups they file.

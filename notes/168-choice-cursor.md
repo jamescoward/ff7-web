@@ -519,4 +519,4 @@ The fifth budget is spent (3/3). No choice window has been reached in five budge
 2. **Kalm was not reached:** attempt 3's world-map entry never left the world map, probably because of the entry timing above. The corrected generator is ready to restore.
 3. **Still no known ask location** (field + progress + NPC). nmkin_1's routes still don't progress (fourth budget).
 
-Next step for whoever picks #168 up (a new budget: the third to fifth were owner-granted; Trip mode rule 11 allows one agent-granted fresh budget per issue, so check #168's comments for whether one was already used): restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from this PR's last probe commit (the one with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.
+Sixth budget (agent default under Trip mode rule 11, 2026-12-02; every earlier budget was owner-granted, so this is the issue's one agent-granted budget). Attempt 1: restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from `4f99bcd` (this PR's last probe commit, with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.

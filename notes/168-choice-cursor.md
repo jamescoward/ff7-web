@@ -465,3 +465,21 @@ What decides attempt 3 (the last in this budget):
 - mf7 5/6 (no player, or the player out of range) after the battle: the player's triangle is read before the field has placed the player; wait for the field's own settle (loading 2) and the player before re-planning (a `runner/route.js` change with a Tier 1 test).
 - mf7 1-4 with no fallback: the walkmesh pointers are not set up again after a battle in this field; re-read only after a fresh field load, or route model 7 again from a fresh boot with a different battle outcome.
 - o5 1/2 with t5 > 0 and a5 0: model 5 talks but asks nothing; mds7st1 has no ask at progress 6 among reachable models. The budget ends with that as the finding.
+
+### Attempt 2 results (`fd06dfd`, tier2: 133 pass, 0 fail)
+| probe | | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| `34a` model 7 | o7 **5** (no mesh) | b7 **1** | s7 **2** (battle) | mf7 **2** | mw7 **600** | mp7 **75** | t7 0 | a7 0 |
+| `34b` model 5 | o5 **7** (no path) | b5 0 | r5 0 | s5 0 | mf5 0 | mw5 0 | t5 0 | a5 0 |
+
+Reading:
+- **After the battle, the walkmesh read fails with error 2 (`walkmesh`) for the whole 600-frame wait**, back in field mode, with the player on triangle 74 (mp7 75). `meshFallback` only covers error 4 (the two sources disagree), so it did not apply. This is a route-tooling gap that #120 can meet too: after a battle in mds7st1 the walkmesh block itself does not read as valid within 600 frames. Not investigated further here (it is not on the way to an ask: see the next point).
+- **Model 5 has no path from the start either** (o5 7 before any walking; attempt 1's o5 5 hid that). So in mds7st1 at progress 6 the only model reachable from the generated save's start is **model 7**, whose talk is #224's plain one-page message. **mds7st1 has no reachable ask.** Fixing the post-battle walkmesh read would only reach model 7 again.
+
+## Attempt 3 (the last in this budget): to plan
+mds7st1 is closed as an ask source. Candidates, in the order the issue's contract names them:
+1. **Kalm, from the world map.** `disc1-wm1-kalm` + held Up ends in field mode (#140, measured; that it is Kalm is a hypothesis). A probe there would first have to report the field ID and which models are talkable (as the fresh budget's attempt 2 did for five fields) before it can route to one, so it needs one diagnostic push and leaves no push for the acceptance. Two Tier 2 cycles would be needed: this is a candidate for a new budget rather than the last attempt of this one.
+2. **nmkin_1** (blocker 2 of the fourth budget): its routes to models 2 and 3 never arrive; it needs per-leg diagnostics first.
+3. A documented ask location (field + progress + NPC) from a reference, which would let attempt 3 go straight to the acceptance.
+
+Recommendation for whoever takes attempt 3: spend it on candidate 1 as a combined probe (enter the field from `disc1-wm1-kalm`, report `map_cur`, then route with `ask: 'note'` to models 1-4 in two scenarios), so that a found ask names its route for a follow-up acceptance issue, and close the budget with that finding either way.

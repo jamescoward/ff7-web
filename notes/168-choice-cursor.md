@@ -441,3 +441,27 @@ What decides attempt 2:
 - control t7 > 0 and every other t<k> > 0 with a<k> 0: mds7st1 has plain messages only at progress 6; move on to nmkin_1 (blocker 2, per-leg diagnostics) or another progress value.
 - t7 0 with b7 > 0: battles still stop the route (check o7: 3 timeout means a battle was not won; read `smode`/`battles` next).
 - o<k> 7 (no path) for a model: that model is unreachable from the start point; drop it.
+
+### Attempt 1 results (`ef00472`, tier2: 134 pass, 0 fail)
+| probe | | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| `34a` (7, then 5) | o7 **5** (no mesh) | b7 **1** | t7 0 | a7 0 | o5 **5** | b5 0 | t5 0 | a5 0 |
+| `34b` (8, then 4) | o8 **7** (no path) | b8 0 | t8 0 | a8 0 | o4 **7** | b4 0 | t4 0 | a4 0 |
+| `34c` (6, then 9) | o6 **7** | b6 0 | t6 0 | a6 0 | o9 **7** | b9 0 | t9 0 | a9 0 |
+
+Every other scenario passed unchanged; CI green.
+
+Reading:
+- **The battle option works as far as fighting:** model 7's route met one random battle and fought it (b7 1). It did not time out in battle, as the fourth budget's attempt 3 did.
+- **After the battle the walkmesh stays unreadable:** the re-plan after the scene drive ended `noMesh` (o7 5), so for at least 600 frames neither the two sources together nor `meshFallback`'s single sources gave a consistent mesh with the player in range. Model 5's route then started with no mesh either (o5 5). Which check fails (mfail) was not reported.
+- **Models 8, 4, 6 and 9 have no path from the start point** (o 7, before any walking): their triangles are not connected to the player's on the walkmesh (locked or not). They are dropped.
+
+## Attempt 2 plan (one push, 2 scenarios)
+- `save-boot-34a-choice-route-mds7st1-7`: model 7 alone, reporting o7 b7 s7 **mf7 mw7 mp7** t7 a7, so the post-battle failure names its check (`replanCode`: 1 header, 2 walkmesh, 3 count, 4 pointers, 5 no player, 6 triangle out of range; 7/8 a fallback source used).
+- `save-boot-34b-choice-route-mds7st1-5`: model 5 alone, straight from the start (no battle before it), reporting o5 b5 r5 s5 mf5 mw5 t5 a5.
+
+What decides attempt 3 (the last in this budget):
+- some a<k> > 0: the acceptance on that route (`ask: 'stop'`, Down, Up, Circle, rerun), or a follow-up budget if one push can't hold it.
+- mf7 5/6 (no player, or the player out of range) after the battle: the player's triangle is read before the field has placed the player; wait for the field's own settle (loading 2) and the player before re-planning (a `runner/route.js` change with a Tier 1 test).
+- mf7 1-4 with no fallback: the walkmesh pointers are not set up again after a battle in this field; re-read only after a fresh field load, or route model 7 again from a fresh boot with a different battle outcome.
+- o5 1/2 with t5 > 0 and a5 0: model 5 talks but asks nothing; mds7st1 has no ask at progress 6 among reachable models. The budget ends with that as the finding.

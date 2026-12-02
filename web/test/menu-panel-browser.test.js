@@ -128,6 +128,10 @@ for (const name of BROWSERS) {
         await until(async () => (await pads(page)).length >= 4, { timeout: 3000, what: 'second press' });
         assert.deepEqual(await pads(page), [TRIANGLE, 0, TRIANGLE, 0]);
         await page.evaluate(() => { window.pads.length = 0; });
+        // Bring Cross on screen first (#315): a panel short enough to fit the
+        // viewport doesn't scroll the page when Back is tapped, and a tap
+        // below the viewport hits nothing.
+        await page.locator('[data-btn="cross"]').scrollIntoViewIfNeeded();
         const cross = await page.locator('[data-btn="cross"]').boundingBox();
         await page.touchscreen.tap(cross.x + cross.width / 2, cross.y + cross.height / 2);
         await until(async () => (await pads(page)).length >= 2, { timeout: 3000, what: 'cross press' });

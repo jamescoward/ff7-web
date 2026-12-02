@@ -418,3 +418,105 @@ The two probes are removed (definitions in `154c798`, generator `runner/test/uni
 3. **Still no known ask location.** All four budgets tried NPC talks at arbitrary progress values. What would unblock it fastest: a documented field + progress value + NPC for an ask (e.g. an innkeeper or a story choice), from the owner's play memory or a source.
 
 Next step for whoever picks #168 up (it needs a new attempt budget, which is the owner's call: the third and fourth budgets were owner-granted): rerun the mds7st1 probe once #297's `battle` option lands, using the generator in `154c798` with `battle` added and the two slots it needs.
+
+# Fifth budget (owner, 2026-11-29; ready 2026-12-02)
+Prerequisite done: #297's route `battle` option and `meshFallback` are on main (#120 stretch 3 won md1_2's random battle with Circle groups).
+
+## Attempt 1 plan (one push, 3 scenarios; Tier 2 at 134 of 192)
+Blocker 1 above: mds7st1's routes ran into a random battle and timed out in it. The probe generator from `154c798` is restored (`runner/test/unit/choice-route-scenarios.js`, test `choice-route.test.js`) with:
+- `battle: [['circle'], ['circle']]` and `meshFallback: true` on every route (as `segments/touch-3-md1-2-gw1.json`);
+- `scene: 6000` (was 1200; a battle plus its result screens can outlast 1200 frames) and `timeout: 12000` (was 3600);
+- every talkable model in mds7st1 (TalkOff 0: 4, 5, 6, 7, 8, 9), two per probe, model 7 (#224's plain message) first as the control.
+
+| probe | models, in order | metrics |
+|---|---|---|
+| `save-boot-34a-choice-route-mds7st1-7-5` | 7 (control), 5 | o7 b7 t7 a7 o5 b5 t5 a5 |
+| `save-boot-34b-choice-route-mds7st1-8-4` | 8, 4 | o8 b8 t8 a8 o4 b4 t4 a4 |
+| `save-boot-34c-choice-route-mds7st1-6-9` | 6, 9 | o6 b6 t6 a6 o9 b9 t9 a9 |
+
+o<k>: route outcome (1 reached, 2 stuck, 3 timeout, 4 left, 5 no mesh, 6 no goal, 7 no path). b<k>: battles fought on the way. t<k>: frames until a window opened. a<k>: the choice window (index + 1).
+
+What decides attempt 2:
+- some a<k> > 0: an ask. Attempt 2 is the acceptance on that route: `ask: 'stop'`, then Down, Up, Circle, reading that window's pointerEnabled and pointerY (+16, then back; the window closes), with a rerun.
+- control t7 > 0 and every other t<k> > 0 with a<k> 0: mds7st1 has plain messages only at progress 6; move on to nmkin_1 (blocker 2, per-leg diagnostics) or another progress value.
+- t7 0 with b7 > 0: battles still stop the route (check o7: 3 timeout means a battle was not won; read `smode`/`battles` next).
+- o<k> 7 (no path) for a model: that model is unreachable from the start point; drop it.
+
+### Attempt 1 results (`ef00472`, tier2: 134 pass, 0 fail)
+| probe | | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| `34a` (7, then 5) | o7 **5** (no mesh) | b7 **1** | t7 0 | a7 0 | o5 **5** | b5 0 | t5 0 | a5 0 |
+| `34b` (8, then 4) | o8 **7** (no path) | b8 0 | t8 0 | a8 0 | o4 **7** | b4 0 | t4 0 | a4 0 |
+| `34c` (6, then 9) | o6 **7** | b6 0 | t6 0 | a6 0 | o9 **7** | b9 0 | t9 0 | a9 0 |
+
+Every other scenario passed unchanged; CI green.
+
+Reading:
+- **The battle option works as far as fighting:** model 7's route met one random battle and fought it (b7 1). It did not time out in battle, as the fourth budget's attempt 3 did.
+- **After the battle the walkmesh stays unreadable:** the re-plan after the scene drive ended `noMesh` (o7 5), so for at least 600 frames neither the two sources together nor `meshFallback`'s single sources gave a consistent mesh with the player in range. Model 5's route then started with no mesh either (o5 5). Which check fails (mfail) was not reported.
+- **Models 8, 4, 6 and 9 have no path from the start point** (o 7, before any walking): their triangles are not connected to the player's on the walkmesh (locked or not). They are dropped.
+
+## Attempt 2 plan (one push, 2 scenarios)
+- `save-boot-34a-choice-route-mds7st1-7`: model 7 alone, reporting o7 b7 s7 **mf7 mw7 mp7** t7 a7, so the post-battle failure names its check (`replanCode`: 1 header, 2 walkmesh, 3 count, 4 pointers, 5 no player, 6 triangle out of range; 7/8 a fallback source used).
+- `save-boot-34b-choice-route-mds7st1-5`: model 5 alone, straight from the start (no battle before it), reporting o5 b5 r5 s5 mf5 mw5 t5 a5.
+
+What decides attempt 3 (the last in this budget):
+- some a<k> > 0: the acceptance on that route (`ask: 'stop'`, Down, Up, Circle, rerun), or a follow-up budget if one push can't hold it.
+- mf7 5/6 (no player, or the player out of range) after the battle: the player's triangle is read before the field has placed the player; wait for the field's own settle (loading 2) and the player before re-planning (a `runner/route.js` change with a Tier 1 test).
+- mf7 1-4 with no fallback: the walkmesh pointers are not set up again after a battle in this field; re-read only after a fresh field load, or route model 7 again from a fresh boot with a different battle outcome.
+- o5 1/2 with t5 > 0 and a5 0: model 5 talks but asks nothing; mds7st1 has no ask at progress 6 among reachable models. The budget ends with that as the finding.
+
+### Attempt 2 results (`fd06dfd`, tier2: 133 pass, 0 fail)
+| probe | | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| `34a` model 7 | o7 **5** (no mesh) | b7 **1** | s7 **2** (battle) | mf7 **2** | mw7 **600** | mp7 **75** | t7 0 | a7 0 |
+| `34b` model 5 | o5 **7** (no path) | b5 0 | r5 0 | s5 0 | mf5 0 | mw5 0 | t5 0 | a5 0 |
+
+Reading:
+- **After the battle, the walkmesh read fails with error 2 (`walkmesh`) for the whole 600-frame wait**, back in field mode, with the player on triangle 74 (mp7 75). `meshFallback` only covers error 4 (the two sources disagree), so it did not apply. This is a route-tooling gap that #120 can meet too: after a battle in mds7st1 the walkmesh block itself does not read as valid within 600 frames. Not investigated further here (it is not on the way to an ask: see the next point).
+- **Model 5 has no path from the start either** (o5 7 before any walking; attempt 1's o5 5 hid that). So in mds7st1 at progress 6 the only model reachable from the generated save's start is **model 7**, whose talk is #224's plain one-page message. **mds7st1 has no reachable ask.** Fixing the post-battle walkmesh read would only reach model 7 again.
+
+## Attempt 3 (the last in this budget): to plan
+mds7st1 is closed as an ask source. Candidates, in the order the issue's contract names them:
+1. **Kalm, from the world map.** `disc1-wm1-kalm` + held Up ends in field mode (#140, measured; that it is Kalm is a hypothesis). A probe there would first have to report the field ID and which models are talkable (as the fresh budget's attempt 2 did for five fields) before it can route to one, so it needs one diagnostic push and leaves no push for the acceptance. Two Tier 2 cycles would be needed: this is a candidate for a new budget rather than the last attempt of this one.
+2. **nmkin_1** (blocker 2 of the fourth budget): its routes to models 2 and 3 never arrive; it needs per-leg diagnostics first.
+3. A documented ask location (field + progress + NPC) from a reference, which would let attempt 3 go straight to the acceptance.
+
+Recommendation for whoever takes attempt 3: spend it on candidate 1 as a combined probe (enter the field from `disc1-wm1-kalm`, report `map_cur`, then route with `ask: 'note'` to models 1-4 in two scenarios), so that a found ask names its route for a follow-up acceptance issue, and close the budget with that finding either way.
+
+## Attempt 3 plan (the last in this budget; one push, 4 scenarios)
+Candidate 1 as a combined probe. The two mds7st1 probes (34a, 34b) are removed. Each new probe boots `disc1-wm1-kalm` on the world map, closes the entry window (Circle ×4 a second apart, 120 frames) and holds Up for 120 frames, exactly as #140's `save-boot-7i` (measured: ends in field mode). It then waits for the field's settle, reports the field entered (`map_cur`) and routes to one model, with the same limits, `battle`, `meshFallback` and `ask: 'note'` as attempts 1-2. One model per probe keeps within 8 metrics and starts every route from the same entry point.
+
+| probe | model | metrics |
+|---|---|---|
+| `save-boot-35a-choice-route-kalm-1` | 1 | map_cur field_ok o1 r1 b1 t1 a1 |
+| `save-boot-35b-choice-route-kalm-2` | 2 | map_cur field_ok o2 r2 b2 t2 a2 |
+| `save-boot-35c-choice-route-kalm-3` | 3 | map_cur field_ok o3 r3 b3 t3 a3 |
+| `save-boot-35d-choice-route-kalm-4` | 4 | map_cur field_ok o4 r4 b4 t4 a4 |
+
+field_ok checks game_state 1 at the end (still in field mode). Model indices are untested guesses for an unknown field (model 0 is usually the player).
+
+What the results mean (this closes the fifth budget either way):
+- some a<k> > 0: an ask at Kalm's entry field, with its route. File the acceptance (`ask: 'stop'`, Down, Up, Circle, pointerY +16 and back, rerun) as the next step on #168, from that probe.
+- t<k> > 0 with a<k> 0: plain talks only; record which models talk.
+- o<k> 6/7 (no goal or no path) for every model, or field_ok 0: the entry field's models are not reachable from the entry point, or the entry leaves field mode; record map_cur and stop.
+
+### Attempt 3 results (`6e9dc6c`, tier2: 131 pass, 4 fail; the fails are these probes)
+| probe | map_cur | field_ok | o | r | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35b` model 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35c` model 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `35d` model 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Reading:
+- **No probe left the world map.** map_cur stays 2 (the world location), the end check reads game_state other than 1, and every route is "not run" (o 0): the wait for field mode after the held Up timed out, which stops the script.
+- **Likely cause (hypothesis, not measured):** the entry script pressed Circle ×4 as soon as the world loop started, but window 0 only reaches state 6 after about 600 frames (`save-boot-7h`), and `save-boot-7-world-kalm` waits 600 frames before its Circles. The presses probably landed before the window opened, so the window then held the player and Up did nothing. #140's `7i` (Circle ×4, 120 frames, Up 120) is not on main, so its exact timing could not be checked. The generator at this PR's last commit with probes adds the 600-frame wait; that fix has not run in Tier 2.
+
+## Blockers after the fifth budget (2026-12-02)
+The fifth budget is spent (3/3). No choice window has been reached in five budgets.
+1. **mds7st1 is closed as an ask source** at progress 6: only model 7 is reachable from the generated save's start, and its talk is a plain message (attempts 1-2). After a battle there, the walkmesh read fails with error 2 for 600 frames, which `meshFallback` does not cover (a route-tooling gap #120 may meet).
+2. **Kalm was not reached:** attempt 3's world-map entry never left the world map, probably because of the entry timing above. The corrected generator is ready to restore.
+3. **Still no known ask location** (field + progress + NPC). nmkin_1's routes still don't progress (fourth budget).
+
+Sixth budget (agent default under Trip mode rule 11, 2026-12-02; every earlier budget was owner-granted, so this is the issue's one agent-granted budget). Attempt 1: restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from `4f99bcd` (this PR's last probe commit, with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.

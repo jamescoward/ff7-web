@@ -160,9 +160,11 @@ The emulator gives full control over presentation, but the game always runs unde
 5. Verification gaps: an agent cannot test on a real iPhone (Playwright WebKit is not iOS Safari) and cannot use private game data. Both run on the owner's devices.
 6. Legal: bring-your-own-files does not settle trademark or copyright questions. No game names or logos in public branding; no game data, screenshots or derived code in the repository.
 
-## 8. Possible later frontends (not planned)
+<a id="8-possible-later-frontends-not-planned"></a>
 
-The owner may later build a native frontend for another device, for example the New 3DS / New 2DS XL: homebrew, using PCSX ReARMed's existing 3DS build, with the game on the top screen and touch panels on the bottom screen (owner, 2026-11-08).
+## 8. Ports to other devices
+
+The owner plans a native frontend (a port) for another device, for example the New 3DS / New 2DS XL: homebrew, using PCSX ReARMed's existing 3DS build, with the game on the top screen and touch panels on the bottom screen (owner, 2026-11-08; work allowed from 2026-12-02).
 
 What would carry over is the confirmed game knowledge in `semantic/`, so it must not depend on the browser (`CLAUDE.md`, "Keep FF7 knowledge platform-neutral"). The reason: the game and its memory layout are the same on every frontend, while the UI and the platform glue get rewritten anyway.
 
@@ -170,4 +172,10 @@ What would carry over is the confirmed game knowledge in `semantic/`, so it must
 - **Little spare CPU.** The semantic layer has to be cheap to run every frame, and it can't count on replaying input faster than real time (the hidden high-speed replay in §6's input path may not be available there).
 - **Frame counts, not calls or wall time.** `mode()` and anything else that looks back over time should work on frame numbers from the backend, not on how often the caller polls or on timers.
 
-Agents must not plan or start work on another frontend; this section exists only to explain the semantic/ rule.
+**Rules for port work (owner, 2026-12-02).** Ports are allowed work, planned as the port track in `docs/PHASE0.md` (P1: New 3DS). They follow the same issue flow, tiers and game data rules as the iPhone build, plus:
+- **Where it lives.** Each port lives in this repository under `ports/<device>/` (the owner chose one repository over a separate one). The web build, `core/` and `semantic/` must not depend on anything in `ports/`.
+- **One source of FF7 knowledge.** A port reads `semantic/` (its JSON exports, or a port of its functions that passes the shared conformance fixtures). New game knowledge goes into `semantic/` first, with its scenarios; a port never keeps its own addresses or decoders.
+- **Pinned toolchains.** Each port pins its toolchain and upstream commits in `ports/<device>/pins.env`, like `core/pins.env`.
+- **Device checks are the owner's.** Agents can build and unit-test a port but cannot run it on the device. Anything that needs the device is Tier 3: label it `needs-owner-device`, and don't claim it works until the owner has reported. During Trip mode, don't start work that needs the device.
+- **iPhone first.** The iPhone build stays the main product. Port issues take their turn in the queue (oldest ready first) and don't displace iPhone work unless the owner says so.
+- **New devices need the owner.** Only the 3DS port is planned. A port to any other device needs an owner decision first.

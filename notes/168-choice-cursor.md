@@ -418,3 +418,26 @@ The two probes are removed (definitions in `154c798`, generator `runner/test/uni
 3. **Still no known ask location.** All four budgets tried NPC talks at arbitrary progress values. What would unblock it fastest: a documented field + progress value + NPC for an ask (e.g. an innkeeper or a story choice), from the owner's play memory or a source.
 
 Next step for whoever picks #168 up (it needs a new attempt budget, which is the owner's call: the third and fourth budgets were owner-granted): rerun the mds7st1 probe once #297's `battle` option lands, using the generator in `154c798` with `battle` added and the two slots it needs.
+
+# Fifth budget (owner, 2026-11-29; ready 2026-12-02)
+Prerequisite done: #297's route `battle` option and `meshFallback` are on main (#120 stretch 3 won md1_2's random battle with Circle groups).
+
+## Attempt 1 plan (one push, 3 scenarios; Tier 2 at 134 of 192)
+Blocker 1 above: mds7st1's routes ran into a random battle and timed out in it. The probe generator from `154c798` is restored (`runner/test/unit/choice-route-scenarios.js`, test `choice-route.test.js`) with:
+- `battle: [['circle'], ['circle']]` and `meshFallback: true` on every route (as `segments/touch-3-md1-2-gw1.json`);
+- `scene: 6000` (was 1200; a battle plus its result screens can outlast 1200 frames) and `timeout: 12000` (was 3600);
+- every talkable model in mds7st1 (TalkOff 0: 4, 5, 6, 7, 8, 9), two per probe, model 7 (#224's plain message) first as the control.
+
+| probe | models, in order | metrics |
+|---|---|---|
+| `save-boot-34a-choice-route-mds7st1-7-5` | 7 (control), 5 | o7 b7 t7 a7 o5 b5 t5 a5 |
+| `save-boot-34b-choice-route-mds7st1-8-4` | 8, 4 | o8 b8 t8 a8 o4 b4 t4 a4 |
+| `save-boot-34c-choice-route-mds7st1-6-9` | 6, 9 | o6 b6 t6 a6 o9 b9 t9 a9 |
+
+o<k>: route outcome (1 reached, 2 stuck, 3 timeout, 4 left, 5 no mesh, 6 no goal, 7 no path). b<k>: battles fought on the way. t<k>: frames until a window opened. a<k>: the choice window (index + 1).
+
+What decides attempt 2:
+- some a<k> > 0: an ask. Attempt 2 is the acceptance on that route: `ask: 'stop'`, then Down, Up, Circle, reading that window's pointerEnabled and pointerY (+16, then back; the window closes), with a rerun.
+- control t7 > 0 and every other t<k> > 0 with a<k> 0: mds7st1 has plain messages only at progress 6; move on to nmkin_1 (blocker 2, per-leg diagnostics) or another progress value.
+- t7 0 with b7 > 0: battles still stop the route (check o7: 3 timeout means a battle was not won; read `smode`/`battles` next).
+- o<k> 7 (no path) for a model: that model is unreachable from the start point; drop it.

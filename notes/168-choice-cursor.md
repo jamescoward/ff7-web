@@ -520,3 +520,22 @@ The fifth budget is spent (3/3). No choice window has been reached in five budge
 3. **Still no known ask location** (field + progress + NPC). nmkin_1's routes still don't progress (fourth budget).
 
 Sixth budget (agent default under Trip mode rule 11, 2026-12-02; every earlier budget was owner-granted, so this is the issue's one agent-granted budget). Attempt 1: restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from `4f99bcd` (this PR's last probe commit, with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.
+
+# Sixth budget (agent default, Trip mode rule 11, 2026-12-02; started 2026-12-03)
+The issue's one agent-granted budget (every earlier one was owner-granted).
+
+## Attempt 1 plan (one push, 4 scenarios)
+The fifth budget's attempt 3 probes again, from the generator at `4f99bcd` (PR #325): the world-map entry now waits 600 frames before its four Circles, so it is exactly #140's measured `save-boot-7i` (600 frames, Circle ×4 a second apart, 120 frames, Up for 120 frames; that ended in field mode). A new Tier 1 check in `choice-route.test.js` fails if a world probe presses Circle before a 600-frame wait.
+
+| probe | model | metrics |
+|---|---|---|
+| `save-boot-35a-choice-route-kalm-1` | 1 | map_cur field_ok o1 r1 b1 t1 a1 |
+| `save-boot-35b-choice-route-kalm-2` | 2 | map_cur field_ok o2 r2 b2 t2 a2 |
+| `save-boot-35c-choice-route-kalm-3` | 3 | map_cur field_ok o3 r3 b3 t3 a3 |
+| `save-boot-35d-choice-route-kalm-4` | 4 | map_cur field_ok o4 r4 b4 t4 a4 |
+
+What decides attempt 2:
+- some a<k> > 0: an ask at the entered field, with its route. Attempt 2 is the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle; pointerEnabled 1, pointerY +16 and back, the window closes; rerun).
+- field_ok 1 and t<k> > 0 with a<k> 0: plain talks only; record map_cur and the talking models, then try models 5-8 there.
+- field_ok 1 with o<k> 6/7 for every model: the entry field's models are not reachable from the entry point; record map_cur and move one field on.
+- field_ok 0 again: the entry itself differs from 7i (compare with `save-boot-7-world-kalm`); diagnose the entry, not the routes.

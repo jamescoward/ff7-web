@@ -655,3 +655,25 @@ Before attempt 2, the ask detection was checked against the reference (ff7-decom
 - w3: one probe with map_cur, game_state and loading, to say where the load ends.
 
 What decides attempt 3: some a > 0 is a choice, so attempt 3 is the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun). If a is 0 everywhere with the fix, those talks really are plain at progress 6.
+
+### Attempt 2 results (`bde83b8`, tier2: 152 pass, 1 fail; the fail is the w3 diagnostic)
+With the route fix, **three choices**:
+| probe | o | t | **a** |
+|---|---|---|---|
+| field 335 model 8 (Kalm entry) | 1 (reached) | 22 | **1** (window 0) |
+| mds7_w1 (148) model 2 | 2 (stuck, in talk range) | 87 | **3** (window 2) |
+| mds7_w1 (148) model 3 | 1 (reached) | 88 | **3** (window 2) |
+
+Everything else matched attempt 1 / the sixth budget (o, p, r, t identical; a 0): field 335 models 1, 2, 6, 7 and mds7_w2 models 3, 4 talk plainly at progress 6. The w3 diagnostic: map_cur 150, game_state 1, **loading 0**. The field is entered, but g_IsFieldLoading never reads 2, so the settle wait times out. Not pursued: the asks are elsewhere.
+
+Reading:
+- **The route fix was the missing piece.** The same probes, unchanged except for the look-before-press, now see choices where six budgets of talks saw none. So field 335 model 8's talk is a choice in window 0, and so are field 148 models 2 and 3's, in window 2.
+- **Field 148 is the Beginner's Hall** (hypothesis, consistent with the owner: "above the weapon shop", every person asks Yes/No). Its askers are models 2 and 3 here. Models 4-8 stay out of reach from the boot point.
+
+## Attempt 3 plan (the last in this budget; one push, 8 scenarios): the acceptance
+`runner/test/unit/choice-accept-scenarios.js` (test `choice-accept.test.js`). The probe generator and probes are removed (definitions in `bde83b8`). Two candidates: **kalm-8** (window 0: the issue's `dialogPointer` 0x8008328E and `dialogPointerY` 0x8008329A, pinned by a Tier 1 check) and **hall-3** (window 2, a second witness). Each: route with `ask: 'stop'`, then
+- `37a`: state 6, pointerEnabled 1 (ptr_on); reports y (pointerY);
+- `37b`: mark, Down: y increased since the mark (down_ok), state 6; reports y;
+- `37c`: mark, Down, Up: y unchanged since the mark (back_ok);
+- `37d`: Circle: the window leaves state 6 (picked, left_wait).
+All with field check and rerun match. The +16 is read from the reported y of 37a and 37b (the format has sign checks, not differences); if it holds, a confirmation pins exact values.

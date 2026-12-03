@@ -628,3 +628,30 @@ What decides attempt 2:
 - some a > 0: the acceptance from that probe (`ask: 'stop'`, then Down, Up, Circle; pointerEnabled 1, pointerY +16 and back, the window closes; rerun).
 - a probe fails its field check, or every route ends 5-7 in a field: that save doesn't boot usefully there; record it.
 - t > 0 with a 0 everywhere: plain talks only at progress 6; record which models talk, then consider another progress value for the hall.
+
+### Attempt 1 results (`8f55ca2`, tier2: 147 pass, 8 fail; the fails are the w3 probes)
+| field | model: o / p / r / t (a 0 everywhere, b 0 everywhere) |
+|---|---|
+| mds7_w1 (148) | 1: 7 (no path) · 2: 2 (stuck) / 0 / 9 / **87** · 3: 1 (reached) / 2 / 2 / **88** · 4-8: 2 (stuck) / 1 / 1 / 0 |
+| mds7_w2 (149) | 1, 2, 6, 8: 2 / 0 / 14 / 0 · 3: 1 / 3 / 3 / **26** · 4: 1 / 0 / 10 / **26** · 5: 2 / 0 / 6 / 0 · 7: 1 / 2 / 2 / 0 |
+| mds7_w3 (150) | every probe failed its field check before routing (o 0): the field did not load as 150 |
+
+Reading:
+- w1 models 2 and 3 and w2 models 3 and 4 open a window when talked to; no choice was noted.
+- w1 models 4-8 end stuck in their goal triangle (p 1, r 1) but out of talk range: plausibly behind a counter (hypothesis).
+- w3 did not load; attempt 2 reports where it ended.
+
+## Finding: the route's talk picked asks before it could see them
+Before attempt 2, the ask detection was checked against the reference (ff7-decomp@d4db3de `src/field/field_dialog.c`, reference only):
+- A plain message (`FieldDialogUpdateStates`) waits in `WSTATE_TXT_DONE` (6) and never touches `pointerEnabled`.
+- An ask (`FieldDialogAskUpdateStates`) enters 6 from the text state with `pointerEnabled` 0 (cleared when the window opens). Only the **next** update, in the 6 case, sets `pointerEnabled = 1`, and the **same** update closes the window on a Circle press, keeping the pointed option (the first one, as nothing moved it).
+- `runner/route.js`'s talk phase and scene drive pressed Circle as soon as `windowWaiting` read 6. So for an ask they read state 6 with the pointer still 0 (`askWindow` 0), pressed, and the game picked the first option in the update that would have shown the pointer. **Every routed talk since the fourth budget would have missed an ask this way**, which fits the many "talks, no choice" results (t > 0, a 0).
+- Fix: with `ask` set, a newly waiting window gets `ROUTE_ASK_LOOK` (3) idle frames before the press, and `askWindow` is read every one of them. Routes without `ask` keep their timing (the touch-playthrough chains are unchanged).
+- Tier 1: the route tests' toy backend gains `lateAsk` (text types out in state 2, then 6 with the pointer off, the pointer on in the next frame, and Circle in that frame picks). The new talk-phase and scene-drive checks fail without the fix (27/29) and pass with it (29/29).
+
+## Attempt 2 plan (one push, 22 scenarios)
+- w1 and w2, models 1-8 again (16 probes), with the fix.
+- Field 335 (sixth budget's world entry), models 1, 2, 6, 7, 8 again: they talked with no choice noted, so they may have asks too.
+- w3: one probe with map_cur, game_state and loading, to say where the load ends.
+
+What decides attempt 3: some a > 0 is a choice, so attempt 3 is the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun). If a is 0 everywhere with the fix, those talks really are plain at progress 6.

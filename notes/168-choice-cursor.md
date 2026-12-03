@@ -539,3 +539,22 @@ What decides attempt 2:
 - field_ok 1 and t<k> > 0 with a<k> 0: plain talks only; record map_cur and the talking models, then try models 5-8 there.
 - field_ok 1 with o<k> 6/7 for every model: the entry field's models are not reachable from the entry point; record map_cur and move one field on.
 - field_ok 0 again: the entry itself differs from 7i (compare with `save-boot-7-world-kalm`); diagnose the entry, not the routes.
+
+### Attempt 1 results (`2aba190`, tier2: 135 pass, 0 fail)
+| probe | map_cur | field_ok | o | r | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 335 | **1** | 1 (reached) | 50 | 0 | **150** | 0 |
+| `35b` model 2 | 335 | **1** | 1 (reached) | 50 | 0 | **150** | 0 |
+| `35c` model 3 | 335 | **1** | 2 (stuck) | 5 | 0 | 0 | 0 |
+| `35d` model 4 | 335 | **1** | 2 (stuck) | 5 | 0 | 0 | 0 |
+
+Reading:
+- **The entry fix works:** with the 600-frame wait, every probe left the world map into **field 335** and stayed in field mode. So the fifth budget's attempt 3 failed on timing, as hypothesised. That field 335 is Kalm remains a hypothesis (no game text read).
+- **Models 1 and 2 talk, with no choice:** both routes ended reached, a window opened 150 frames into the talk, and no window waited in state 6 with its pointer enabled.
+- **But their metrics are identical, and r 50 contradicts "reached"** (50 triangles left on the path to the goal when the route ended). One possible reading (hypothesis): the route ended "reached" by a scene drive or a talk range test that a re-plan then disagreed with, or a scene window (not the model's talk) opened at frame 150. Attempt 2 adds p<k> (path length at the start) to tell these apart.
+- **Models 3 and 4 were stuck 5 triangles short**, with no window.
+
+## Attempt 2 plan (one push, 4 scenarios)
+Models 5, 6, 7 and 8 in field 335, one per probe from the same entry, each reporting map_cur, field_ok, o, **p** (new: planned path length at the start), r, b, t, a. Decides attempt 3 (the last in this budget):
+- some a<k> > 0: the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun).
+- otherwise: record which models talk; if p<k> shows "reached" with p > 1 and r > 1 again, the reached test is suspect and attempt 3 checks models 1-2's talk with per-leg diagnostics; else move one field on and close the budget with the finding.

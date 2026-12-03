@@ -614,3 +614,17 @@ The sixth budget (the issue's one agent-granted budget) is spent (3/3). Six budg
 4. **Still no documented ask location** (field + progress + NPC). Blind probing of NPCs has not found one in six budgets; what would unblock it fastest is a reference for a specific ask (an innkeeper's "stay the night?" field and its NPC), or the owner's decision to stop pursuing #168 and leave `dialogue()`'s `choice: null`.
 
 What a new budget would start with (owner's call): scan field 328's and 329's talkable models (as the fresh budget's attempt 2 did for five fields) from this entry, then route to the talkable ones. The generator at `0763e08` (PR #326) has the entry and the gateway step.
+
+# Seventh budget (owner, 2026-12-03): the Beginner's Hall
+Owner, in chat: "beginners hall might be a good candidate. There's a save point in that room iirc and lots of people with dialog options." Recorded on #168 as an owner-granted 3-attempt budget.
+
+Field mapping (hypothesis): ff7-flat-wiki @ `638936503b1c` `docs/FF7/Field/Field_ID.md` lists `mds7_w1` (0x94, 148), `mds7_w2` (0x95, 149) and `mds7_w3` (0x96, 150) among the Sector 7 slums fields, with no descriptions. The Beginner's Hall being upstairs in the slums' weapon shop is recalled, not sourced, so all three are probed.
+
+## Attempt 1 plan (one push, 24 scenarios)
+- Saves `disc1-mds7-w1`, `-w2`, `-w3`: `disc1-mds7st1` with only the field ID changed (triangle 0, x 0x7FFF, progress 6, Cloud alone; #99 found this boot point works in five fields).
+- `save-boot-36-choice-route-mds7-<w>-<k>`, models k = 1-8 per field, one per probe from the load. Each probe routes to model k's talk range with the usual limits, battles, `meshFallback` and scene drives, talks, and records the first window waiting in state 6 with its pointer enabled (`ask: 'note'`). Metrics: o, p, r, b, t, a. Check: still in that field.
+
+What decides attempt 2:
+- some a > 0: the acceptance from that probe (`ask: 'stop'`, then Down, Up, Circle; pointerEnabled 1, pointerY +16 and back, the window closes; rerun).
+- a probe fails its field check, or every route ends 5-7 in a field: that save doesn't boot usefully there; record it.
+- t > 0 with a 0 everywhere: plain talks only at progress 6; record which models talk, then consider another progress value for the hall.

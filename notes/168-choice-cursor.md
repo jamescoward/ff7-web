@@ -520,3 +520,97 @@ The fifth budget is spent (3/3). No choice window has been reached in five budge
 3. **Still no known ask location** (field + progress + NPC). nmkin_1's routes still don't progress (fourth budget).
 
 Sixth budget (agent default under Trip mode rule 11, 2026-12-02; every earlier budget was owner-granted, so this is the issue's one agent-granted budget). Attempt 1: restore `runner/test/unit/choice-route-scenarios.js` and `choice-route.test.js` from `4f99bcd` (this PR's last probe commit, with the 600-frame wait), regenerate, and push the four Kalm probes as attempt 1.
+
+# Sixth budget (agent default, Trip mode rule 11, 2026-12-02; started 2026-12-03)
+The issue's one agent-granted budget (every earlier one was owner-granted).
+
+## Attempt 1 plan (one push, 4 scenarios)
+The fifth budget's attempt 3 probes again, from the generator at `4f99bcd` (PR #325): the world-map entry now waits 600 frames before its four Circles, so it is exactly #140's measured `save-boot-7i` (600 frames, Circle ×4 a second apart, 120 frames, Up for 120 frames; that ended in field mode). A new Tier 1 check in `choice-route.test.js` fails if a world probe presses Circle before a 600-frame wait.
+
+| probe | model | metrics |
+|---|---|---|
+| `save-boot-35a-choice-route-kalm-1` | 1 | map_cur field_ok o1 r1 b1 t1 a1 |
+| `save-boot-35b-choice-route-kalm-2` | 2 | map_cur field_ok o2 r2 b2 t2 a2 |
+| `save-boot-35c-choice-route-kalm-3` | 3 | map_cur field_ok o3 r3 b3 t3 a3 |
+| `save-boot-35d-choice-route-kalm-4` | 4 | map_cur field_ok o4 r4 b4 t4 a4 |
+
+What decides attempt 2:
+- some a<k> > 0: an ask at the entered field, with its route. Attempt 2 is the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle; pointerEnabled 1, pointerY +16 and back, the window closes; rerun).
+- field_ok 1 and t<k> > 0 with a<k> 0: plain talks only; record map_cur and the talking models, then try models 5-8 there.
+- field_ok 1 with o<k> 6/7 for every model: the entry field's models are not reachable from the entry point; record map_cur and move one field on.
+- field_ok 0 again: the entry itself differs from 7i (compare with `save-boot-7-world-kalm`); diagnose the entry, not the routes.
+
+### Attempt 1 results (`2aba190`, tier2: 135 pass, 0 fail)
+| probe | map_cur | field_ok | o | r | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 335 | **1** | 1 (reached) | 50 | 0 | **150** | 0 |
+| `35b` model 2 | 335 | **1** | 1 (reached) | 50 | 0 | **150** | 0 |
+| `35c` model 3 | 335 | **1** | 2 (stuck) | 5 | 0 | 0 | 0 |
+| `35d` model 4 | 335 | **1** | 2 (stuck) | 5 | 0 | 0 | 0 |
+
+Reading:
+- **The entry fix works:** with the 600-frame wait, every probe left the world map into **field 335** and stayed in field mode. So the fifth budget's attempt 3 failed on timing, as hypothesised. That field 335 is Kalm remains a hypothesis (no game text read).
+- **Models 1 and 2 talk, with no choice:** both routes ended reached, a window opened 150 frames into the talk, and no window waited in state 6 with its pointer enabled.
+- **But their metrics are identical, and r 50 contradicts "reached"** (50 triangles left on the path to the goal when the route ended). One possible reading (hypothesis): the route ended "reached" by a scene drive or a talk range test that a re-plan then disagreed with, or a scene window (not the model's talk) opened at frame 150. Attempt 2 adds p<k> (path length at the start) to tell these apart.
+- **Models 3 and 4 were stuck 5 triangles short**, with no window.
+
+## Attempt 2 plan (one push, 4 scenarios)
+Models 5, 6, 7 and 8 in field 335, one per probe from the same entry, each reporting map_cur, field_ok, o, **p** (new: planned path length at the start), r, b, t, a. Decides attempt 3 (the last in this budget):
+- some a<k> > 0: the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun).
+- otherwise: record which models talk; if p<k> shows "reached" with p > 1 and r > 1 again, the reached test is suspect and attempt 3 checks models 1-2's talk with per-leg diagnostics; else move one field on and close the budget with the finding.
+
+### Attempt 2 results (`6065167`, tier2: 135 pass, 0 fail)
+| probe | map_cur | field_ok | o | p | r | b | t | a |
+|---|---|---|---|---|---|---|---|---|
+| `35a` model 5 | 335 | 1 | 2 (stuck) | 53 | 5 | 0 | 0 | 0 |
+| `35b` model 6 | 335 | 1 | 1 (reached) | 23 | 2 | 0 | **22** | 0 |
+| `35c` model 7 | 335 | 1 | 1 (reached) | 12 | 2 | 0 | **22** | 0 |
+| `35d` model 8 | 335 | 1 | 1 (reached) | 23 | 1 | 0 | **22** | 0 |
+
+Reading:
+- **Models 6, 7 and 8 talk, with no choice** (a window 22 frames into the talk; none waited in state 6 with its pointer on).
+- **Model 5 is stuck 5 triangles short, like models 3 and 4.** Three models stopping 5 triangles from their goals suggests one shared obstacle on the way (hypothesis: a locked triangle or an NPC in the way).
+- "Reached" with r 1-2 is normal (the talk range is reached before the goal triangle). Models 1-2's r 50 with t 150 is still unexplained; p (path at start) was 53 for model 5, so r 50 means models 1-2 hardly moved before the route counted them reached (hypothesis: they stand near the entry, or walk to the player).
+- **Field 335 has no ask among its reachable models (1, 2, 6, 7, 8).**
+
+## Attempt 3 plan (the last in this budget; one push, 8 scenarios)
+Leave field 335 through a gateway, then talk in the next field (a building such as an inn is the kind of place an ask is expected; which field each gateway leads to is unknown). Each probe: the same entry, a route to gateway g (0-3) with the same limits, battles and scene drives (metric g: its outcome; a gateway route cannot `ask: 'note'`, which the loader ties to a talk), the field settle, then a routed talk with `ask: 'note'` to model 1 or 2. Metrics: map_cur (the last field entered), g, o, b, t, a. Check: field mode at the end.
+
+| probes | gateway | models |
+|---|---|---|
+| `35a`, `35b` | 0 | 1, 2 |
+| `35c`, `35d` | 1 | 1, 2 |
+| `35e`, `35f` | 2 | 1, 2 |
+| `35g`, `35h` | 3 | 1, 2 |
+
+What the results mean (this closes the sixth budget either way):
+- some a > 0: an ask, with its full route. The acceptance (`ask: 'stop'`, Down, Up, Circle, rerun) is the next step, under a new budget (owner's call).
+- t > 0, a 0: plain talks; record map_cur per gateway.
+- g 6 (no such gateway) or a probe fails (the gateway leads back to the world map, so the settle times out): record it.
+
+### Attempt 3 results (`0763e08`, tier2: 137 pass, 2 fail; the fails are probes 35c and 35d)
+| probe | gateway | g | map_cur | o | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 0 | 1 (reached) | **329** | 7 (no path) | 0 | 0 | 0 |
+| `35b` model 2 | 0 | 1 | 329 | 7 | 0 | 0 | 0 |
+| `35c` model 1 | 1 | **2 (stuck)** | 335 | 0 (not run) | 0 | 0 | 0 |
+| `35d` model 2 | 1 | 2 | 335 | 0 | 0 | 0 | 0 |
+| `35e` model 1 | 2 | 1 | **328** | 2 (stuck) | 0 | 0 | 0 |
+| `35f` model 2 | 2 | 1 | 328 | 2 | 0 | 0 | 0 |
+| `35g` model 1 | 3 | 1 | 328 | 1 (reached) | 0 | 0 | 0 |
+| `35h` model 2 | 3 | 1 | 328 | 1 | 0 | 0 | 0 |
+
+Reading:
+- **Field 335's gateways:** 0 leads to field 329; 2 and 3 both lead to field 328; the route to 1 is stuck (the field never changed, so the settle timed out and the end check failed, which is expected for a diagnostic).
+- **Field 329:** models 1 and 2 have no path from the arrival point.
+- **Field 328:** models 1 and 2 are reached from gateway 3's arrival (stuck from gateway 2's), but the talk opened **no window** in 600 frames (t 0). Either those models have no talk script at this progress value, or TalkOff is set (not read: the talkable-model scan was not run for 328). Hypothesis only.
+- No ask anywhere.
+
+## Blockers after the sixth budget (2026-12-03)
+The sixth budget (the issue's one agent-granted budget) is spent (3/3). Six budgets have reached no choice window.
+1. **The world-map entry works now:** with a 600-frame wait before the Circles, `disc1-wm1-kalm` + Up enters **field 335** every time (deterministic over 16 probes). This is the reusable result of this budget.
+2. **Field 335 has no reachable ask:** models 1, 2, 6, 7, 8 talk plainly; 3, 4, 5 stop 5 triangles short.
+3. **Neighbouring fields:** 329 (gateway 0) has no path to models 1-2; 328 (gateways 2, 3) has models 1-2 reachable but silent. Their talkable models were not scanned.
+4. **Still no documented ask location** (field + progress + NPC). Blind probing of NPCs has not found one in six budgets; what would unblock it fastest is a reference for a specific ask (an innkeeper's "stay the night?" field and its NPC), or the owner's decision to stop pursuing #168 and leave `dialogue()`'s `choice: null`.
+
+What a new budget would start with (owner's call): scan field 328's and 329's talkable models (as the fresh budget's attempt 2 did for five fields) from this entry, then route to the talkable ones. The generator at `0763e08` (PR #326) has the entry and the gateway step.

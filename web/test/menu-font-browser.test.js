@@ -67,8 +67,8 @@ describe('menu font: the file', () => {
     const ofl = readFileSync(new URL('../fonts/OFL.txt', import.meta.url), 'utf8');
     assert.match(ofl, /^Copyright 2014 The Nunito Project Authors/);
     assert.match(ofl, /SIL OPEN FONT LICENSE Version 1\.1/);
-    const notice = readFileSync(new URL('../fonts/NOTICE.md', import.meta.url), 'utf8');
-    assert.ok(notice.includes(createHash('sha256').update(bytes).digest('hex')), 'NOTICE.md names the shipped file\'s SHA-256');
+    const notice = readFileSync(new URL('../fonts/NOTICE.txt', import.meta.url), 'utf8');
+    assert.ok(notice.includes(createHash('sha256').update(bytes).digest('hex')), 'NOTICE.txt names the shipped file\'s SHA-256');
   });
 });
 
@@ -92,6 +92,16 @@ for (const name of BROWSERS) {
         assert.ok((await faceStatus(page)).every((s) => s === 'unloaded'), 'face declared but not loaded');
         const family = await page.evaluate(() => getComputedStyle(document.querySelector('[data-t="menu-panel"]')).fontFamily);
         assert.doesNotMatch(family, /FFW Menu/);
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('flag on: the face loads before any panel opens, so a panel never swaps fonts while shown', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, `?labs=${MENU_THEME_FLAG}`);
+      try {
+        await page.evaluate(() => document.fonts.ready);
+        assert.deepEqual(await faceStatus(page), ['loaded']);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });

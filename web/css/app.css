@@ -692,7 +692,7 @@ body {
 /* Menu font (#286), used only by .ff-window, so with menu-theme off no rule
    names it and the browser never fetches it. Nunito (SIL OFL 1.1, no Reserved
    Font Name), subset to Basic Latin, Latin-1 and common punctuation, weights
-   400-700; licence and provenance in web/fonts/OFL.txt and web/fonts/NOTICE.md.
+   400-700; licence and provenance in web/fonts/OFL.txt and web/fonts/NOTICE.txt.
    Self-hosted: no runtime CDN. */
 @font-face {
   font-family: "FFW Menu";

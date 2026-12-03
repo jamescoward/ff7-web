@@ -1,4 +1,4 @@
-# Fonts: notice and provenance
+Fonts: notice and provenance (#286)
 
 The project's own code is GPL-2.0-or-later. The font file in this folder is a
 separate work under its own licence, shipped alongside the code (#286).
@@ -8,7 +8,7 @@ separate work under its own licence, shipped alongside the code (#286).
 - **Font:** Nunito, by Vernon Adams, Cyreal and Jacques Le Bailly.
   Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito).
 - **Licence:** SIL Open Font License, Version 1.1. The full text is
-  [`OFL.txt`](OFL.txt), copied unchanged from the source below. The copyright
+  `OFL.txt` in this folder, copied unchanged from the source below. The copyright
   line declares no Reserved Font Name.
 - **Source:** `ofl/nunito/Nunito[wght].ttf` in https://github.com/google/fonts at
   commit `a3ce071dcb9e6fee84b92523b8064a9eee8742ad` (Google Fonts' build of the

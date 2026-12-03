@@ -48,9 +48,9 @@ The licence stays the owner's decision (issue contract): `needs-owner` on the PR
   panel set above (Nunito lacks the arrows and triangles, so they drop out),
   features `kern`, `liga`, `tnum`, `lnum`. 21,084 bytes; limit 60 KB.
   The build is reproducible: two runs with `SOURCE_DATE_EPOCH=1796256000` gave
-  the same SHA-256. Commands in `web/fonts/NOTICE.md`.
+  the same SHA-256. Commands in `web/fonts/NOTICE.txt`.
 - `web/fonts/OFL.txt`: the licence, copied unchanged.
-- `web/fonts/NOTICE.md`: author, source at pinned commits, both hashes, the
+- `web/fonts/NOTICE.txt`: author, source at pinned commits, both hashes, the
   changes made, and the rebuild commands. The repository has no project-level
   notices file yet, so the notice lives next to the font; a top-level
   `NOTICES` file would be an owner decision.
@@ -65,7 +65,7 @@ file (`font-face` is lazy: a face loads only when rendered text needs it).
 ## Tests
 
 `web/test/menu-font-browser.test.js` (Tier 1, Chromium and WebKit, iPhone 14 Pro):
-- the file is WOFF2 and at most 60 KB; `OFL.txt` is next to it; `NOTICE.md`
+- the file is WOFF2 and at most 60 KB; `OFL.txt` is next to it; `NOTICE.txt`
   names the shipped file's SHA-256;
 - flag off: all six panels shown with text, no request under `/fonts/`, the
   face stays `unloaded`, and rows don't name the family;

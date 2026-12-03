@@ -777,3 +777,41 @@ body {
   border-top: 1px solid var(--ffw-row-edge);
 }
 .menu-panel.ff-window .mp-cmds .mp-row { justify-content: flex-start; text-align: left; }
+/* Item (#288 part 2): the game's Item screen has its help line across the top,
+   the party on the left and the item list on the right. With the theme the
+   panel becomes a grid in that arrangement: the header across the top, the
+   three party rows in a narrower left column (their text may wrap onto a
+   second line, so HP and MP stay readable), the ten item rows (two to a line)
+   and Prev/Next in the right column, and Back and Hide across the bottom below
+   a divider. Same in portrait and landscape: the picture is about as wide in
+   both (393 and 457 px on an iPhone 14 Pro), and the side-by-side party saves
+   two lines of height, so the panel scrolls less than before. Only grid
+   placement and wrapping change; the DOM order (and so the tab order) and
+   every tap path are as without the theme. */
+#native-item.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "party items"
+    "party pager"
+    "party ."
+    "nav nav";
+  align-content: start;
+}
+#native-item.ff-window[hidden] { display: none; }
+#native-item.ff-window .ni-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-item.ff-window .ni-party { grid-area: party; align-content: start; }
+#native-item.ff-window .ni-items { grid-area: items; }
+#native-item.ff-window .ni-pager { grid-area: pager; }
+#native-item.ff-window .ni-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-item.ff-window .ni-member { white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+/* Item labels left-aligned after the pointer's padding, as the game's list. */
+#native-item.ff-window .ni-item { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the top bar sits over the picture's top-left corner and
+   would hide the header and the first party row, so the themed panel starts
+   below it, as the Save panel does, and scrolls inside itself. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-item.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}

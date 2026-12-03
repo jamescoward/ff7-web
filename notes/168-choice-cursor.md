@@ -614,3 +614,86 @@ The sixth budget (the issue's one agent-granted budget) is spent (3/3). Six budg
 4. **Still no documented ask location** (field + progress + NPC). Blind probing of NPCs has not found one in six budgets; what would unblock it fastest is a reference for a specific ask (an innkeeper's "stay the night?" field and its NPC), or the owner's decision to stop pursuing #168 and leave `dialogue()`'s `choice: null`.
 
 What a new budget would start with (owner's call): scan field 328's and 329's talkable models (as the fresh budget's attempt 2 did for five fields) from this entry, then route to the talkable ones. The generator at `0763e08` (PR #326) has the entry and the gateway step.
+
+# Seventh budget (owner, 2026-12-03): the Beginner's Hall
+Owner, in chat: "beginners hall might be a good candidate. There's a save point in that room iirc and lots of people with dialog options." Recorded on #168 as an owner-granted 3-attempt budget.
+
+Field mapping (hypothesis): ff7-flat-wiki @ `638936503b1c` `docs/FF7/Field/Field_ID.md` lists `mds7_w1` (0x94, 148), `mds7_w2` (0x95, 149) and `mds7_w3` (0x96, 150) among the Sector 7 slums fields, with no descriptions. The Beginner's Hall being upstairs in the slums' weapon shop is recalled, not sourced, so all three are probed.
+
+## Attempt 1 plan (one push, 24 scenarios)
+- Saves `disc1-mds7-w1`, `-w2`, `-w3`: `disc1-mds7st1` with only the field ID changed (triangle 0, x 0x7FFF, progress 6, Cloud alone; #99 found this boot point works in five fields).
+- `save-boot-36-choice-route-mds7-<w>-<k>`, models k = 1-8 per field, one per probe from the load. Each probe routes to model k's talk range with the usual limits, battles, `meshFallback` and scene drives, talks, and records the first window waiting in state 6 with its pointer enabled (`ask: 'note'`). Metrics: o, p, r, b, t, a. Check: still in that field.
+
+What decides attempt 2:
+- some a > 0: the acceptance from that probe (`ask: 'stop'`, then Down, Up, Circle; pointerEnabled 1, pointerY +16 and back, the window closes; rerun).
+- a probe fails its field check, or every route ends 5-7 in a field: that save doesn't boot usefully there; record it.
+- t > 0 with a 0 everywhere: plain talks only at progress 6; record which models talk, then consider another progress value for the hall.
+
+### Attempt 1 results (`8f55ca2`, tier2: 147 pass, 8 fail; the fails are the w3 probes)
+| field | model: o / p / r / t (a 0 everywhere, b 0 everywhere) |
+|---|---|
+| mds7_w1 (148) | 1: 7 (no path) · 2: 2 (stuck) / 0 / 9 / **87** · 3: 1 (reached) / 2 / 2 / **88** · 4-8: 2 (stuck) / 1 / 1 / 0 |
+| mds7_w2 (149) | 1, 2, 6, 8: 2 / 0 / 14 / 0 · 3: 1 / 3 / 3 / **26** · 4: 1 / 0 / 10 / **26** · 5: 2 / 0 / 6 / 0 · 7: 1 / 2 / 2 / 0 |
+| mds7_w3 (150) | every probe failed its field check before routing (o 0): the field did not load as 150 |
+
+Reading:
+- w1 models 2 and 3 and w2 models 3 and 4 open a window when talked to; no choice was noted.
+- w1 models 4-8 end stuck in their goal triangle (p 1, r 1) but out of talk range: plausibly behind a counter (hypothesis).
+- w3 did not load; attempt 2 reports where it ended.
+
+## Finding: the route's talk picked asks before it could see them
+Before attempt 2, the ask detection was checked against the reference (ff7-decomp@d4db3de `src/field/field_dialog.c`, reference only):
+- A plain message (`FieldDialogUpdateStates`) waits in `WSTATE_TXT_DONE` (6) and never touches `pointerEnabled`.
+- An ask (`FieldDialogAskUpdateStates`) enters 6 from the text state with `pointerEnabled` 0 (cleared when the window opens). Only the **next** update, in the 6 case, sets `pointerEnabled = 1`, and the **same** update closes the window on a Circle press, keeping the pointed option (the first one, as nothing moved it).
+- `runner/route.js`'s talk phase and scene drive pressed Circle as soon as `windowWaiting` read 6. So for an ask they read state 6 with the pointer still 0 (`askWindow` 0), pressed, and the game picked the first option in the update that would have shown the pointer. **Every routed talk since the fourth budget would have missed an ask this way**, which fits the many "talks, no choice" results (t > 0, a 0).
+- Fix: with `ask` set, a newly waiting window gets `ROUTE_ASK_LOOK` (3) idle frames before the press, and `askWindow` is read every one of them. Routes without `ask` keep their timing (the touch-playthrough chains are unchanged).
+- Tier 1: the route tests' toy backend gains `lateAsk` (text types out in state 2, then 6 with the pointer off, the pointer on in the next frame, and Circle in that frame picks). The new talk-phase and scene-drive checks fail without the fix (27/29) and pass with it (29/29).
+
+## Attempt 2 plan (one push, 22 scenarios)
+- w1 and w2, models 1-8 again (16 probes), with the fix.
+- Field 335 (sixth budget's world entry), models 1, 2, 6, 7, 8 again: they talked with no choice noted, so they may have asks too.
+- w3: one probe with map_cur, game_state and loading, to say where the load ends.
+
+What decides attempt 3: some a > 0 is a choice, so attempt 3 is the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun). If a is 0 everywhere with the fix, those talks really are plain at progress 6.
+
+### Attempt 2 results (`bde83b8`, tier2: 152 pass, 1 fail; the fail is the w3 diagnostic)
+With the route fix, **three choices**:
+| probe | o | t | **a** |
+|---|---|---|---|
+| field 335 model 8 (Kalm entry) | 1 (reached) | 22 | **1** (window 0) |
+| mds7_w1 (148) model 2 | 2 (stuck, in talk range) | 87 | **3** (window 2) |
+| mds7_w1 (148) model 3 | 1 (reached) | 88 | **3** (window 2) |
+
+Everything else matched attempt 1 / the sixth budget (o, p, r, t identical; a 0): field 335 models 1, 2, 6, 7 and mds7_w2 models 3, 4 talk plainly at progress 6. The w3 diagnostic: map_cur 150, game_state 1, **loading 0**. The field is entered, but g_IsFieldLoading never reads 2, so the settle wait times out. Not pursued: the asks are elsewhere.
+
+Reading:
+- **The route fix was the missing piece.** The same probes, unchanged except for the look-before-press, now see choices where six budgets of talks saw none. So field 335 model 8's talk is a choice in window 0, and so are field 148 models 2 and 3's, in window 2.
+- **Field 148 is the Beginner's Hall** (hypothesis, consistent with the owner: "above the weapon shop", every person asks Yes/No). Its askers are models 2 and 3 here. Models 4-8 stay out of reach from the boot point.
+
+## Attempt 3 plan (the last in this budget; one push, 8 scenarios): the acceptance
+`runner/test/unit/choice-accept-scenarios.js` (test `choice-accept.test.js`). The probe generator and probes are removed (definitions in `bde83b8`). Two candidates: **kalm-8** (window 0: the issue's `dialogPointer` 0x8008328E and `dialogPointerY` 0x8008329A, pinned by a Tier 1 check) and **hall-3** (window 2, a second witness). Each: route with `ask: 'stop'`, then
+- `37a`: state 6, pointerEnabled 1 (ptr_on); reports y (pointerY);
+- `37b`: mark, Down: y increased since the mark (down_ok), state 6; reports y;
+- `37c`: mark, Down, Up: y unchanged since the mark (back_ok);
+- `37d`: Circle: the window leaves state 6 (picked, left_wait).
+All with field check and rerun match. The +16 is read from the reported y of 37a and 37b (the format has sign checks, not differences); if it holds, a confirmation pins exact values.
+
+### Attempt 3 results (`d559bc5`, tier2: 139 pass, 0 fail): **the acceptance holds**
+| scenario | kalm-8 (window 0) | hall-3 (window 2) |
+|---|---|---|
+| `37a` stop at the choice | o 1, a 1, waiting 1, **ptr_on 1**, **y 22**, match 1 | o 1, a 3, waiting 1, ptr_on 1, y 22, match 1 |
+| `37b` Down | down_ok 1, waiting 1, **y 38**, match 1 | the same |
+| `37c` Down, Up | back (sign 0, held), waiting 1, **y 22**, match 1 | the same |
+| `37d` Circle | **picked 1**, left_wait 1, match 1 | the same |
+
+- In state 6, `dialogPointer` (window 0's pointerEnabled, 0x8008328E) reads 1.
+- `dialogPointerY` (0x8008329A) reads 22, which is line 1 × 16 + 6: the first option sits under a one-line question. Down raises it by 16 to 38, and Up returns it to 22.
+- Circle closes the window: it leaves state 6 within one frame.
+- Every scenario's rerun matches. Window 2 at the Beginner's Hall behaves identically.
+
+## Outcome (seventh budget)
+- `dialogPointer` and `dialogPointerY` are **confirmed** in `semantic/addresses.js` (synced; `addresses.json` re-exported). `dialogue()` with the shipped table now reports `choice: { row }`: row 1 at the opening, row 2 after Down.
+- The confirmation run pins exact values: y 22 in 37a and 37c, 38 in 37b.
+- **Route fix** (`runner/route.js`, `ROUTE_ASK_LOOK`): routed talks with `ask` now see choices. This was the cause of six budgets of "talks, no choice".
+- Reusable boot points: the world entry into field 335 (`disc1-wm1-kalm`, 600 frames, Circle ×4, Up), and `disc1-mds7-w1` (field 148, the Beginner's Hall per the owner).
+- Attempts: 3 of the seventh budget (1 probe, 2 probe with the fix, 3 acceptance), plus this confirmation run.

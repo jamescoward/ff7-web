@@ -151,6 +151,7 @@ function toyBackend(tris, opts = {}) {
   const sc = opts.scene;
   let sceneState = 'idle';
   let scenePages = 0;
+  let sceneTyping = 0;
   let startSeen = false;
   const sceneEnd = () => {
     sceneState = 'done';
@@ -161,11 +162,30 @@ function toyBackend(tris, opts = {}) {
     const wa = f.at(ROUTE_WATCH.windows[sc.window]);
     if (sceneState === 'idle') {
       if (pos()[0] < sc.atX) return false;
-      f.dv.setInt16(wa, sc.states?.[0] ?? 6, true);
+      // sc.lateAsk: as talker.lateAsk, the text types out (state 2) for sc.typing frames first.
+      sceneTyping = sc.typing ?? 0;
+      f.dv.setInt16(wa, sc.lateAsk ? 2 : (sc.states?.[0] ?? 6), true);
       // sc.ask: the scene's window is a choice, its pointer enabled (#168).
       if (sc.ask) f.ram[f.at(ROUTE_WATCH.pointers[sc.window])] = 1;
       scenePages = sc.pages;
       sceneState = 'msg';
+      return true;
+    }
+    if (sceneState === 'msg' && sc.lateAsk) {
+      const pa = f.at(ROUTE_WATCH.pointers[sc.window]);
+      if (f.dv.getInt16(wa, true) === 2) {
+        if (--sceneTyping <= 0) f.dv.setInt16(wa, 6, true);
+        return true;
+      }
+      // The pointer turns on in the update after 6, and a Circle edge in that update picks and closes.
+      f.ram[pa] = 1;
+      if (edge) {
+        f.ram[pa] = 0;
+        sc.picked = (sc.picked ?? 0) + 1;
+        f.dv.setInt16(wa, 0, true);
+        f.dv.setInt16(f.at(ROUTE_WATCH.fieldLoading), 0, true);
+        battleState = 'reload';
+      }
       return true;
     }
     if (sceneState === 'msg') {
@@ -249,9 +269,29 @@ function toyBackend(tris, opts = {}) {
   const talker = opts.talker;
   const talkWindow = talker?.window ?? 0;
   let pages = 0;
+  let typing = 0;
   const talkFrame = (edge) => {
-    if (!talker || !edge) return;
+    if (!talker) return;
     const wa = f.at(ROUTE_WATCH.windows[talkWindow]);
+    // talker.lateAsk: as the game's FieldDialogAskUpdateStates (ff7-decomp, reference only), the window
+    // enters 6 with its pointer off; the pointer turns on in the next frame's update, and a Circle edge
+    // in that same update picks the option and closes the window.
+    const pa = f.at(ROUTE_WATCH.pointers[talkWindow]);
+    // The text types out first (state 2, WSTATE_TXT, for talker.typing frames), then the window waits in 6.
+    if (talker.lateAsk && f.dv.getInt16(wa, true) === 2) {
+      if (--typing <= 0) f.dv.setInt16(wa, 6, true);
+      return;
+    }
+    if (talker.lateAsk && f.dv.getInt16(wa, true) === 6) {
+      f.ram[pa] = 1;
+      if (edge) {
+        f.dv.setInt16(wa, 0, true);
+        f.ram[pa] = 0;
+        talker.picked = (talker.picked ?? 0) + 1;
+      }
+      return;
+    }
+    if (!edge) return;
     if (f.dv.getInt16(wa, true) === 6) {
       pages -= 1;
       if (pages > 0) return;
@@ -264,7 +304,8 @@ function toyBackend(tris, opts = {}) {
     const [x, y] = pos();
     const d = Math.hypot(f.dv.getInt32(f.at(e + ENTITY.posX), true) / 4096 - x, f.dv.getInt32(f.at(e + ENTITY.posY), true) / 4096 - y);
     if (d < f.dv.getUint16(f.at(e + ENTITY.talkRange), true) + 10) {
-      f.dv.setInt16(wa, 6, true);
+      typing = talker.typing ?? 0;
+      f.dv.setInt16(wa, talker.lateAsk ? 2 : 6, true);
       // talker.ask: the window is a choice, its pointer enabled while it waits (#168).
       if (talker.ask) f.ram[f.at(ROUTE_WATCH.pointers[talkWindow])] = 1;
       pages = talker.pages;
@@ -490,6 +531,15 @@ describe('runner/route.js', () => {
     assert.equal(s.ask, 2);
     assert.equal(s.talked, 0);
     assert.equal(askWindow(b2.readMem), 2);
+    // As in the game (lateAsk), the pointer turns on one frame after state 6, and Circle in that frame picks:
+    // the talk phase must look before it presses, or it picks the option without ever seeing the choice.
+    for (const ask of ['note', 'stop']) {
+      const late = { ...opts, talker: { model: 1, window: 1, lateAsk: true, typing: 30 } };
+      const bl = toyBackend(corridor(5), late);
+      assert.equal(runRoute(bl, { to: { model: 1 }, timeout: 1000, talk: 600, ask }, frameOn(bl)).ask, 2, ask);
+      if (ask === 'stop') assert.equal(askWindow(bl.readMem), 2);
+      else assert.equal(late.talker.picked, 1);
+    }
     // A plain message (pointer 0) is no ask; without the option nothing is recorded.
     const b3 = toyBackend(corridor(5), { ...opts, talker: { ...opts.talker, ask: false } });
     assert.equal(runRoute(b3, { to: { model: 1 }, timeout: 1000, talk: 600, ask: 'note' }, frameOn(b3)).ask, 0);
@@ -711,6 +761,13 @@ describe('runner/route.js', () => {
     const r = runRoute(b, { to: { gateway: 0 }, timeout: 3000, scene: 2000, ask: 'note' }, frameOn(b));
     assert.equal(r.outcome, ROUTE_OUTCOME.reached);
     assert.equal(r.ask, 3);
+    // As in the game (lateAsk: pointer on one frame after state 6, where Circle already picks), the drive
+    // looks before it presses (seventh budget): the choice is noted, then picked once.
+    const late = { ...opts, scene: { atX: 90, window: 2, clears: 1, lateAsk: true, typing: 30 } };
+    const bl = toyBackend(corridor(5), late);
+    const rl = runRoute(bl, { to: { gateway: 0 }, timeout: 3000, scene: 2000, ask: 'note' }, frameOn(bl));
+    assert.equal(rl.ask, 3);
+    assert.equal(late.scene.picked, 1);
     // Without ask nothing is recorded; a plain scene message (pointer 0) is no ask.
     const b2 = toyBackend(corridor(5), opts);
     assert.equal(runRoute(b2, { to: { gateway: 0 }, timeout: 3000, scene: 2000 }, frameOn(b2)).ask, 0);

@@ -89,6 +89,13 @@ export const ROUTE_TALK_HOLD = 4;
 export const ROUTE_TALK_EVERY = 20;
 /** Talk phase: every window closed this long after one opened ends the talk. */
 export const ROUTE_TALK_CLOSED = 30;
+/**
+ * #168 (seventh budget): with step.ask, frames to wait with no button on a newly waiting window before
+ * pressing on. An ask window (ff7-decomp FieldDialogAskUpdateStates, reference only) enters state 6 with
+ * its pointer off and turns it on in the next frame's update, where a Circle press already picks the
+ * option; pressing at once picked the first option before askWindow could see the choice.
+ */
+export const ROUTE_ASK_LOOK = 3;
 
 /** The leg code of frames pressed with no direction held. */
 export const NO_DIRECTION = 8;
@@ -405,6 +412,7 @@ function driveSceneFrames(readMem, limit, pressButtons, { naming, battle, ask },
   let inBattle = false;
   let hold = 0;
   let rest = 0;
+  let look = 0;
   let nameN = 0;
   for (let m = 0; m < limit; m++) {
     if (namingScreen(readMem)) {
@@ -453,10 +461,14 @@ function driveSceneFrames(readMem, limit, pressButtons, { naming, battle, ask },
     // #168: with step.ask, a choice window met in a drive is noted too (and pressed on, as 'note').
     if (ask && !res.ask && hold === 0) res.ask = askWindow(readMem);
     if (hold === 0 && rest === 0 && windowWaiting(readMem)) {
-      hold = ROUTE_TALK_HOLD;
-      res.wpress += 1;
+      if (ask && look < ROUTE_ASK_LOOK) look += 1;
+      else {
+        hold = ROUTE_TALK_HOLD;
+        res.wpress += 1;
+      }
     }
     if (hold > 0) {
+      look = 0;
       pressButtons([ROUTE_TALK_BUTTON]);
       hold -= 1;
       if (hold === 0) rest = ROUTE_TALK_EVERY - ROUTE_TALK_HOLD;
@@ -533,6 +545,7 @@ function talkPhase(readMem, goal, cd, limit, frame, res, ask) {
   let closed = 0;
   let hold = 0;
   let rest = 0;
+  let look = 0;
   for (let m = 0; m < limit; m++) {
     if (openWindow(readMem)) closed = 0;
     else closed += 1;
@@ -545,8 +558,12 @@ function talkPhase(readMem, goal, cd, limit, frame, res, ask) {
       if (a && !res.ask) res.ask = a;
       if (a && ask === 'stop') return;
     }
-    if (hold === 0 && rest === 0 && windowWaiting(readMem)) hold = ROUTE_TALK_HOLD;
+    if (hold === 0 && rest === 0 && windowWaiting(readMem)) {
+      if (ask && look < ROUTE_ASK_LOOK) look += 1;
+      else hold = ROUTE_TALK_HOLD;
+    }
     if (hold > 0) {
+      look = 0;
       frame(padMask([ROUTE_TALK_BUTTON]));
       hold -= 1;
       if (hold === 0) rest = ROUTE_TALK_EVERY - ROUTE_TALK_HOLD;

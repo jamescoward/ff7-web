@@ -408,9 +408,10 @@
         "name": "dialogPointer",
         "address": 2148020878,
         "type": "u8",
-        "meaning": "pointerEnabled of message window 0: 1 while a choice window (the field script opcode ask) waits in state 6 for a pick; 0 for a plain message. It blinks while a window closes, so read it only in state 6",
-        "source": "Xeeynamo/ff7-decomp@d4db3de3c3aaf61269e048cf3f6a458996290de0 config/symbols.main.us.txt (g_WindowData, size 0xC0), include/game.h (WindowData: pointerEnabled +0x1A, pointerY +0x26, state +0x2C; enum WindowState) and src/field/field_dialog.c (FieldDialogMessageUpdateStates, FieldDialogAskUpdateStates). Tier 2 (#108): 0 in the plain message window of save-boot-12b (state 6). No choice window has been reached yet (#168)",
-        "status": "hypothesis",
+        "meaning": "pointerEnabled of message window 0: 1 while a choice window (the field script opcode ask) waits in state 6 for a pick; 0 for a plain message. It blinks while a window closes, so read it only in state 6. An ask enters state 6 with it still 0 and turns it on in the next frame, where Circle already picks: wait a few frames in state 6 before treating 0 as a plain message (#168)",
+        "source": "Xeeynamo/ff7-decomp@d4db3de3c3aaf61269e048cf3f6a458996290de0 config/symbols.main.us.txt (g_WindowData, size 0xC0), include/game.h (WindowData: pointerEnabled +0x1A, pointerY +0x26, state +0x2C; enum WindowState) and src/field/field_dialog.c (FieldDialogMessageUpdateStates, FieldDialogAskUpdateStates). Tier 2 (#108): 0 in the plain message window of save-boot-12b (state 6). Tier 2 (#168, notes/168-choice-cursor.md, seventh budget): 1 in state 6 at a choice in window 0, reached from disc1-wm1-kalm by the world entry into field 335 and a routed talk to model 8 (save-boot-37a-choice-kalm-8); the same in window 2 at field 148's model 3 (save-boot-37a-choice-hall-3); reruns match",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-37a-choice-kalm-8.json",
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
@@ -418,8 +419,9 @@
         "address": 2148020890,
         "type": "s16",
         "meaning": "pointerY of message window 0: the chosen line * 16 + 6 while a choice waits (the line counts from the window's first line, so the first option is often line 1 under a question)",
-        "source": "Xeeynamo/ff7-decomp@d4db3de3c3aaf61269e048cf3f6a458996290de0 config/symbols.main.us.txt (g_WindowData, size 0xC0), include/game.h (WindowData: pointerEnabled +0x1A, pointerY +0x26, state +0x2C; enum WindowState) and src/field/field_dialog.c (FieldDialogMessageUpdateStates, FieldDialogAskUpdateStates). Not seen in Tier 2 yet: no choice window has been reached (#168)",
-        "status": "hypothesis",
+        "source": "Xeeynamo/ff7-decomp@d4db3de3c3aaf61269e048cf3f6a458996290de0 config/symbols.main.us.txt (g_WindowData, size 0xC0), include/game.h (WindowData: pointerEnabled +0x1A, pointerY +0x26, state +0x2C; enum WindowState) and src/field/field_dialog.c (FieldDialogMessageUpdateStates, FieldDialogAskUpdateStates). Tier 2 (#168, notes/168-choice-cursor.md, seventh budget): at field 335 model 8's choice in window 0 it reads 22 (line 1) when the choice opens, 38 after one Down, and 22 again after Up; Circle then closes the window (save-boot-37a/b/c/d-choice-kalm-8). Window 2 at field 148's model 3 reads the same (save-boot-37a-d-choice-hall-3); reruns match",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-37b-choice-kalm-8.json",
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {

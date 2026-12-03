@@ -69,12 +69,18 @@ describe('dialogue reader', () => {
     }
   });
 
-  test('with the shipped table the pointer entries are hypotheses, so choice stays null (#168)', async () => {
+  test('with the shipped table the pointer entries are confirmed (#168), so a waiting choice reports its row', async () => {
     const byName = Object.fromEntries(ADDRESS_TABLE.entries.map((e) => [e.name, e]));
-    assert.equal(byName.dialogPointer.status, 'hypothesis');
-    const { s, reads } = setup({ state: 6, pointer: 1, pointerY: 22 });
-    assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: null }, confirmed: true });
-    assert.deepEqual(reads, [[0x800832a0, 2], [0x800832d0, 2]], 'hypothesis pointer entries are not read');
+    assert.equal(byName.dialogPointer.status, 'confirmed');
+    assert.equal(byName.dialogPointerY.status, 'confirmed');
+    // Tier 2 (save-boot-37a/b-choice-kalm-8): pointerY 22 when the choice opens (row 1), 38 after Down (row 2).
+    for (const [pointerY, row] of [[22, 1], [38, 2]]) {
+      const { s } = setup({ state: 6, pointer: 1, pointerY });
+      assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row } }, confirmed: true });
+    }
+    // A plain message (pointer 0) still reports no choice.
+    const { s } = setup({ state: 6, pointer: 0, pointerY: 22 });
+    assert.deepEqual((await s.dialogue()).value, { open: true, waiting: true, choice: null });
   });
 
   test('the pointer is ignored outside state 6 (it blinks while closing)', async () => {

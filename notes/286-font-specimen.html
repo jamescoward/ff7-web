@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- #286 font shortlist specimen: open locally from a checkout (notes/ is not
+     shipped). Nunito comes from the repository's own subset; the two other
+     candidates load from Google Fonts here only, for comparison; the app never
+     loads a font from a CDN. Original sample text only, no game text.
+     Original project code, GPL-2.0-or-later. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu font shortlist</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500&family=Varela+Round&display=swap">
+<style>
+  @font-face { font-family: "FFW Menu"; src: url("../web/fonts/nunito-menu.woff2") format("woff2"); font-weight: 400 700; }
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #10162c; color: #f4f6fb; font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .win { background: linear-gradient(#2c4fb4, #0c1a52); border: 2px solid #dfe5f5; border-right-color: #6d7fb8; border-bottom-color: #6d7fb8;
+         border-radius: 6px; padding: 10px 14px; text-shadow: 1px 1px 0 #00000099; font-variant-numeric: tabular-nums; }
+  .win h2 { font: 600 12px/1.2 -apple-system, sans-serif; color: #ccd4ea; margin: 0 0 6px; text-shadow: none; }
+  .row { display: flex; justify-content: space-between; font-size: 17px; min-height: 30px; align-items: center; }
+  .acc { color: #ffe08a; }
+  .dis { color: #a9b5d8; }
+  .small { font-size: 13px; }
+  .bold { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Menu font shortlist (#286)</h1>
+<div class="grid">
+  <div class="win" style="font-family: 'FFW Menu', sans-serif"><h2>Nunito (chosen; subset, 400-700)</h2>
+    <div class="row acc">Supplies</div>
+    <div class="row"><span>Lantern oil</span><span>× 12</span></div>
+    <div class="row"><span>Rope (10 m)</span><span>× 07</span></div>
+    <div class="row dis"><span>Empty slot</span><span>—</span></div>
+    <div class="row"><span>Level 34</span><span>1980 / 2441</span></div>
+    <div class="row small">The quick brown fox jumps over the lazy dog… 0123456789</div>
+    <div class="row small bold">Bold: Save complete. Overwrite file 3?</div>
+  </div>
+  <div class="win" style="font-family: 'Varela Round', sans-serif"><h2>Varela Round (one weight)</h2>
+    <div class="row acc">Supplies</div>
+    <div class="row"><span>Lantern oil</span><span>× 12</span></div>
+    <div class="row"><span>Rope (10 m)</span><span>× 07</span></div>
+    <div class="row dis"><span>Empty slot</span><span>—</span></div>
+    <div class="row"><span>Level 34</span><span>1980 / 2441</span></div>
+    <div class="row small">The quick brown fox jumps over the lazy dog… 0123456789</div>
+    <div class="row small bold">Bold: Save complete. Overwrite file 3?</div>
+  </div>
+  <div class="win" style="font-family: 'M PLUS Rounded 1c', sans-serif"><h2>M PLUS Rounded 1c (Medium)</h2>
+    <div class="row acc">Supplies</div>
+    <div class="row"><span>Lantern oil</span><span>× 12</span></div>
+    <div class="row"><span>Rope (10 m)</span><span>× 07</span></div>
+    <div class="row dis"><span>Empty slot</span><span>—</span></div>
+    <div class="row"><span>Level 34</span><span>1980 / 2441</span></div>
+    <div class="row small">The quick brown fox jumps over the lazy dog… 0123456789</div>
+    <div class="row small bold">Bold: Save complete. Overwrite file 3?</div>
+  </div>
+</div>
+</body>
+</html>

@@ -44,8 +44,13 @@ describe('#168 choice-route probes', () => {
 
   test('every route step talks with ask noted and reports its own metrics', () => {
     for (const s of SCENARIOS) {
-      const routes = s.input.filter((x) => x.route);
+      const routes = s.input.filter((x) => x.route?.to.model !== undefined);
       assert.ok(routes.length > 0);
+      // Sixth budget attempt 3: a gateway route first, which reports its outcome as g and talks to no one.
+      for (const { route } of s.input.filter((x) => x.route?.to.gateway !== undefined)) {
+        assert.equal(route.report.outcome, 'g');
+        assert.ok(s.metrics.includes('g'), s.name);
+      }
       for (const { route } of routes) {
         assert.equal(route.ask, 'note');
         assert.ok(route.talk > 0);

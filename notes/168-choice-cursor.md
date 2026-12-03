@@ -558,3 +558,32 @@ Reading:
 Models 5, 6, 7 and 8 in field 335, one per probe from the same entry, each reporting map_cur, field_ok, o, **p** (new: planned path length at the start), r, b, t, a. Decides attempt 3 (the last in this budget):
 - some a<k> > 0: the acceptance from that probe (`ask: 'stop'`, Down, Up, Circle, rerun).
 - otherwise: record which models talk; if p<k> shows "reached" with p > 1 and r > 1 again, the reached test is suspect and attempt 3 checks models 1-2's talk with per-leg diagnostics; else move one field on and close the budget with the finding.
+
+### Attempt 2 results (`6065167`, tier2: 135 pass, 0 fail)
+| probe | map_cur | field_ok | o | p | r | b | t | a |
+|---|---|---|---|---|---|---|---|---|
+| `35a` model 5 | 335 | 1 | 2 (stuck) | 53 | 5 | 0 | 0 | 0 |
+| `35b` model 6 | 335 | 1 | 1 (reached) | 23 | 2 | 0 | **22** | 0 |
+| `35c` model 7 | 335 | 1 | 1 (reached) | 12 | 2 | 0 | **22** | 0 |
+| `35d` model 8 | 335 | 1 | 1 (reached) | 23 | 1 | 0 | **22** | 0 |
+
+Reading:
+- **Models 6, 7 and 8 talk, with no choice** (a window 22 frames into the talk; none waited in state 6 with its pointer on).
+- **Model 5 is stuck 5 triangles short, like models 3 and 4.** Three models stopping 5 triangles from their goals suggests one shared obstacle on the way (hypothesis: a locked triangle or an NPC in the way).
+- "Reached" with r 1-2 is normal (the talk range is reached before the goal triangle). Models 1-2's r 50 with t 150 is still unexplained; p (path at start) was 53 for model 5, so r 50 means models 1-2 hardly moved before the route counted them reached (hypothesis: they stand near the entry, or walk to the player).
+- **Field 335 has no ask among its reachable models (1, 2, 6, 7, 8).**
+
+## Attempt 3 plan (the last in this budget; one push, 8 scenarios)
+Leave field 335 through a gateway, then talk in the next field (a building such as an inn is the kind of place an ask is expected; which field each gateway leads to is unknown). Each probe: the same entry, a route to gateway g (0-3) with the same limits, battles and scene drives (metric g: its outcome; a gateway route cannot `ask: 'note'`, which the loader ties to a talk), the field settle, then a routed talk with `ask: 'note'` to model 1 or 2. Metrics: map_cur (the last field entered), g, o, b, t, a. Check: field mode at the end.
+
+| probes | gateway | models |
+|---|---|---|
+| `35a`, `35b` | 0 | 1, 2 |
+| `35c`, `35d` | 1 | 1, 2 |
+| `35e`, `35f` | 2 | 1, 2 |
+| `35g`, `35h` | 3 | 1, 2 |
+
+What the results mean (this closes the sixth budget either way):
+- some a > 0: an ask, with its full route. The acceptance (`ask: 'stop'`, Down, Up, Circle, rerun) is the next step, under a new budget (owner's call).
+- t > 0, a 0: plain talks; record map_cur per gateway.
+- g 6 (no such gateway) or a probe fails (the gateway leads back to the world map, so the settle times out): record it.

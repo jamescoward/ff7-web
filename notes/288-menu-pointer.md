@@ -83,3 +83,39 @@ Pointer readable at phone size; bob not distracting; nothing hidden by the notch
 ### Next slices
 Battle panel, Item, Equip, Materia, Save: one PR each, same pattern (CSS under
 `.<panel>.ff-window`, groups `display: contents` when the theme is off).
+
+## Part 2, Item panel (PR #331, 2026-12-03)
+Agent defaults (Trip mode rule 11), recorded on #288.
+
+- **Arrangement.** The game's Item screen has its help line across the top,
+  the party on the left and the item list on the right. With the theme,
+  `#native-item.ff-window` is a grid in that arrangement: `.ni-head` across the
+  top (with a divider), `.ni-party` in a left column (2fr), `.ni-items` (still
+  two to a line, row order) and `.ni-pager` in the right column (3fr), and
+  `.ni-nav` across the bottom below a divider. CSS only: no markup change, so
+  the DOM order (tab order) and every tap path are as without the theme.
+- **Same in both orientations.** The picture is about as wide in portrait and
+  landscape on an iPhone 14 Pro (393 and 457 px), so one grid serves both.
+  Putting the party beside the list saves about two lines of height, so the
+  panel scrolls less than the stacked layout.
+- **Party rows wrap** (`white-space: normal`) instead of being clipped by
+  ellipsis in the narrower column; in portrait the label `Slot 1  HP …  MP …`
+  breaks over three lines. Keeping `HP 9999/9999` on one line would need a
+  markup change in `memberLabel` (not presentation-only); left as is.
+- **Item labels left-aligned** after the pointer's padding, as the game's list.
+- **Landscape top bar.** The top bar sits over the picture's top-left corner
+  in landscape and hid the header and the first party row (also true without
+  the theme, unchanged here). The themed panel starts below it
+  (`padding-top: calc(62px + env(safe-area-inset-top))`), as the Save panel
+  already does, and scrolls inside itself.
+- **Test.** `web/test/panel-layout-item-browser.test.js`: flag off, the parts
+  stack in DOM order; flag on (portrait and landscape, with and without
+  safe-layout), header on top, party left of the list, pager under the list,
+  Back/Hide below both columns, rows in order and left-aligned, party text not
+  clipped, nothing under the top bar, targets ≥ 44 px, no overlaps, no
+  horizontal scroll, and the panel still covers the picture. Mutations checked:
+  without the grid rule 4/6 fail; without the landscape padding, the two
+  landscape flag-on cases fail ("part at 8 under the top bar (bottom 56)").
+
+### Next slices
+Battle, Equip, Materia, Save: one PR each.

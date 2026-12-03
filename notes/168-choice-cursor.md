@@ -677,3 +677,23 @@ Reading:
 - `37c`: mark, Down, Up: y unchanged since the mark (back_ok);
 - `37d`: Circle: the window leaves state 6 (picked, left_wait).
 All with field check and rerun match. The +16 is read from the reported y of 37a and 37b (the format has sign checks, not differences); if it holds, a confirmation pins exact values.
+
+### Attempt 3 results (`d559bc5`, tier2: 139 pass, 0 fail): **the acceptance holds**
+| scenario | kalm-8 (window 0) | hall-3 (window 2) |
+|---|---|---|
+| `37a` stop at the choice | o 1, a 1, waiting 1, **ptr_on 1**, **y 22**, match 1 | o 1, a 3, waiting 1, ptr_on 1, y 22, match 1 |
+| `37b` Down | down_ok 1, waiting 1, **y 38**, match 1 | the same |
+| `37c` Down, Up | back (sign 0, held), waiting 1, **y 22**, match 1 | the same |
+| `37d` Circle | **picked 1**, left_wait 1, match 1 | the same |
+
+- In state 6, `dialogPointer` (window 0's pointerEnabled, 0x8008328E) reads 1.
+- `dialogPointerY` (0x8008329A) reads 22, which is line 1 × 16 + 6: the first option sits under a one-line question. Down raises it by 16 to 38, and Up returns it to 22.
+- Circle closes the window: it leaves state 6 within one frame.
+- Every scenario's rerun matches. Window 2 at the Beginner's Hall behaves identically.
+
+## Outcome (seventh budget)
+- `dialogPointer` and `dialogPointerY` are **confirmed** in `semantic/addresses.js` (synced; `addresses.json` re-exported). `dialogue()` with the shipped table now reports `choice: { row }`: row 1 at the opening, row 2 after Down.
+- The confirmation run pins exact values: y 22 in 37a and 37c, 38 in 37b.
+- **Route fix** (`runner/route.js`, `ROUTE_ASK_LOOK`): routed talks with `ask` now see choices. This was the cause of six budgets of "talks, no choice".
+- Reusable boot points: the world entry into field 335 (`disc1-wm1-kalm`, 600 frames, Circle ×4, Up), and `disc1-mds7-w1` (field 148, the Beginner's Hall per the owner).
+- Attempts: 3 of the seventh budget (1 probe, 2 probe with the fix, 3 acceptance), plus this confirmation run.

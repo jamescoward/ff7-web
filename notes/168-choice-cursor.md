@@ -587,3 +587,30 @@ What the results mean (this closes the sixth budget either way):
 - some a > 0: an ask, with its full route. The acceptance (`ask: 'stop'`, Down, Up, Circle, rerun) is the next step, under a new budget (owner's call).
 - t > 0, a 0: plain talks; record map_cur per gateway.
 - g 6 (no such gateway) or a probe fails (the gateway leads back to the world map, so the settle times out): record it.
+
+### Attempt 3 results (`0763e08`, tier2: 137 pass, 2 fail; the fails are probes 35c and 35d)
+| probe | gateway | g | map_cur | o | b | t | a |
+|---|---|---|---|---|---|---|---|
+| `35a` model 1 | 0 | 1 (reached) | **329** | 7 (no path) | 0 | 0 | 0 |
+| `35b` model 2 | 0 | 1 | 329 | 7 | 0 | 0 | 0 |
+| `35c` model 1 | 1 | **2 (stuck)** | 335 | 0 (not run) | 0 | 0 | 0 |
+| `35d` model 2 | 1 | 2 | 335 | 0 | 0 | 0 | 0 |
+| `35e` model 1 | 2 | 1 | **328** | 2 (stuck) | 0 | 0 | 0 |
+| `35f` model 2 | 2 | 1 | 328 | 2 | 0 | 0 | 0 |
+| `35g` model 1 | 3 | 1 | 328 | 1 (reached) | 0 | 0 | 0 |
+| `35h` model 2 | 3 | 1 | 328 | 1 | 0 | 0 | 0 |
+
+Reading:
+- **Field 335's gateways:** 0 leads to field 329; 2 and 3 both lead to field 328; the route to 1 is stuck (the field never changed, so the settle timed out and the end check failed, which is expected for a diagnostic).
+- **Field 329:** models 1 and 2 have no path from the arrival point.
+- **Field 328:** models 1 and 2 are reached from gateway 3's arrival (stuck from gateway 2's), but the talk opened **no window** in 600 frames (t 0). Either those models have no talk script at this progress value, or TalkOff is set (not read: the talkable-model scan was not run for 328). Hypothesis only.
+- No ask anywhere.
+
+## Blockers after the sixth budget (2026-12-03)
+The sixth budget (the issue's one agent-granted budget) is spent (3/3). Six budgets have reached no choice window.
+1. **The world-map entry works now:** with a 600-frame wait before the Circles, `disc1-wm1-kalm` + Up enters **field 335** every time (deterministic over 16 probes). This is the reusable result of this budget.
+2. **Field 335 has no reachable ask:** models 1, 2, 6, 7, 8 talk plainly; 3, 4, 5 stop 5 triangles short.
+3. **Neighbouring fields:** 329 (gateway 0) has no path to models 1-2; 328 (gateways 2, 3) has models 1-2 reachable but silent. Their talkable models were not scanned.
+4. **Still no documented ask location** (field + progress + NPC). Blind probing of NPCs has not found one in six budgets; what would unblock it fastest is a reference for a specific ask (an innkeeper's "stay the night?" field and its NPC), or the owner's decision to stop pursuing #168 and leave `dialogue()`'s `choice: null`.
+
+What a new budget would start with (owner's call): scan field 328's and 329's talkable models (as the fresh budget's attempt 2 did for five fields) from this entry, then route to the talkable ones. The generator at `0763e08` (PR #326) has the entry and the gateway step.

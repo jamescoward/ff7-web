@@ -1,0 +1,61 @@
+{
+  "_about": "Generated from semantic/regions.js by tools/semantic-json/export.js (#317); do not edit. See regions.js for the meanings and sources.",
+  "_leftOut": [
+    "cropFor",
+    "sceneRectFor"
+  ],
+  "CROP_REGIONS": {
+    "field": {
+      "detect": true,
+      "maxInsets": {
+        "top": 48,
+        "right": 64,
+        "bottom": 48,
+        "left": 64
+      }
+    },
+    "battle": {
+      "detect": true,
+      "maxInsets": {
+        "top": 16,
+        "right": 0,
+        "bottom": 16,
+        "left": 0
+      }
+    },
+    "world": null,
+    "menu": null,
+    "minigame": null,
+    "movie": null,
+    "unknown": null
+  },
+  "MAX_SIDE_SHARE": 0.25,
+  "MIN_SCENE_SHARE": 0.5,
+  "MODE_LABELS": [
+    "field",
+    "battle",
+    "world",
+    "menu",
+    "minigame",
+    "movie",
+    "unknown"
+  ],
+  "SCENE_REF": {
+    "width": 320,
+    "height": 240
+  },
+  "SCENE_REGIONS": {
+    "field": null,
+    "battle": {
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 160
+    },
+    "world": null,
+    "menu": null,
+    "minigame": null,
+    "movie": null,
+    "unknown": null
+  }
+}

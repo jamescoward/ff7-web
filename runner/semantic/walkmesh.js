@@ -402,8 +402,8 @@ export const ROUTE_WATCH = Object.freeze({
 });
 /** FieldTriggers.gateways: 12 records of 0x18 bytes at +0x38; the line's x1, y1, x2, y2 at +0, +2, +6, +8; the field it leads to at +0x12 (0x7FFF unused). */
 export const GATEWAYS = Object.freeze({ offset: 0x38, size: 0x18, count: 12, x1: 0x0, y1: 0x2, x2: 0x6, y2: 0x8, to: 0x12, unused: 0x7fff });
-/** The game ignores a talk to a model whose height differs from the player's by this much (field units). */
-const TALK_Z = 256;
+/** The game ignores a talk to a model whose height differs from the player's by this much (field units; nearby.js's TALK_Z_LIMIT, kept here because walkmesh.js is shared with runner/ on its own). */
+export const TALK_Z = 256;
 
 /** An s16 at addr, or null. */
 export function readS16(readMem, addr) {

@@ -1,0 +1,161 @@
+{
+  "_about": "Generated from semantic/walkmesh.js by tools/semantic-json/export.js (#317); do not edit. See walkmesh.js for the meanings and sources.",
+  "_leftOut": [
+    "askWindow",
+    "blockingModel",
+    "canEnter",
+    "centroid",
+    "codeError",
+    "findPath",
+    "gatewayTriangles",
+    "goalPoint",
+    "goalReached",
+    "inTriangle",
+    "legsOf",
+    "locate",
+    "lockedCount",
+    "moveDirOf",
+    "namingScreen",
+    "nearestOnSegment",
+    "openWindow",
+    "packLeg",
+    "padFor",
+    "portal",
+    "readControlDirection",
+    "readEventCmd",
+    "readGateway",
+    "readModel",
+    "readPlayer",
+    "readS16",
+    "readWalkmesh",
+    "readWalkmeshFrom",
+    "routeGoal",
+    "steerPoint",
+    "unpackLeg",
+    "windowStates",
+    "windowWaiting"
+  ],
+  "CONTROL_DIRECTION": 9,
+  "ENTITY": {
+    "base": 2147962532,
+    "size": 132,
+    "posX": 12,
+    "posY": 16,
+    "posZ": 20,
+    "solidOff": 89,
+    "talkOff": 91,
+    "solidRange": 108,
+    "talkRange": 110,
+    "posI": 114
+  },
+  "FIELD_TRIGGERS_REF": 2147948228,
+  "GATEWAYS": {
+    "offset": 56,
+    "size": 24,
+    "count": 12,
+    "x1": 0,
+    "y1": 2,
+    "x2": 6,
+    "y2": 8,
+    "to": 18,
+    "unused": 32767
+  },
+  "LEG_MAX": 9999,
+  "ROUTE_BUTTONS": [
+    [
+      "up"
+    ],
+    [
+      "up",
+      "right"
+    ],
+    [
+      "right"
+    ],
+    [
+      "down",
+      "right"
+    ],
+    [
+      "down"
+    ],
+    [
+      "down",
+      "left"
+    ],
+    [
+      "left"
+    ],
+    [
+      "up",
+      "left"
+    ]
+  ],
+  "ROUTE_DIRS": [
+    "up",
+    "up-right",
+    "right",
+    "down-right",
+    "down",
+    "down-left",
+    "left",
+    "up-left"
+  ],
+  "ROUTE_MOVE_DIR": [
+    0,
+    224,
+    192,
+    160,
+    128,
+    96,
+    64,
+    32
+  ],
+  "ROUTE_TALK_BUTTON": "circle",
+  "ROUTE_WATCH": {
+    "playerModel": 2148099552,
+    "fieldId": 2148114524,
+    "gameState": 2148124000,
+    "fieldMode": 1,
+    "battleMode": 2,
+    "fieldLoading": 2148099560,
+    "fieldSettled": 2,
+    "modelCount": 2148117532,
+    "windows": [
+      2148020896,
+      2148020944,
+      2148020992,
+      2148021040
+    ],
+    "pointers": [
+      2148020878,
+      2148020926,
+      2148020974,
+      2148021022
+    ],
+    "windowWaiting": 6,
+    "windowWaitingStates": [
+      4,
+      6,
+      11,
+      13,
+      14
+    ],
+    "menuMode": 5,
+    "eventCmd": 2148117493,
+    "nameEntry": 6
+  },
+  "TALK_Z": 256,
+  "WALKMESH": {
+    "headerRef": 2148114500,
+    "trianglesVar": 2148418164,
+    "accessesVar": 2148615256,
+    "dataOffset": 4,
+    "vertexSize": 8,
+    "triangleSize": 24,
+    "accessSize": 6,
+    "blockedAccesses": 2148117670,
+    "blockedBytes": 64,
+    "maxTriangles": 512
+  }
+}

@@ -27,8 +27,11 @@ export const TEXT_FUNC = 0xfe;
 /** F9: a back-reference into the section's raw bytes, in description and battle-text sections only (wiki). */
 export const TEXT_BACKREF = 0xf9;
 
+/** 0x00-0x5E: ASCII, byte + 0x20 (wiki); 0x5F is not a character. */
+export const TEXT_ASCII = Object.freeze({ last: 0x5e, offset: 0x20 });
 /** 0x60-0xD3 (wiki table, row by row; null: no character). 0xAA is {NOTHING}, 0xD0 a second space. */
-const HIGH = [
+export const TEXT_HIGH_FIRST = 0x60;
+export const TEXT_HIGH = Object.freeze([
   'Ä', 'Á', 'Ç', 'É', 'Ñ', 'Ö', 'Ü', 'á', 'à', 'â', 'ä', 'ã', 'å', 'ç', 'é', 'è',
   'ê', 'ë', 'í', 'ì', 'î', 'ï', 'ñ', 'ó', 'ò', 'ô', 'ö', 'õ', 'ú', 'ù', 'û', 'ü',
   '⌘', '°', '¢', '£', 'Ù', 'Û', '¶', 'ß', '®', '©', '™', '´', '¨', '≠', 'Æ', 'Ø',
@@ -37,25 +40,28 @@ const HIGH = [
   '–', '—', '“', '”', '‘', '’', '÷', '◊', 'ÿ', 'Ÿ', '⁄', '¤', '‹', '›', 'ﬁ', 'ﬂ',
   '■', '▪', '‚', '„', '‰', 'Â', 'Ê', 'Ë', 'Á', 'È', 'í', 'î', 'ï', 'ì', 'Ó', 'Ô',
   ' ', 'Ò', 'Ù', 'Û',
-];
-/** Single-byte specials that stand for text (wiki): tab, ", ", '."', '..."', end of line; F6-F9 are button glyphs outside back-reference sections. */
-const SPECIAL = new Map([
-  [0xe1, '\t'], [0xe2, ', '], [0xe3, '."'], [0xe4, '..."'], [0xe7, '\n'],
-  [0xf6, '〇'], [0xf7, '△'], [0xf8, '☐'], [0xf9, '✕'],
 ]);
+/** Single-byte specials that stand for text (wiki): tab, ", ", '."', '..."', end of line; F6-F9 are button glyphs outside back-reference sections. */
+export const TEXT_SPECIAL = Object.freeze({
+  0xe1: '\t', 0xe2: ', ', 0xe3: '."', 0xe4: '..."', 0xe7: '\n',
+  0xf6: '〇', 0xf7: '△', 0xf8: '☐', 0xf9: '✕',
+});
+const SPECIAL = new Map(Object.entries(TEXT_SPECIAL).map(([b, c]) => [Number(b), c]));
 /** EA-F5: character-name and party variables (wiki). Shown as {name:N}, N = byte - 0xEA; the game fills them at runtime. */
-const NAME_VAR_FIRST = 0xea;
-const NAME_VAR_LAST = 0xf5;
+export const TEXT_NAME_VARS = Object.freeze({ first: 0xea, last: 0xf5 });
+const NAME_VAR_FIRST = TEXT_NAME_VARS.first;
+const NAME_VAR_LAST = TEXT_NAME_VARS.last;
 /** FE D2-DB: colour codes (wiki); they change no text, so they decode to nothing. */
-const COLOUR_FIRST = 0xd2;
-const COLOUR_LAST = 0xdb;
+export const TEXT_COLOURS = Object.freeze({ first: 0xd2, last: 0xdb });
+const COLOUR_FIRST = TEXT_COLOURS.first;
+const COLOUR_LAST = TEXT_COLOURS.last;
 
 const hex = (n) => `0x${n.toString(16).padStart(2, '0')}`;
 
 /** The character for one plain byte, or null if the byte is not a character. */
 function charFor(b) {
-  if (b <= 0x5e) return String.fromCharCode(b + 0x20);
-  if (b >= 0x60 && b < 0x60 + HIGH.length) return HIGH[b - 0x60];
+  if (b <= TEXT_ASCII.last) return String.fromCharCode(b + TEXT_ASCII.offset);
+  if (b >= TEXT_HIGH_FIRST && b < TEXT_HIGH_FIRST + TEXT_HIGH.length) return TEXT_HIGH[b - TEXT_HIGH_FIRST];
   return null;
 }
 

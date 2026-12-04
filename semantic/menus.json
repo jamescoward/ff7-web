@@ -1,0 +1,76 @@
+{
+  "_about": "Generated from semantic/menus.js by tools/semantic-json/export.js (#317); do not edit. See menus.js for the meanings and sources.",
+  "_leftOut": [
+    "menuPlanArgs"
+  ],
+  "MENUS": {
+    "main": {
+      "name": "main",
+      "meaning": "the field main menu (Triangle in a field): the command list on the right",
+      "cursor": "menuCursor",
+      "axis": "vertical",
+      "rows": 10,
+      "rowsStatus": "confirmed",
+      "rowsScenario": "harness/scenarios/reactor-mode-2h-menu-up-from-top.json",
+      "wraps": true,
+      "wrapsStatus": "confirmed",
+      "wrapsScenario": "harness/scenarios/reactor-mode-2g-menu-rows-down.json",
+      "labels": [
+        "Item",
+        "Magic",
+        "Materia",
+        "Equip",
+        "Status",
+        "Order",
+        "Limit",
+        "Config",
+        "PHS",
+        "Save"
+      ],
+      "labelsStatus": "hypothesis"
+    },
+    "battleCommand": {
+      "name": "battleCommand",
+      "meaning": "the battle command menu of the acting party slot (Attack at row 0)",
+      "cursor": "battleCommandRow0",
+      "cursorPerSlot": true,
+      "axis": "vertical",
+      "rows": 4,
+      "rowsStatus": "hypothesis",
+      "wraps": true,
+      "wrapsStatus": "hypothesis",
+      "skips": true,
+      "skipsStatus": "confirmed",
+      "skipsScenario": "harness/scenarios/save-boot-11d-battle-command-rows.json",
+      "labels": [
+        "Command 1",
+        "Command 2",
+        "Command 3",
+        "Command 4"
+      ],
+      "labelsStatus": "generic"
+    },
+    "itemList": {
+      "name": "itemList",
+      "meaning": "the Item screen item list, the visible page (inventory slot = row + itemListOffset)",
+      "cursor": "itemListRow",
+      "axis": "vertical",
+      "rows": 10,
+      "rowsStatus": "hypothesis",
+      "wraps": false,
+      "wrapsStatus": "hypothesis",
+      "labelsStatus": "none"
+    },
+    "itemTarget": {
+      "name": "itemTarget",
+      "meaning": "the Item screen party cursor: the party slot an item is used on",
+      "cursor": "itemTargetSlot",
+      "axis": "vertical",
+      "rows": 3,
+      "rowsStatus": "hypothesis",
+      "wraps": true,
+      "wrapsStatus": "hypothesis",
+      "labelsStatus": "none"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "_about": "Generated from semantic/controls.js by tools/semantic-json/export.js (#317); do not edit. See controls.js for the meanings and sources.",
+  "_leftOut": [
+    "dialogueTapButton",
+    "interactLabel",
+    "namingPressAt"
+  ],
+  "BATTLE_PANEL_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle"
+    },
+    "prev": {
+      "id": "prev",
+      "label": "◀ Prev",
+      "button": "left",
+      "when": "targeting"
+    },
+    "next": {
+      "id": "next",
+      "label": "Next ▶",
+      "button": "right",
+      "when": "targeting"
+    },
+    "confirm": {
+      "id": "confirm",
+      "label": "Confirm ○",
+      "button": "circle",
+      "when": "targeting"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross",
+      "when": "targeting"
+    }
+  },
+  "BATTLE_TARGET_ACTIONS": [
+    "prev",
+    "next",
+    "confirm",
+    "back"
+  ],
+  "DIALOGUE_ACTIONS": {
+    "advance": {
+      "id": "advance",
+      "button": "circle",
+      "when": "waiting"
+    }
+  },
+  "EQUIP_SCREEN_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross"
+    }
+  },
+  "FIELD_ACTIONS": [
+    {
+      "id": "interact",
+      "label": "Interact ○",
+      "button": "circle",
+      "kind": "action"
+    },
+    {
+      "id": "menu",
+      "label": "Menu △",
+      "button": "triangle",
+      "kind": "action"
+    },
+    {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross",
+      "kind": "back"
+    }
+  ],
+  "INTERACT_LABELS": {
+    "talk": {
+      "id": "talk",
+      "label": "Talk ○"
+    },
+    "exit": {
+      "id": "exit",
+      "label": "Exit ○"
+    }
+  },
+  "ITEM_SCREEN_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross"
+    }
+  },
+  "MATERIA_SCREEN_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross"
+    }
+  },
+  "MENU_PANEL_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back",
+      "button": "triangle"
+    },
+    "close": {
+      "id": "close",
+      "label": "Close",
+      "button": "triangle"
+    }
+  },
+  "NAMING_ACTIONS": {
+    "useDefault": {
+      "id": "use-default",
+      "label": "Use default name",
+      "sequence": [
+        [
+          "start"
+        ],
+        [
+          "circle"
+        ]
+      ],
+      "hold": 4,
+      "every": 30,
+      "timeout": 1800
+    }
+  },
+  "SAVE_SCREEN_ACTIONS": {
+    "select": {
+      "id": "select",
+      "label": "Use card 1",
+      "button": "circle"
+    },
+    "back": {
+      "id": "back",
+      "label": "Back ✕",
+      "button": "cross"
+    }
+  }
+}

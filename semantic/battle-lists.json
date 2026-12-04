@@ -1,0 +1,31 @@
+{
+  "_about": "Generated from semantic/battle-lists.js by tools/semantic-json/export.js (#317); do not edit. See battle-lists.js for the meanings and sources.",
+  "_leftOut": [
+    "battleListEntries",
+    "battleListIndex",
+    "battleListLabel",
+    "battleListPlan",
+    "battleListStep"
+  ],
+  "BATTLE_LISTS": {
+    "magic": {
+      "columns": 3,
+      "pageRows": 3,
+      "rows": 18,
+      "entries": 54
+    },
+    "summon": {
+      "columns": 1,
+      "pageRows": 3,
+      "rows": 16,
+      "entries": 16
+    },
+    "item": {
+      "columns": 1,
+      "pageRows": 3,
+      "rows": 320,
+      "entries": 320
+    }
+  },
+  "MAGIC_ID_NONE": 255
+}

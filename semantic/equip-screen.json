@@ -1,0 +1,43 @@
+{
+  "_about": "Generated from semantic/equip-screen.js by tools/semantic-json/export.js (#317); do not edit. See equip-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "equipChosenSlot",
+    "equipListIndex",
+    "equipListPlan",
+    "equipListRowLabel",
+    "equipListRows",
+    "equipListStep",
+    "equipMemberLabel",
+    "equipMemberSlot",
+    "equipOutcome",
+    "equipSlotKind",
+    "equipSlotLabel",
+    "equipSlotPlan",
+    "equipTapAllowed",
+    "equipV2Outcome",
+    "equipV2TapAllowed",
+    "spareWeaponLabel",
+    "spareWeapons"
+  ],
+  "EQUIP_FIRST_WEAPON_PRESSES": [
+    {
+      "at": 0,
+      "action": "select"
+    },
+    {
+      "at": 60,
+      "action": "select"
+    }
+  ],
+  "EQUIP_LIST_MAX": 128,
+  "EQUIP_LIST_OPEN_FRAMES": 60,
+  "EQUIP_LIST_PAGE": 8,
+  "EQUIP_PARTY_SLOTS": 3,
+  "EQUIP_SETTLE_FRAMES": 120,
+  "EQUIP_SLOT_KINDS": [
+    "weapon",
+    "armor",
+    "accessory"
+  ],
+  "EQUIP_STEP_FRAMES": 60
+}

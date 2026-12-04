@@ -75,6 +75,13 @@ export const DISABLED_MIN = 3;
 // The default text tokens (css/app.css), for when computed style is not available.
 export const DEFAULT_TEXT = Object.freeze({ '--ffw-text': '#f4f6fb', '--ffw-accent': '#ffe08a', '--ffw-muted': '#ccd4ea', '--ffw-disabled': '#a9b5d8' });
 export const SHADE_SIZE = 32;
+// #286: the menu font's @font-face family (css/app.css) and the size used to
+// ask the browser to load it. A face loads lazily, the first time text needs
+// it, so a panel opened before then would draw in the fallback and then shift
+// as the font swaps in. Loading it as soon as the flag is on avoids that; with
+// the flag off it is never asked for.
+export const MENU_FONT = 'FFW Menu';
+export const MENU_FONT_LOAD = `16px "${MENU_FONT}"`;
 
 const isByte = (v) => Number.isInteger(v) && v >= 0 && v <= 255;
 const isRgb = (c) => c && isByte(c.r) && isByte(c.g) && isByte(c.b);
@@ -240,6 +247,7 @@ export function createMenuTheme({
     for (const el of els) el.classList.toggle(THEME_CLASS, on);
     if (on) docEl.dataset.menuThemeOn = '';
     else delete docEl.dataset.menuThemeOn;
+    if (on) docEl.ownerDocument?.fonts?.load?.(MENU_FONT_LOAD)?.catch?.(() => {});
     syncPoll();
   }
   apply();

@@ -145,7 +145,7 @@ Battle, Equip, Materia, Save: one PR each.
 ### Next slices
 Battle, Materia, Save: one PR each.
 
-## Part 2, Materia panel (2026-12-04)
+## Part 2, Materia panel (PR #336, 2026-12-04)
 - **Arrangement (agent default).** The game's Materia screen has the
   character on the left of its top window, the materia slots in a row on the
   right, and the materia list as a single column on the right below them (the

@@ -1,0 +1,11 @@
+{
+  "_about": "Generated from semantic/bin-gzip.js by tools/semantic-json/export.js (#317); do not edit. See bin-gzip.js for the meanings and sources.",
+  "_leftOut": [
+    "BinGzipError",
+    "parseBinGzip",
+    "sectionGzip"
+  ],
+  "KERNEL_PATH": "INIT/KERNEL.BIN",
+  "MAX_ARCHIVE_BYTES": 1048576,
+  "SECTION_HEADER": 6
+}

@@ -1,0 +1,36 @@
+{
+  "_about": "Generated from semantic/inventory.js by tools/semantic-json/export.js (#317); do not edit. See inventory.js for the meanings and sources.",
+  "_leftOut": [
+    "decodeItem",
+    "decodeMateria"
+  ],
+  "ACCESSORY_NONE": 255,
+  "ITEM_INDEX_BITS": 9,
+  "ITEM_INDEX_MASK": 511,
+  "ITEM_KINDS": [
+    {
+      "kind": "item",
+      "first": 0,
+      "count": 128
+    },
+    {
+      "kind": "weapon",
+      "first": 128,
+      "count": 128
+    },
+    {
+      "kind": "armor",
+      "first": 256,
+      "count": 32
+    },
+    {
+      "kind": "accessory",
+      "first": 288,
+      "count": 32
+    }
+  ],
+  "ITEM_NONE": 511,
+  "ITEM_QUANTITY_MASK": 127,
+  "MATERIA_ID_MASK": 255,
+  "MATERIA_NONE": 255
+}

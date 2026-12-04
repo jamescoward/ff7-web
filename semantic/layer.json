@@ -1,0 +1,15 @@
+{
+  "_about": "Generated from semantic/layer.js by tools/semantic-json/export.js (#317); do not edit. See layer.js for the meanings and sources.",
+  "_leftOut": [
+    "activateSemantic",
+    "bootExeSha1",
+    "createSemantic",
+    "evaluateGate",
+    "movieAdvancing",
+    "pushMovieSample",
+    "sha1Hex",
+    "valueConfirmed"
+  ],
+  "MOVIE_SPAN_FRAMES": 60,
+  "MOVIE_WINDOW": 5
+}

@@ -1,0 +1,21 @@
+{
+  "_about": "Generated from semantic/item-screen.js by tools/semantic-json/export.js (#317); do not edit. See item-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "itemEntryPage",
+    "itemEntryPageOf",
+    "itemEntryPages",
+    "itemListEntries",
+    "itemListPlan",
+    "itemListSlot",
+    "itemListStep",
+    "itemPageRows",
+    "itemRowLabel",
+    "itemSlotCursor",
+    "itemSlotPlan",
+    "itemTargetPlan",
+    "itemUseOutcome"
+  ],
+  "ITEM_INVENTORY_SLOTS": 320,
+  "ITEM_PAGE_ROWS": 10,
+  "ITEM_TARGET_ROWS": 3
+}

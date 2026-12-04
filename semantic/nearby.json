@@ -1,0 +1,14 @@
+{
+  "_about": "Generated from semantic/nearby.js by tools/semantic-json/export.js (#317); do not edit. See nearby.js for the meanings and sources.",
+  "_leftOut": [
+    "directionTo",
+    "fieldUnits",
+    "lineDistanceSq",
+    "nearbyFrom",
+    "talkCheck",
+    "turnDifference"
+  ],
+  "GATEWAY_UNUSED": 32767,
+  "TALK_FACING_LIMIT": 64,
+  "TALK_Z_LIMIT": 256
+}

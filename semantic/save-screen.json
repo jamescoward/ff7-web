@@ -1,0 +1,46 @@
+{
+  "_about": "Generated from semantic/save-screen.js by tools/semantic-json/export.js (#317); do not edit. See save-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "cardSaveFiles",
+    "saveFileCursor",
+    "saveFileIndex",
+    "saveFilePlan",
+    "saveFilesUsed",
+    "saveListStep",
+    "saveOutcome"
+  ],
+  "MEMORY_CARD": {
+    "bytes": 131072,
+    "frameBytes": 128,
+    "blocks": 15,
+    "dirInUseFirst": 81,
+    "dirNameAt": 10,
+    "dirNameMax": 20
+  },
+  "SAVE_CONFIRM": {
+    "yes": 0,
+    "no": 1
+  },
+  "SAVE_FILES": 15,
+  "SAVE_FILE_NAME_PREFIX": "BASCUS-94163FF7-S",
+  "SAVE_MAX_OFFSET": 12,
+  "SAVE_PAGES": {
+    "0": "card",
+    "1": "file",
+    "2": "checking",
+    "3": "checking",
+    "4": "saving",
+    "6": "format",
+    "7": "confirm"
+  },
+  "SAVE_PAGE_ROWS": 3,
+  "SAVE_SCREEN": {
+    "card": 0,
+    "file": 1,
+    "checking": 2,
+    "checked": 3,
+    "saving": 4,
+    "format": 6,
+    "confirm": 7
+  }
+}

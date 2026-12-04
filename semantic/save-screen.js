@@ -142,12 +142,20 @@ export function saveFileCursor(plan, read) {
  */
 export const SAVE_FILE_NAME_PREFIX = 'BASCUS-94163FF7-S';
 
-const CARD_BYTES = 128 * 1024;
-const CARD_FRAME = 128;
-const CARD_BLOCKS = 15;
-const DIR_IN_USE_FIRST = 0x51; // directory entry state: in use, first block of a file
-const DIR_NAME_AT = 0x0a;
-const DIR_NAME_MAX = 20;
+/**
+ * The generic PS1 memory card layout cardSaveFiles() reads: a 128 KiB image
+ * of 128-byte frames; directory frames 1-15, one per block; a directory
+ * entry's state byte 0x51 marks the first block of a file in use, and its
+ * ASCII file name (up to 20 bytes, NUL-ended) starts at +0x0A.
+ */
+export const MEMORY_CARD = Object.freeze({
+  bytes: 128 * 1024,
+  frameBytes: 128,
+  blocks: 15,
+  dirInUseFirst: 0x51,
+  dirNameAt: 0x0a,
+  dirNameMax: 20,
+});
 
 /**
  * Which FF7 files a raw 128 KiB PS1 memory card image holds, from its
@@ -157,15 +165,15 @@ const DIR_NAME_MAX = 20;
  * ("MC" header, 128 KiB). Reads names only, never save contents.
  */
 export function cardSaveFiles(bytes) {
-  if (!bytes || typeof bytes.length !== 'number' || bytes.length !== CARD_BYTES) return null;
+  if (!bytes || typeof bytes.length !== 'number' || bytes.length !== MEMORY_CARD.bytes) return null;
   if (bytes[0] !== 0x4d || bytes[1] !== 0x43) return null;
   const used = new Array(SAVE_FILES).fill(false);
-  for (let block = 1; block <= CARD_BLOCKS; block++) {
-    const at = block * CARD_FRAME;
-    if (bytes[at] !== DIR_IN_USE_FIRST) continue;
+  for (let block = 1; block <= MEMORY_CARD.blocks; block++) {
+    const at = block * MEMORY_CARD.frameBytes;
+    if (bytes[at] !== MEMORY_CARD.dirInUseFirst) continue;
     let name = '';
-    for (let i = 0; i < DIR_NAME_MAX; i++) {
-      const c = bytes[at + DIR_NAME_AT + i];
+    for (let i = 0; i < MEMORY_CARD.dirNameMax; i++) {
+      const c = bytes[at + MEMORY_CARD.dirNameAt + i];
       if (c === 0) break;
       name += String.fromCharCode(c);
     }

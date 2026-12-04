@@ -1,0 +1,26 @@
+{
+  "_about": "Generated from semantic/game-text.js by tools/semantic-json/export.js (#317); do not edit. See game-text.js for the meanings and sources.",
+  "_leftOut": [
+    "Ff7TextError",
+    "decodeFf7Text",
+    "nameFor",
+    "nameTable"
+  ],
+  "KERNEL_NAME_SECTIONS": {
+    "item": 19,
+    "weapon": 20,
+    "armor": 21,
+    "accessory": 22,
+    "materia": 23
+  },
+  "NAME_KIND_COUNTS": {
+    "item": 128,
+    "weapon": 128,
+    "armor": 32,
+    "accessory": 32,
+    "materia": 255
+  },
+  "TEXT_BACKREF": 249,
+  "TEXT_END": 255,
+  "TEXT_FUNC": 254
+}

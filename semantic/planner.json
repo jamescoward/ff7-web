@@ -1,0 +1,19 @@
+{
+  "_about": "Generated from semantic/planner.js by tools/semantic-json/export.js (#317); do not edit. See planner.js for the meanings and sources.",
+  "_leftOut": [
+    "createPlanExecutor",
+    "planCursorMove",
+    "planFrames"
+  ],
+  "DEFAULT_TIMING": {
+    "hold": 4,
+    "settle": 30,
+    "gap": 8
+  },
+  "PLAN_PAD": {
+    "up": 16,
+    "down": 32,
+    "left": 64,
+    "right": 128
+  }
+}

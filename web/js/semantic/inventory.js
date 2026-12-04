@@ -11,6 +11,10 @@ export const ITEM_INDEX_BITS = 9;
 export const ITEM_INDEX_MASK = (1 << ITEM_INDEX_BITS) - 1;
 /** An empty inventory slot reads 0xFFFF: index 0x1FF, which names no item. */
 export const ITEM_NONE = ITEM_INDEX_MASK;
+/** The quantity: the 7 bits above the index. */
+export const ITEM_QUANTITY_MASK = 0x7f;
+/** A materia word's ID: the low byte. */
+export const MATERIA_ID_MASK = 0xff;
 
 /** Item index ranges (wiki "Save Item List"): kind, first index, count. */
 export const ITEM_KINDS = Object.freeze([
@@ -35,12 +39,12 @@ export function decodeItem(word) {
   const index = word & ITEM_INDEX_MASK;
   const k = ITEM_KINDS.find((x) => index >= x.first && index < x.first + x.count);
   if (!k) return null;
-  return { index, quantity: (word >>> ITEM_INDEX_BITS) & 0x7f, kind: k.kind, number: index - k.first };
+  return { index, quantity: (word >>> ITEM_INDEX_BITS) & ITEM_QUANTITY_MASK, kind: k.kind, number: index - k.first };
 }
 
 /** Decode a materia word: null for an empty slot, else { id, ap } (AP: 24 bits). */
 export function decodeMateria(word) {
-  const id = word & 0xff;
+  const id = word & MATERIA_ID_MASK;
   if (id === MATERIA_NONE) return null;
   return { id, ap: word >>> 8 };
 }

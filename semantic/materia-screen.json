@@ -1,0 +1,25 @@
+{
+  "_about": "Generated from semantic/materia-screen.js by tools/semantic-json/export.js (#317); do not edit. See materia-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "materiaColumnLabel",
+    "materiaColumnPlan",
+    "materiaEquipOutcome",
+    "materiaLabel",
+    "materiaListPlan",
+    "materiaListSlot",
+    "materiaListStep",
+    "materiaPageRows",
+    "materiaRowPlan",
+    "materiaTapAllowed"
+  ],
+  "MATERIA_CONFIRMED_COLUMNS": 2,
+  "MATERIA_INVENTORY_SLOTS": 200,
+  "MATERIA_LIST_OPEN_FRAMES": 60,
+  "MATERIA_MAX_COLUMNS": 8,
+  "MATERIA_PAGE_ROWS": 10,
+  "MATERIA_ROW_ARMOR": 1,
+  "MATERIA_ROW_WEAPON": 0,
+  "MATERIA_SETTLE_FRAMES": 120,
+  "MATERIA_SLOT_ROWS": 2,
+  "MATERIA_TAP_ROW": 0
+}

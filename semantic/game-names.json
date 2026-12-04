@@ -1,0 +1,14 @@
+{
+  "_about": "Generated from semantic/game-names.js by tools/semantic-json/export.js (#317); do not edit. See game-names.js for the meanings and sources.",
+  "_leftOut": [
+    "kernelNameTables"
+  ],
+  "KERNEL_PATH": "INIT/KERNEL.BIN",
+  "NAME_KINDS": [
+    "item",
+    "weapon",
+    "armor",
+    "accessory",
+    "materia"
+  ]
+}

@@ -119,3 +119,28 @@ Agent defaults (Trip mode rule 11), recorded on #288.
 
 ### Next slices
 Battle, Equip, Materia, Save: one PR each.
+
+## Part 2, Equip panel (PR #332, 2026-12-04)
+- **Arrangement (agent default).** The game's Equip screen has the character
+  on the left of its top window, the three slots (weapon, armor, accessory)
+  one under another on the right, and the list of spares below the slots on
+  the right. `#native-equip.ff-window` is a grid in that arrangement:
+  `.ne-head` across the top (divider), `.ne-members` in a left column (2fr),
+  `.ne-slots` one to a line then `.ne-rows` (two to a line, index order) in
+  the right column (3fr), and `.ne-nav` across the bottom below a divider. CSS
+  only, as Item: DOM order and tap paths unchanged. Same grid in both
+  orientations.
+- **Slots one to a line** (they were three side by side): each slot label
+  gets the column's full width, which matters once `game-names` puts real
+  names in them.
+- **Member rows wrap** instead of being clipped (`Slot 1  Wpn …  Arm …  Acc …`
+  takes two lines in both orientations with ID labels).
+- **Slot and row labels left-aligned** after the pointer's padding.
+- **Landscape:** the themed panel starts below the top bar, as Item and Save.
+- **Test.** `web/test/panel-layout-equip-browser.test.js`, the same checks as
+  Item's (slots in order one to a line, rows under the slots two to a line,
+  members not clipped). Mutation: with the slots kept three to a line, 4/6
+  fail.
+
+### Next slices
+Battle, Materia, Save: one PR each.

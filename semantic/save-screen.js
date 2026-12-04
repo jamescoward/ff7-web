@@ -146,7 +146,8 @@ export const SAVE_FILE_NAME_PREFIX = 'BASCUS-94163FF7-S';
  * The generic PS1 memory card layout cardSaveFiles() reads: a 128 KiB image
  * of 128-byte frames; directory frames 1-15, one per block; a directory
  * entry's state byte 0x51 marks the first block of a file in use, and its
- * ASCII file name (up to 20 bytes, NUL-ended) starts at +0x0A.
+ * ASCII file name (up to 20 bytes, NUL-ended) starts at +0x0A. The image
+ * starts with the ASCII header "MC" (`magic`).
  */
 export const MEMORY_CARD = Object.freeze({
   bytes: 128 * 1024,
@@ -155,6 +156,7 @@ export const MEMORY_CARD = Object.freeze({
   dirInUseFirst: 0x51,
   dirNameAt: 0x0a,
   dirNameMax: 20,
+  magic: Object.freeze([0x4d, 0x43]),
 });
 
 /**
@@ -166,7 +168,7 @@ export const MEMORY_CARD = Object.freeze({
  */
 export function cardSaveFiles(bytes) {
   if (!bytes || typeof bytes.length !== 'number' || bytes.length !== MEMORY_CARD.bytes) return null;
-  if (bytes[0] !== 0x4d || bytes[1] !== 0x43) return null;
+  if (bytes[0] !== MEMORY_CARD.magic[0] || bytes[1] !== MEMORY_CARD.magic[1]) return null;
   const used = new Array(SAVE_FILES).fill(false);
   for (let block = 1; block <= MEMORY_CARD.blocks; block++) {
     const at = block * MEMORY_CARD.frameBytes;

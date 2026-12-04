@@ -15,7 +15,11 @@
     "blocks": 15,
     "dirInUseFirst": 81,
     "dirNameAt": 10,
-    "dirNameMax": 20
+    "dirNameMax": 20,
+    "magic": [
+      77,
+      67
+    ]
   },
   "SAVE_CONFIRM": {
     "yes": 0,

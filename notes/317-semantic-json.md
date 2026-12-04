@@ -21,23 +21,42 @@ Modules without one (`MODULES_WITHOUT_DATA`, each with its reason):
 A unit test fails if a new `semantic/*.js` module is in neither list.
 
 ## Constants moved into exports (no behaviour change)
-A sweep for literals inside functions found two groups of FF7/PS1 facts not yet exported:
-- `save-screen.js`: the PS1 memory-card directory layout used by `cardSaveFiles`
-  (was six module-private consts) is now `MEMORY_CARD`, a frozen object.
-- `inventory.js`: the item quantity mask (0x7f) and materia ID mask (0xff) are now
-  `ITEM_QUANTITY_MASK` and `MATERIA_ID_MASK`.
+Sweep: every module-level `const` in `semantic/*.js` (`grep -n "^const " semantic/*.js`)
+plus literals inside functions. The first pass missed module-private constants; the
+reviewer caught them (PR #333, first verdict FAIL). Now exported:
+- `save-screen.js`: the PS1 memory-card layout used by `cardSaveFiles` is `MEMORY_CARD`
+  (frozen; includes the "MC" header as `magic`).
+- `inventory.js`: `ITEM_QUANTITY_MASK` (0x7f) and `MATERIA_ID_MASK` (0xff).
+- `game-text.js`: the character table, enough to decode text from the JSON alone:
+  `TEXT_ASCII` (0x00-0x5E, byte + 0x20), `TEXT_HIGH_FIRST` and `TEXT_HIGH` (0x60-0xD3),
+  `TEXT_SPECIAL` (was a Map; now a frozen object keyed by byte, the Map is built from it),
+  `TEXT_NAME_VARS` and `TEXT_COLOURS` ranges. A unit test decodes every byte from the JSON
+  and compares with `decodeFf7Text`.
+- `walkmesh.js`: `TALK_Z` (256; equals `nearby.js`'s `TALK_Z_LIMIT`, tested). Not imported
+  from nearby.js because walkmesh.js is copied to `runner/semantic/` on its own.
+- `layer.js`: the game-state values (`FIELD_GAME_STATE`, `BATTLE_GAME_STATE`,
+  `WORLD_GAME_STATE`, `MENU_GAME_STATE`, `MOVIE_GAME_STATE`, `FIELD_SETTLED`),
+  `NAME_ENTRY_EVENT_CMD`, `ITEM_PAGES`, `CHARACTER_RECORDS` (9, the record count; not
+  `addresses.js`'s layout object of the same name), `RAM_START`/`RAM_END`,
+  `BATTLE_LIST_OF_WIDGET`.
 
-Other literals left in functions are generic (0/1, `Number.isInteger` guards, bit
-shifts derived from exported widths). `battle-panel.js`'s `HIDDEN` is a UI result shape,
-not FF7 knowledge.
+Left private, on purpose:
+- `addresses.js`'s builder constants (`ACTIVE_CHARACTERS`, `WINDOW_DATA`, the `*_SOURCE`
+  strings, entry lists, ...): they only build `ADDRESS_TABLE`, whose entries already carry
+  every resulting address, stride and provenance string in `addresses.json` (#290).
+- Small helpers (`isInt`, `hex`, `u16`, `clamp01`, ...), `menus.js`'s `SC` path helper,
+  `battle-panel.js`'s `HIDDEN` (a UI result shape), `layer.js`'s `DECODERS` (functions),
+  `sync-web.js`'s paths: not FF7 knowledge.
+
+Literals left in functions are generic (0/1, bit shifts from exported widths).
 
 ## Not copied to web/
 The JSON files are not synced to `web/js/semantic/` (the web reads the JS). The JS sync
-copies of `inventory.js` and `save-screen.js` change with the refactor, as
-`sync-web.js --check` requires.
+copies (`web/js/semantic/`, and `runner/semantic/` for game-text.js and walkmesh.js)
+change with the refactor, as `sync-web.js --check` requires.
 
 ## Tests
 `runner/test/unit/semantic-json-modules.test.js` (new): stale() is empty; `--check` exits 0;
-coverage of semantic/; per-module round-trip (every kept export equals the JSON, `_leftOut`
+`stale(dir)` names drifted and missing files; coverage of semantic/; per-module round-trip (every kept export equals the JSON, `_leftOut`
 is exactly the functions); key tables present; moved constants keep their values and
-`cardSaveFiles`/`decodeItem`/`decodeMateria` behave the same on synthetic inputs.
+`cardSaveFiles`/`decodeItem`/`decodeMateria` behave the same on synthetic inputs; game-text.json alone decodes like `decodeFf7Text`; `TALK_Z` equals `TALK_Z_LIMIT`.

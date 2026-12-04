@@ -25,7 +25,7 @@ import { decodeWindowColors } from './window-colors.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
-const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
+export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
 
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -107,31 +107,31 @@ export function pushMovieSample(samples, frame, value) {
 }
 
 /** Raw g_GameState in battle (#76). */
-const BATTLE_GAME_STATE = 2;
-const MENU_GAME_STATE = 5;
+export const BATTLE_GAME_STATE = 2;
+export const MENU_GAME_STATE = 5;
 /** Raw g_GameState on the world map (#80): its menu, Save included, runs with gameState still 3 (#226). */
-const WORLD_GAME_STATE = 3;
+export const WORLD_GAME_STATE = 3;
 /** fieldEventCmd's character name entry value (#120 budget 4, #289): with gameState menu, the naming screen runs. */
-const NAME_ENTRY_EVENT_CMD = 6;
+export const NAME_ENTRY_EVENT_CMD = 6;
 /** itemMenuScreen values the native Item screen acts on (#135): confirmed in Tier 2. */
-const ITEM_PAGES = Object.freeze({ 1: 'list', 2: 'target' });
+export const ITEM_PAGES = Object.freeze({ 1: 'list', 2: 'target' });
 
 /**
  * Character records 0-8 (Cloud ... Cid). Party character IDs 0-8 name the
  * record of the same number; 9-11 (Young Cloud, Sephiroth, ...) share
  * records in a way no scenario has checked, so they have no record here.
  */
-const CHARACTER_RECORDS = 9;
+export const CHARACTER_RECORDS = 9;
 
 /** Raw g_GameState in a field, and g_IsFieldLoading once it has settled (#77). */
-const FIELD_GAME_STATE = 1;
-const FIELD_SETTLED = 2;
+export const FIELD_GAME_STATE = 1;
+export const FIELD_SETTLED = 2;
 /** Main RAM in KSEG0. */
-const RAM_START = 0x80000000;
-const RAM_END = 0x80200000;
+export const RAM_START = 0x80000000;
+export const RAM_END = 0x80200000;
 
 /** Raw g_GameState while a movie plays: the field module plays movies (#76). */
-const MOVIE_GAME_STATE = 1;
+export const MOVIE_GAME_STATE = 1;
 
 /**
  * Is a movie playing, judging by movieFrame samples (oldest first, null when

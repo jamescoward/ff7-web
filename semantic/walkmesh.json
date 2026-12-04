@@ -145,6 +145,7 @@
     "eventCmd": 2148117493,
     "nameEntry": 6
   },
+  "TALK_Z": 256,
   "WALKMESH": {
     "headerRef": 2148114500,
     "trianglesVar": 2148418164,

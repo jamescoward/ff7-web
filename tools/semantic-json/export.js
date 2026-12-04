@@ -75,8 +75,8 @@ export const MODULES_WITHOUT_DATA = Object.freeze({
   'sync-web': 'a Node build tool, not FF7 knowledge',
 });
 
-/** Where semantic/<name>.js's JSON goes. */
-export const outFor = (name) => path.join(SEMANTIC, `${name}.json`);
+/** Where semantic/<name>.js's JSON goes (in `dir`, semantic/ by default). */
+export const outFor = (name, dir = SEMANTIC) => path.join(dir, `${name}.json`);
 
 /** Is v made only of JSON values (no functions, undefined, NaN, Infinity)? */
 function jsonable(v) {
@@ -118,11 +118,11 @@ export function render(mod = addresses) {
   return renderModule('addresses', mod);
 }
 
-/** The modules whose JSON file is missing or differs, by name. */
-export function stale() {
+/** The modules whose JSON file in `dir` (semantic/ by default) is missing or differs, by name. */
+export function stale(dir = SEMANTIC) {
   return Object.keys(MODULES).filter((name) => {
     try {
-      return readFileSync(outFor(name), 'utf8') !== renderModule(name);
+      return readFileSync(outFor(name, dir), 'utf8') !== renderModule(name);
     } catch {
       return true;
     }

@@ -10,6 +10,24 @@
     "sha1Hex",
     "valueConfirmed"
   ],
+  "BATTLE_GAME_STATE": 2,
+  "BATTLE_LIST_OF_WIDGET": {
+    "5": "item",
+    "6": "magic"
+  },
+  "CHARACTER_RECORDS": 9,
+  "FIELD_GAME_STATE": 1,
+  "FIELD_SETTLED": 2,
+  "ITEM_PAGES": {
+    "1": "list",
+    "2": "target"
+  },
+  "MENU_GAME_STATE": 5,
+  "MOVIE_GAME_STATE": 1,
   "MOVIE_SPAN_FRAMES": 60,
-  "MOVIE_WINDOW": 5
+  "MOVIE_WINDOW": 5,
+  "NAME_ENTRY_EVENT_CMD": 6,
+  "RAM_END": 2149580800,
+  "RAM_START": 2147483648,
+  "WORLD_GAME_STATE": 3
 }

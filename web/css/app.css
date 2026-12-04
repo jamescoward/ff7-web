@@ -780,8 +780,8 @@ body {
 /* Item (#288 part 2): the game's Item screen has its help line across the top,
    the party on the left and the item list on the right. With the theme the
    panel becomes a grid in that arrangement: the header across the top, the
-   three party rows in a narrower left column (their text may wrap onto a
-   second line, so HP and MP stay readable), the ten item rows (two to a line)
+   three party rows in a narrower left column (their text wraps, onto two or
+   three lines in portrait, so HP and MP stay readable), the ten item rows (two to a line)
    and Prev/Next in the right column, and Back and Hide across the bottom below
    a divider. Same in portrait and landscape: the picture is about as wide in
    both (393 and 457 px on an iPhone 14 Pro), and the side-by-side party saves
@@ -814,4 +814,39 @@ body {
    below it, as the Save panel does, and scrolls inside itself. */
 @media (orientation: landscape) and (max-height: 600px) {
   #native-item.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
+/* Equip (#288 part 2): the game's Equip screen has the character on the
+   left of its top window with the three slots (weapon, armor, accessory) one
+   under another on the right, and the list of spares below the slots on the
+   right. With the theme the panel becomes a grid in that arrangement: the
+   header across the top, the three member rows in a narrower left column
+   (their text wraps, so every slot's item stays readable), the three slot
+   buttons one to a line in the right column with their labels left-aligned,
+   the list rows (two to a line) below them, and Back and Hide across the
+   bottom below a divider. Same in portrait and landscape, as Item. Only grid
+   placement and wrapping change; the DOM order (and so the tab order) and
+   every tap path are as without the theme. */
+#native-equip.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "members slots"
+    "members rows"
+    "members ."
+    "nav nav";
+  align-content: start;
+}
+#native-equip.ff-window[hidden] { display: none; }
+#native-equip.ff-window .ne-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-equip.ff-window .ne-members { grid-area: members; align-content: start; gap: 4px; }
+#native-equip.ff-window .ne-slots { grid-area: slots; grid-template-columns: minmax(0, 1fr); }
+#native-equip.ff-window .ne-rows { grid-area: rows; }
+#native-equip.ff-window .ne-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-equip.ff-window .ne-member { white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+#native-equip.ff-window .ne-slot, #native-equip.ff-window .ne-row { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the panel starts below the top bar, as Item and Save. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-equip.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
 }

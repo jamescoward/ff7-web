@@ -867,3 +867,37 @@ body {
 @media (orientation: landscape) and (max-height: 600px) {
   #native-equip.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
 }
+/* Materia (#288 part 2): the game's Materia screen has the character on the
+   left of its top window with the materia slots in a row on the right, and
+   the materia list as a single column on the right below them (the left
+   below is a detail window this panel has no data for). With the theme the
+   panel becomes a grid in that arrangement: the header across the top, the
+   member line in a narrower left column (its text wraps), the two weapon
+   slot buttons side by side in the right column, the materia rows one to a
+   line below them, all labels left-aligned, and Back and Hide across the
+   bottom below a divider. Same in portrait and landscape, as Item and Equip.
+   Only grid placement and wrapping change; the DOM order (and so the tab
+   order) and every tap path are as without the theme. */
+#native-materia.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "member slots"
+    ". list"
+    ". ."
+    "nav nav";
+  align-content: start;
+}
+#native-materia.ff-window[hidden] { display: none; }
+#native-materia.ff-window .nm-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-materia.ff-window .nm-member { grid-area: member; align-self: start; white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+#native-materia.ff-window .nm-slots { grid-area: slots; }
+#native-materia.ff-window .nm-list { grid-area: list; grid-template-columns: minmax(0, 1fr); align-content: start; }
+#native-materia.ff-window .nm-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-materia.ff-window .nm-slot, #native-materia.ff-window .nm-materia { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the panel starts below the top bar, as Item, Equip and Save. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-materia.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}

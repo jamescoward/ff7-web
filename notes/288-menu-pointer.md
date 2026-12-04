@@ -144,3 +144,29 @@ Battle, Equip, Materia, Save: one PR each.
 
 ### Next slices
 Battle, Materia, Save: one PR each.
+
+## Part 2, Materia panel (2026-12-04)
+- **Arrangement (agent default).** The game's Materia screen has the
+  character on the left of its top window, the materia slots in a row on the
+  right, and the materia list as a single column on the right below them (the
+  window on the left below is a detail window this panel has no data for).
+  `#native-materia.ff-window` is a grid in that arrangement: `.nm-head` across
+  the top (divider), `.nm-member` in a left column (2fr, wraps), `.nm-slots`
+  (the two weapon slots, side by side as the game's slot row) then `.nm-list`
+  (one materia to a line, slot order) in the right column (3fr), and `.nm-nav`
+  across the bottom below a divider. The lower left stays empty. CSS only, as
+  Item and Equip: DOM order and tap paths unchanged. Same grid in both
+  orientations; the list scrolls inside the panel.
+- **Labels left-aligned** after the pointer's padding, for slots and materia.
+- **Landscape:** the themed panel starts below the top bar, as Item, Equip
+  and Save.
+- **Test.** `web/test/panel-layout-materia-browser.test.js`, the same checks
+  as Equip's (slots side by side in order, materia rows under the slots one to
+  a line, member not clipped). Mutation: with the list left two to a line,
+  4/6 fail.
+- **Open for Tier 3:** with `game-names` on, a slot label such as
+  `Wpn 1: <name>` may be cut off with an ellipsis in portrait (about 160 CSS
+  px per slot).
+
+### Next slices
+Save, battle: one PR each.

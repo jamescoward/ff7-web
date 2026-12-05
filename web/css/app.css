@@ -901,3 +901,37 @@ body {
 @media (orientation: landscape) and (max-height: 600px) {
   #native-materia.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
 }
+/* Save (#288 part 2): the game's Save screen lists its data files one to a
+   line in one large window, a few at a time, and scrolls through them; the
+   Yes/No question opens in a small window over it. With the theme the panel
+   becomes a grid in that arrangement: the header across the top, the 15
+   files one to a line in a list that scrolls inside itself (in portrait about
+   three show at once, as in the game), the overwrite question below the list
+   while it asks, and Use card 1, Back and Hide across the bottom below a
+   divider, so they stay in view however far the list is scrolled. File
+   labels left-aligned. Same in portrait and landscape, as Item, Equip and
+   Materia. Only grid placement and scrolling change; the DOM order (and so
+   the tab order) and every tap path are as without the theme. */
+#native-save.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "head"
+    "files"
+    "ask"
+    "nav";
+}
+#native-save.ff-window[hidden] { display: none; }
+#native-save.ff-window .ns-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-save.ff-window .ns-files {
+  grid-area: files;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 44px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#native-save.ff-window .ns-ask { grid-area: ask; }
+#native-save.ff-window .ns-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-save.ff-window .ns-file { justify-content: flex-start; text-align: left; }

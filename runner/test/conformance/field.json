@@ -1,0 +1,461 @@
+{
+  "format": 1,
+  "group": "field",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "field-id",
+      "kind": "layer",
+      "call": "fieldId",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009a05c",
+              "7500"
+            ]
+          ],
+          "expect": {
+            "value": 117,
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "player-position-model-2",
+      "kind": "layer",
+      "call": "playerPosition",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800965e0",
+              "0200"
+            ],
+            [
+              "0x80074fb8",
+              "2efbffff"
+            ],
+            [
+              "0x80074fbc",
+              "2e160000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "x": -1234,
+              "y": 5678,
+              "model": 2
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "player-position-model-out-of-range",
+      "kind": "layer",
+      "call": "playerPosition",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800965e0",
+              "2800"
+            ]
+          ],
+          "expect": {
+            "value": null,
+            "confirmed": false,
+            "reason": "out of range"
+          }
+        }
+      ]
+    },
+    {
+      "id": "menu-cursor",
+      "kind": "layer",
+      "call": "menuCursor",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009a0d3",
+              "03"
+            ]
+          ],
+          "expect": {
+            "value": 3,
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "menu-cursor-negative",
+      "kind": "layer",
+      "call": "menuCursor",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009a0d3",
+              "ff"
+            ]
+          ],
+          "expect": {
+            "value": -1,
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-closed",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [],
+          "expect": {
+            "value": {
+              "open": false,
+              "waiting": false,
+              "choice": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-typing",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800832a0",
+              "0200"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": true,
+              "waiting": false,
+              "choice": null
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-waiting",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800832a0",
+              "0600"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": true,
+              "waiting": true,
+              "choice": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-choice-row-1",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800832a0",
+              "0600"
+            ],
+            [
+              "0x8008328e",
+              "01"
+            ],
+            [
+              "0x8008329a",
+              "1600"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": true,
+              "waiting": true,
+              "choice": {
+                "row": 1
+              }
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-choice-row-2",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800832a0",
+              "0600"
+            ],
+            [
+              "0x8008328e",
+              "01"
+            ],
+            [
+              "0x8008329a",
+              "2600"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": true,
+              "waiting": true,
+              "choice": {
+                "row": 2
+              }
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-window-1-waiting",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x800832d0",
+              "0600"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": true,
+              "waiting": true,
+              "choice": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialogue-window-2-hypothesis-ignored",
+      "kind": "layer",
+      "call": "dialogue",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x80083300",
+              "0600"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "open": false,
+              "waiting": false,
+              "choice": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "nearby-not-in-field",
+      "kind": "layer",
+      "call": "nearby",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ]
+          ],
+          "expect": {
+            "value": [],
+            "confirmed": false,
+            "reason": "not in field"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nearby-loading",
+      "kind": "layer",
+      "call": "nearby",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965e8",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": [],
+            "confirmed": false,
+            "reason": "not in field"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nearby-npc-and-exit",
+      "kind": "layer",
+      "call": "nearby",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965e8",
+              "0200"
+            ],
+            [
+              "0x800965e0",
+              "0000"
+            ],
+            [
+              "0x8009ac1c",
+              "0200"
+            ],
+            [
+              "0x80074eb0",
+              "00000000"
+            ],
+            [
+              "0x80074eb4",
+              "00000000"
+            ],
+            [
+              "0x80074eb8",
+              "00000000"
+            ],
+            [
+              "0x80074edc",
+              "40"
+            ],
+            [
+              "0x80074f10",
+              "1800"
+            ],
+            [
+              "0x80074f34",
+              "00800200"
+            ],
+            [
+              "0x80074f38",
+              "00a00000"
+            ],
+            [
+              "0x80074f3c",
+              "00000000"
+            ],
+            [
+              "0x80074f96",
+              "3000"
+            ],
+            [
+              "0x800716c4",
+              "00001080"
+            ],
+            [
+              "0x80100038",
+              "1e00f6ff00001e000a0000000000000000002a0000000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000000000000000000000000000000000000000ff7f00000000"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "kind": "exit",
+                "gateway": 0,
+                "to": 42,
+                "dx": 30,
+                "dy": 0,
+                "distance": 30,
+                "inRange": false
+              },
+              {
+                "kind": "npc",
+                "model": 1,
+                "dx": 40,
+                "dy": 10,
+                "distance": 41,
+                "inRange": true,
+                "near": true,
+                "facing": true
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    }
+  ]
+}

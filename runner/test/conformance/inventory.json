@@ -1,0 +1,449 @@
+{
+  "format": 1,
+  "group": "inventory",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "inventory-empty",
+      "kind": "layer",
+      "call": "inventory",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbe0",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ]
+          ],
+          "expect": {
+            "value": [],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "inventory-kinds",
+      "kind": "layer",
+      "call": "inventory",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbe0",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ],
+            [
+              "0x8009cbe0",
+              "0006"
+            ],
+            [
+              "0x8009cbe2",
+              "01c6"
+            ],
+            [
+              "0x8009cbe4",
+              "ffff"
+            ],
+            [
+              "0x8009cbe6",
+              "8002"
+            ],
+            [
+              "0x8009cbe8",
+              "0005"
+            ],
+            [
+              "0x8009cbea",
+              "2003"
+            ],
+            [
+              "0x8009ce5e",
+              "3f0b"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "slot": 0,
+                "index": 0,
+                "quantity": 3,
+                "kind": "item",
+                "number": 0
+              },
+              {
+                "slot": 1,
+                "index": 1,
+                "quantity": 99,
+                "kind": "item",
+                "number": 1
+              },
+              {
+                "slot": 3,
+                "index": 128,
+                "quantity": 1,
+                "kind": "weapon",
+                "number": 0
+              },
+              {
+                "slot": 4,
+                "index": 256,
+                "quantity": 2,
+                "kind": "armor",
+                "number": 0
+              },
+              {
+                "slot": 5,
+                "index": 288,
+                "quantity": 1,
+                "kind": "accessory",
+                "number": 0
+              },
+              {
+                "slot": 319,
+                "index": 319,
+                "quantity": 5,
+                "kind": "accessory",
+                "number": 31
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "materia-inventory",
+      "kind": "layer",
+      "call": "materia",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009ce60",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ],
+            [
+              "0x8009ce60",
+              "00000000"
+            ],
+            [
+              "0x8009ce64",
+              "31dc0500"
+            ],
+            [
+              "0x8009d17c",
+              "4affffff"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "slot": 0,
+                "id": 0,
+                "ap": 0
+              },
+              {
+                "slot": 1,
+                "id": 49,
+                "ap": 1500
+              },
+              {
+                "slot": 199,
+                "id": 74,
+                "ap": 16777215
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "equipment-slot-0",
+      "kind": "layer",
+      "call": "equipment",
+      "args": [
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbdc",
+              "00"
+            ],
+            [
+              "0x8009c754",
+              "01"
+            ],
+            [
+              "0x8009c755",
+              "02"
+            ],
+            [
+              "0x8009c756",
+              "ff"
+            ],
+            [
+              "0x8009c778",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ],
+            [
+              "0x8009c798",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ],
+            [
+              "0x8009c778",
+              "31140000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "record": 0,
+              "weapon": 1,
+              "armor": 2,
+              "accessory": null,
+              "weaponMateria": [
+                {
+                  "id": 49,
+                  "ap": 20
+                },
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ],
+              "armorMateria": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "equipment-accessory",
+      "kind": "layer",
+      "call": "equipment",
+      "args": [
+        1
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbdd",
+              "04"
+            ],
+            [
+              "0x8009c964",
+              "07"
+            ],
+            [
+              "0x8009c965",
+              "03"
+            ],
+            [
+              "0x8009c966",
+              "0c"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "record": 4,
+              "weapon": 7,
+              "armor": 3,
+              "accessory": 12,
+              "weaponMateria": [
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                }
+              ],
+              "armorMateria": [
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                },
+                {
+                  "id": 0,
+                  "ap": 0
+                }
+              ]
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "equipment-empty-slot",
+      "kind": "layer",
+      "call": "equipment",
+      "args": [
+        2
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbde",
+              "ff"
+            ]
+          ],
+          "expect": {
+            "value": null,
+            "confirmed": true,
+            "reason": "empty slot"
+          }
+        }
+      ]
+    },
+    {
+      "id": "equipment-no-record",
+      "kind": "layer",
+      "call": "equipment",
+      "args": [
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbdc",
+              "0a"
+            ]
+          ],
+          "expect": {
+            "value": null,
+            "confirmed": true,
+            "reason": "no record"
+          }
+        }
+      ]
+    },
+    {
+      "id": "decode-item-none",
+      "kind": "pure",
+      "module": "inventory",
+      "call": "decodeItem",
+      "args": [
+        65535
+      ],
+      "expect": null
+    },
+    {
+      "id": "decode-item-weapon",
+      "kind": "pure",
+      "module": "inventory",
+      "call": "decodeItem",
+      "args": [
+        3714
+      ],
+      "expect": {
+        "index": 130,
+        "quantity": 7,
+        "kind": "weapon",
+        "number": 2
+      }
+    },
+    {
+      "id": "decode-materia-none",
+      "kind": "pure",
+      "module": "inventory",
+      "call": "decodeMateria",
+      "args": [
+        4294967295
+      ],
+      "expect": null
+    },
+    {
+      "id": "decode-materia-ap",
+      "kind": "pure",
+      "module": "inventory",
+      "call": "decodeMateria",
+      "args": [
+        3160336
+      ],
+      "expect": {
+        "id": 16,
+        "ap": 12345
+      }
+    }
+  ]
+}

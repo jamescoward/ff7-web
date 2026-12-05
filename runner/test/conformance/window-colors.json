@@ -1,0 +1,220 @@
+{
+  "format": 1,
+  "group": "window-colors",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "window-colors",
+      "kind": "layer",
+      "call": "windowColors",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x80049208",
+              "07"
+            ],
+            [
+              "0x80049209",
+              "1c"
+            ],
+            [
+              "0x8004920a",
+              "31"
+            ],
+            [
+              "0x8004920b",
+              "46"
+            ],
+            [
+              "0x8004920c",
+              "5b"
+            ],
+            [
+              "0x8004920d",
+              "70"
+            ],
+            [
+              "0x8004920e",
+              "85"
+            ],
+            [
+              "0x8004920f",
+              "9a"
+            ],
+            [
+              "0x80049210",
+              "af"
+            ],
+            [
+              "0x80049211",
+              "c4"
+            ],
+            [
+              "0x80049212",
+              "d9"
+            ],
+            [
+              "0x80049213",
+              "ee"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "r": 7,
+                "g": 28,
+                "b": 49
+              },
+              {
+                "r": 70,
+                "g": 91,
+                "b": 112
+              },
+              {
+                "r": 133,
+                "g": 154,
+                "b": 175
+              },
+              {
+                "r": 196,
+                "g": 217,
+                "b": 238
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "window-colors-zero",
+      "kind": "layer",
+      "call": "windowColors",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [],
+          "expect": {
+            "value": [
+              {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "decode-window-colors",
+      "kind": "pure",
+      "module": "window-colors",
+      "call": "decodeWindowColors",
+      "args": [
+        [
+          7,
+          28,
+          49,
+          70,
+          91,
+          112,
+          133,
+          154,
+          175,
+          196,
+          217,
+          238
+        ]
+      ],
+      "expect": [
+        {
+          "r": 7,
+          "g": 28,
+          "b": 49
+        },
+        {
+          "r": 70,
+          "g": 91,
+          "b": 112
+        },
+        {
+          "r": 133,
+          "g": 154,
+          "b": 175
+        },
+        {
+          "r": 196,
+          "g": 217,
+          "b": 238
+        }
+      ]
+    },
+    {
+      "id": "decode-window-colors-short",
+      "kind": "pure",
+      "module": "window-colors",
+      "call": "decodeWindowColors",
+      "args": [
+        [
+          7,
+          28,
+          49,
+          70,
+          91,
+          112,
+          133,
+          154,
+          175,
+          196,
+          217
+        ]
+      ],
+      "expect": null
+    },
+    {
+      "id": "decode-window-colors-out-of-range",
+      "kind": "pure",
+      "module": "window-colors",
+      "call": "decodeWindowColors",
+      "args": [
+        [
+          7,
+          28,
+          49,
+          70,
+          91,
+          112,
+          133,
+          154,
+          175,
+          196,
+          217,
+          256
+        ]
+      ],
+      "expect": null
+    }
+  ]
+}

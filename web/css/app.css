@@ -905,8 +905,8 @@ body {
    line in one large window, a few at a time, and scrolls through them; the
    Yes/No question opens in a small window over it. With the theme the panel
    becomes a grid in that arrangement: the header across the top, the 15
-   files one to a line in a list that scrolls inside itself (in portrait about
-   three show at once, as in the game), the overwrite question below the list
+   files one to a line in a list that scrolls inside itself (in portrait two
+   or three show at once, two with `safe-layout`), the overwrite question below the list
    while it asks, and Use card 1, Back and Hide across the bottom below a
    divider, so they stay in view however far the list is scrolled. File
    labels left-aligned. Same in portrait and landscape, as Item, Equip and
@@ -935,3 +935,26 @@ body {
 #native-save.ff-window .ns-ask { grid-area: ask; }
 #native-save.ff-window .ns-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
 #native-save.ff-window .ns-file { justify-content: flex-start; text-align: left; }
+/* Battle (#288 part 2): the game's battle command window is one column of
+   commands read top to bottom (the cursor's Up/Down order), with labels
+   left-aligned, and its Magic list is three to a line. With the theme, in
+   portrait, the four command rows keep the panel's two rows of height (so the
+   pad does not move when the view changes, as without the theme) but run in
+   columns: rows 0 and 1 down the left column, rows 2 and 3 down the right, so
+   the cursor order reads down each column as in the game. Command and list
+   labels are left-aligned after the pointer's padding. The Magic list is three
+   to a line, as the game's; the Item list stays two to a line (the game's
+   single column would show only two entries in this height). Targeting
+   (Prev, Next, Confirm, Back) is unchanged. Landscape keeps its one row of
+   four in the cropped battle's band (#235). Only grid placement and alignment
+   change; the DOM order (and so the tab order) and every tap path are as
+   without the theme. */
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  .battle-panel.ff-window .bp-commands {
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+  }
+  .battle-panel.ff-window .bp-list[data-list="magic"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .battle-panel.ff-window .bp-commands .bp-btn,
+  .battle-panel.ff-window .bp-list .bp-btn { justify-content: flex-start; text-align: left; }
+}

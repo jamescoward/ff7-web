@@ -199,3 +199,31 @@ Save, battle: one PR each.
 
 ### Next slices
 Battle: one PR.
+
+## Part 2, battle panel (PR #338, 2026-12-05)
+- **Arrangement (agent default).** The game's battle command window is one
+  column of commands, read top to bottom in the cursor's Up/Down order, and
+  its Magic window shows spells three to a line. Without the theme, the panel
+  is two rows of 44 px buttons in every view, so the pad does not move when
+  the view changes (#116, #253). The theme keeps that. In portrait,
+  `.battle-panel.ff-window .bp-commands` flows by column
+  (`grid-auto-flow: column`, two rows): rows 0 and 1 down the left column,
+  rows 2 and 3 down the right, labels left-aligned after the pointer's
+  padding. CSS only: DOM order and tap paths unchanged.
+- **Lists.** The Magic list (`.bp-list[data-list="magic"]`) is three to a line.
+  The Item list stays two to a line: one column, as in the game, would show
+  only two entries in this height. Labels are left-aligned.
+- **Targeting** (Prev, Next, Confirm, Back) is unchanged.
+- **Landscape.** The themed rules are portrait-only, so the cropped battle's
+  one row of four (#235) is unchanged.
+- **Test.** `web/test/panel-layout-battle-browser.test.js` covers the
+  command, targeting, Magic and Item views, with the battle strip and
+  `safe-layout` each on and off, and checks that all four views have one
+  height. Mutation: with the themed block removed, 4 of 5 cases fail.
+- **Save nit fixed:** the Save comment now says two or three files show in
+  portrait (two with `safe-layout`).
+
+### Part 2 is complete
+All six panels have their themed layout. Left for later, if wanted: a
+shorter main menu (#315), and the Save list scrolling itself to the game's
+cursor (JS).

@@ -1,0 +1,522 @@
+{
+  "format": 1,
+  "group": "party",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "party-three",
+      "kind": "layer",
+      "call": "party",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbdc",
+              "00"
+            ],
+            [
+              "0x8009cbdd",
+              "01"
+            ],
+            [
+              "0x8009cbde",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": [
+              0,
+              1,
+              2
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-empty-slots",
+      "kind": "layer",
+      "call": "party",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbdc",
+              "00"
+            ],
+            [
+              "0x8009cbdd",
+              "ff"
+            ],
+            [
+              "0x8009cbde",
+              "ff"
+            ]
+          ],
+          "expect": {
+            "value": [
+              0,
+              null,
+              null
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-hp",
+      "kind": "layer",
+      "call": "partyHp",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009d85c",
+              "3a01"
+            ],
+            [
+              "0x8009dc9c",
+              "0000"
+            ],
+            [
+              "0x8009e0dc",
+              "0f27"
+            ]
+          ],
+          "expect": {
+            "value": [
+              314,
+              0,
+              9999
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-field-slot-0",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x8009cbdc",
+              "01"
+            ],
+            [
+              "0x8009d85c",
+              "c800"
+            ],
+            [
+              "0x8009d85e",
+              "2c01"
+            ],
+            [
+              "0x8009d860",
+              "1400"
+            ],
+            [
+              "0x8009d862",
+              "3200"
+            ],
+            [
+              "0x8009c7cb",
+              "64"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "hp": 200,
+              "maxHp": 300,
+              "mp": 20,
+              "maxMp": 50,
+              "limit": 100,
+              "atb": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-field-slot-1",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        1
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x8009cbdd",
+              "02"
+            ],
+            [
+              "0x8009dc9c",
+              "c900"
+            ],
+            [
+              "0x8009dc9e",
+              "2c01"
+            ],
+            [
+              "0x8009dca0",
+              "1500"
+            ],
+            [
+              "0x8009dca2",
+              "3200"
+            ],
+            [
+              "0x8009c84f",
+              "65"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "hp": 201,
+              "maxHp": 300,
+              "mp": 21,
+              "maxMp": 50,
+              "limit": 101,
+              "atb": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-field-slot-2",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        2
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x8009cbde",
+              "03"
+            ],
+            [
+              "0x8009e0dc",
+              "ca00"
+            ],
+            [
+              "0x8009e0de",
+              "2c01"
+            ],
+            [
+              "0x8009e0e0",
+              "1600"
+            ],
+            [
+              "0x8009e0e2",
+              "3200"
+            ],
+            [
+              "0x8009c8d3",
+              "66"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "hp": 202,
+              "maxHp": 300,
+              "mp": 22,
+              "maxMp": 50,
+              "limit": 102,
+              "atb": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-battle",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        1
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x8009cbdd",
+              "03"
+            ],
+            [
+              "0x8009dc9c",
+              "0100"
+            ],
+            [
+              "0x8009dc9e",
+              "9001"
+            ],
+            [
+              "0x8009dca0",
+              "0000"
+            ],
+            [
+              "0x8009dca2",
+              "0000"
+            ],
+            [
+              "0x800f5e9c",
+              "ff00"
+            ],
+            [
+              "0x800f5c00",
+              "0080"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "hp": 1,
+              "maxHp": 400,
+              "mp": 0,
+              "maxMp": 0,
+              "limit": 255,
+              "atb": 32768
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-guest-no-record",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x8009cbdc",
+              "09"
+            ],
+            [
+              "0x8009d85c",
+              "0a00"
+            ],
+            [
+              "0x8009d85e",
+              "0a00"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "hp": 10,
+              "maxHp": 10,
+              "mp": 0,
+              "maxMp": 0,
+              "limit": null,
+              "atb": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-empty",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        2
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbde",
+              "ff"
+            ]
+          ],
+          "expect": {
+            "value": null,
+            "confirmed": true,
+            "reason": "empty slot"
+          }
+        }
+      ]
+    },
+    {
+      "id": "party-status-out-of-range",
+      "kind": "layer",
+      "call": "partyStatus",
+      "args": [
+        3
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [],
+          "expect": {
+            "value": null,
+            "confirmed": false,
+            "reason": "out of range"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gauges-field",
+      "kind": "pure",
+      "module": "party-gauges",
+      "call": "partyGauges",
+      "args": [
+        {
+          "hp": 200,
+          "maxHp": 300,
+          "mp": 20,
+          "maxMp": 50,
+          "limit": 100,
+          "atb": null
+        }
+      ],
+      "expect": {
+        "hp": {
+          "value": 200,
+          "max": 300,
+          "fraction": 0.6666666666666666
+        },
+        "mp": {
+          "value": 20,
+          "max": 50,
+          "fraction": 0.4
+        },
+        "atb": null,
+        "limit": {
+          "value": 100,
+          "fraction": 0.39215686274509803,
+          "full": false
+        }
+      }
+    },
+    {
+      "id": "gauges-battle-full",
+      "kind": "pure",
+      "module": "party-gauges",
+      "call": "partyGauges",
+      "args": [
+        {
+          "hp": 1,
+          "maxHp": 400,
+          "mp": 0,
+          "maxMp": 0,
+          "limit": 255,
+          "atb": 65535
+        }
+      ],
+      "expect": {
+        "hp": {
+          "value": 1,
+          "max": 400,
+          "fraction": 0.0025
+        },
+        "mp": null,
+        "atb": {
+          "fraction": 1,
+          "full": true
+        },
+        "limit": {
+          "value": 255,
+          "fraction": 1,
+          "full": true
+        }
+      }
+    },
+    {
+      "id": "gauges-over-max",
+      "kind": "pure",
+      "module": "party-gauges",
+      "call": "partyGauges",
+      "args": [
+        {
+          "hp": 500,
+          "maxHp": 400,
+          "mp": null,
+          "maxMp": 50,
+          "limit": 300,
+          "atb": 70000
+        }
+      ],
+      "expect": {
+        "hp": {
+          "value": 500,
+          "max": 400,
+          "fraction": 1
+        },
+        "mp": null,
+        "atb": {
+          "fraction": 1,
+          "full": true
+        },
+        "limit": {
+          "value": 300,
+          "fraction": 1,
+          "full": true
+        }
+      }
+    },
+    {
+      "id": "gauges-null",
+      "kind": "pure",
+      "module": "party-gauges",
+      "call": "partyGauges",
+      "args": [
+        null
+      ],
+      "expect": null
+    }
+  ]
+}

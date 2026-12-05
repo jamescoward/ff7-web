@@ -1,0 +1,643 @@
+{
+  "format": 1,
+  "group": "mode",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "mode-state-1-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-2-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "battle",
+              "raw": 2,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-3-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0300"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "world",
+              "raw": 3,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-5-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "menu",
+              "raw": 5,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-6-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0600"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "minigame",
+              "raw": 6,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-0-prev-0",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0000"
+            ],
+            [
+              "0x800965ec",
+              "0000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "unknown",
+              "raw": 0,
+              "previous": "none"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-4-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0400"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "unknown",
+              "raw": 4,
+              "previous": "field"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-7-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0700"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "unknown",
+              "raw": 7,
+              "previous": "field"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state--1-prev-1",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "ffff"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "unknown",
+              "raw": -1,
+              "previous": "field"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-1-prev-3",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0300"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "world"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-state-1-prev-4",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0400"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "unknown"
+            },
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-movie-advancing",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": 1000,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0000"
+            ],
+            [
+              "0x80071740",
+              "64000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1015,
+          "mem": [
+            [
+              "0x80071740",
+              "68000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "movie",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1030,
+          "mem": [
+            [
+              "0x80071740",
+              "6c000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "movie",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-movie-still",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": 1000,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0000"
+            ],
+            [
+              "0x80071740",
+              "64000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1015,
+          "mem": [],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1030,
+          "mem": [],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-movie-in-battle-is-battle",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": 1000,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800965ec",
+              "0100"
+            ],
+            [
+              "0x80071740",
+              "64000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "battle",
+              "raw": 2,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1015,
+          "mem": [
+            [
+              "0x80071740",
+              "68000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "battle",
+              "raw": 2,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1030,
+          "mem": [
+            [
+              "0x80071740",
+              "6c000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "battle",
+              "raw": 2,
+              "previous": "field"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "mode-movie-out-of-span",
+      "kind": "layer",
+      "call": "mode",
+      "args": [],
+      "steps": [
+        {
+          "frame": 1000,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x800965ec",
+              "0000"
+            ],
+            [
+              "0x80071740",
+              "64000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        },
+        {
+          "frame": 1061,
+          "mem": [
+            [
+              "0x80071740",
+              "68000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "mode": "field",
+              "raw": 1,
+              "previous": "none"
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "naming-open",
+      "kind": "layer",
+      "call": "naming",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x8009abf5",
+              "06"
+            ]
+          ],
+          "expect": {
+            "value": true,
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "naming-other-cmd",
+      "kind": "layer",
+      "call": "naming",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x8009abf5",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": false,
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "naming-in-field",
+      "kind": "layer",
+      "call": "naming",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ],
+            [
+              "0x8009abf5",
+              "06"
+            ]
+          ],
+          "expect": {
+            "value": false,
+            "confirmed": true
+          }
+        }
+      ]
+    }
+  ]
+}

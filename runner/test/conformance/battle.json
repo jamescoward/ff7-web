@@ -1,0 +1,753 @@
+{
+  "format": 1,
+  "group": "battle",
+  "generatedBy": "tools/conformance/generate.js",
+  "exe": "a95e8b16b97071203b953bb81a33980509262f30",
+  "cases": [
+    {
+      "id": "battle-input-not-in-battle",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": null,
+              "row": null,
+              "targeting": null
+            },
+            "confirmed": true,
+            "reason": "not in battle"
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-input-no-menu",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "ffff"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": null,
+              "row": null,
+              "targeting": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-input-command",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0100"
+            ],
+            [
+              "0x800f38a0",
+              "01"
+            ],
+            [
+              "0x800f92ff",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": 1,
+              "row": 2,
+              "targeting": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-input-target",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0000"
+            ],
+            [
+              "0x800f38a0",
+              "00"
+            ],
+            [
+              "0x800f90bf",
+              "00"
+            ],
+            [
+              "0x800f38a9",
+              "04"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": 0,
+              "row": 0,
+              "targeting": {
+                "index": 4
+              }
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-input-actor-out-of-range",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0100"
+            ],
+            [
+              "0x800f38a0",
+              "03"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": null,
+              "row": null,
+              "targeting": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-input-list-open",
+      "kind": "layer",
+      "call": "battleInput",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0600"
+            ],
+            [
+              "0x800f38a0",
+              "00"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": null,
+              "row": null,
+              "targeting": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-none",
+      "kind": "layer",
+      "call": "battleList",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0100"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": null,
+              "list": null,
+              "index": null,
+              "row": null,
+              "offset": null,
+              "column": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-magic",
+      "kind": "layer",
+      "call": "battleList",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0600"
+            ],
+            [
+              "0x800f38a0",
+              "00"
+            ],
+            [
+              "0x800f90e3",
+              "01"
+            ],
+            [
+              "0x800f90da",
+              "0200"
+            ],
+            [
+              "0x800f90e2",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": 0,
+              "list": "magic",
+              "index": 11,
+              "row": 1,
+              "offset": 2,
+              "column": 2
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-item",
+      "kind": "layer",
+      "call": "battleList",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0500"
+            ],
+            [
+              "0x800f38a0",
+              "00"
+            ],
+            [
+              "0x800f90d1",
+              "02"
+            ],
+            [
+              "0x800f90c8",
+              "0500"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": 0,
+              "list": "item",
+              "index": 7,
+              "row": 2,
+              "offset": 5,
+              "column": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-hypothesis-actor",
+      "kind": "layer",
+      "call": "battleList",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0200"
+            ],
+            [
+              "0x800f3896",
+              "0500"
+            ],
+            [
+              "0x800f38a0",
+              "01"
+            ],
+            [
+              "0x800f9311",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "actor": 1,
+              "list": "item",
+              "index": null,
+              "row": null,
+              "offset": null,
+              "column": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-entries-magic",
+      "kind": "layer",
+      "call": "battleListEntries",
+      "args": [
+        "magic",
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009d954",
+              "ff"
+            ],
+            [
+              "0x8009d95c",
+              "ff"
+            ],
+            [
+              "0x8009d964",
+              "ff"
+            ],
+            [
+              "0x8009d96c",
+              "ff"
+            ],
+            [
+              "0x8009d974",
+              "ff"
+            ],
+            [
+              "0x8009d97c",
+              "ff"
+            ],
+            [
+              "0x8009d984",
+              "ff"
+            ],
+            [
+              "0x8009d98c",
+              "ff"
+            ],
+            [
+              "0x8009d994",
+              "ff"
+            ],
+            [
+              "0x8009d99c",
+              "ff"
+            ],
+            [
+              "0x8009d9a4",
+              "ff"
+            ],
+            [
+              "0x8009d9ac",
+              "ff"
+            ],
+            [
+              "0x8009d9b4",
+              "ff"
+            ],
+            [
+              "0x8009d9bc",
+              "ff"
+            ],
+            [
+              "0x8009d9c4",
+              "ff"
+            ],
+            [
+              "0x8009d9cc",
+              "ff"
+            ],
+            [
+              "0x8009d9d4",
+              "ff"
+            ],
+            [
+              "0x8009d9dc",
+              "ff"
+            ],
+            [
+              "0x8009d9e4",
+              "ff"
+            ],
+            [
+              "0x8009d9ec",
+              "ff"
+            ],
+            [
+              "0x8009d9f4",
+              "ff"
+            ],
+            [
+              "0x8009d9fc",
+              "ff"
+            ],
+            [
+              "0x8009da04",
+              "ff"
+            ],
+            [
+              "0x8009da0c",
+              "ff"
+            ],
+            [
+              "0x8009da14",
+              "ff"
+            ],
+            [
+              "0x8009da1c",
+              "ff"
+            ],
+            [
+              "0x8009da24",
+              "ff"
+            ],
+            [
+              "0x8009da2c",
+              "ff"
+            ],
+            [
+              "0x8009da34",
+              "ff"
+            ],
+            [
+              "0x8009da3c",
+              "ff"
+            ],
+            [
+              "0x8009da44",
+              "ff"
+            ],
+            [
+              "0x8009da4c",
+              "ff"
+            ],
+            [
+              "0x8009da54",
+              "ff"
+            ],
+            [
+              "0x8009da5c",
+              "ff"
+            ],
+            [
+              "0x8009da64",
+              "ff"
+            ],
+            [
+              "0x8009da6c",
+              "ff"
+            ],
+            [
+              "0x8009da74",
+              "ff"
+            ],
+            [
+              "0x8009da7c",
+              "ff"
+            ],
+            [
+              "0x8009da84",
+              "ff"
+            ],
+            [
+              "0x8009da8c",
+              "ff"
+            ],
+            [
+              "0x8009da94",
+              "ff"
+            ],
+            [
+              "0x8009da9c",
+              "ff"
+            ],
+            [
+              "0x8009daa4",
+              "ff"
+            ],
+            [
+              "0x8009daac",
+              "ff"
+            ],
+            [
+              "0x8009dab4",
+              "ff"
+            ],
+            [
+              "0x8009dabc",
+              "ff"
+            ],
+            [
+              "0x8009dac4",
+              "ff"
+            ],
+            [
+              "0x8009dacc",
+              "ff"
+            ],
+            [
+              "0x8009dad4",
+              "ff"
+            ],
+            [
+              "0x8009dadc",
+              "ff"
+            ],
+            [
+              "0x8009dae4",
+              "ff"
+            ],
+            [
+              "0x8009daec",
+              "ff"
+            ],
+            [
+              "0x8009daf4",
+              "ff"
+            ],
+            [
+              "0x8009dafc",
+              "ff"
+            ],
+            [
+              "0x8009d954",
+              "00"
+            ],
+            [
+              "0x8009d964",
+              "09"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "index": 0,
+                "id": 0
+              },
+              {
+                "index": 2,
+                "id": 9
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-entries-magic-hypothesis",
+      "kind": "layer",
+      "call": "battleListEntries",
+      "args": [
+        "magic",
+        1
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [],
+          "expect": {
+            "value": [],
+            "confirmed": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-entries-item",
+      "kind": "layer",
+      "call": "battleListEntries",
+      "args": [
+        "item",
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009cbe0",
+              "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            ],
+            [
+              "0x8009cbe0",
+              "0006"
+            ],
+            [
+              "0x8009cbe2",
+              "0504"
+            ],
+            [
+              "0x801671ba",
+              "03"
+            ],
+            [
+              "0x801671c0",
+              "02"
+            ]
+          ],
+          "expect": {
+            "value": [
+              {
+                "index": 0,
+                "count": 3,
+                "item": {
+                  "index": 0,
+                  "kind": "item",
+                  "number": 0
+                }
+              },
+              {
+                "index": 1,
+                "count": 2,
+                "item": {
+                  "index": 5,
+                  "kind": "item",
+                  "number": 5
+                }
+              }
+            ],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-entries-unknown",
+      "kind": "layer",
+      "call": "battleListEntries",
+      "args": [
+        "summon",
+        0
+      ],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [],
+          "expect": {
+            "value": [],
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle-list-index-magic",
+      "kind": "pure",
+      "module": "battle-lists",
+      "call": "battleListIndex",
+      "args": [
+        "magic",
+        {
+          "row": 1,
+          "offset": 2,
+          "column": 2
+        }
+      ],
+      "expect": 11
+    },
+    {
+      "id": "battle-list-index-item",
+      "kind": "pure",
+      "module": "battle-lists",
+      "call": "battleListIndex",
+      "args": [
+        "item",
+        {
+          "row": 2,
+          "offset": 5,
+          "column": 0
+        }
+      ],
+      "expect": 7
+    }
+  ]
+}

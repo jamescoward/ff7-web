@@ -171,7 +171,7 @@ Battle, Materia, Save: one PR each.
 ### Next slices
 Save, battle: one PR each.
 
-## Part 2, Save panel (PR pending, 2026-12-05)
+## Part 2, Save panel (PR #337, 2026-12-05)
 - **Arrangement (agent default).** The game's Save screen lists its data
   files one to a line in one large window, a few at a time, and scrolls; the
   Yes/No question opens in a small window over it. `#native-save.ff-window`

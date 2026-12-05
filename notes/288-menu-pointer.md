@@ -170,3 +170,32 @@ Battle, Materia, Save: one PR each.
 
 ### Next slices
 Save, battle: one PR each.
+
+## Part 2, Save panel (PR #337, 2026-12-05)
+- **Arrangement (agent default).** The game's Save screen lists its data
+  files one to a line in one large window, a few at a time, and scrolls; the
+  Yes/No question opens in a small window over it. `#native-save.ff-window`
+  is a one-column grid: `.ns-head` across the top (divider), `.ns-files` (the
+  15 files one to a line, file order) in a row that takes the remaining
+  height and scrolls inside itself, `.ns-ask` below it while it asks, and
+  `.ns-nav` (Use card 1, Back, Hide) across the bottom below a divider. The
+  panel itself no longer scrolls, so Back and Hide stay in view however far
+  the list is scrolled. CSS only: DOM order and tap paths unchanged.
+- **Question in its own row, not over the list.** Overlaying it like the
+  game's window would cover file rows (overlapping targets). Cost: in
+  portrait with `safe-layout`, two files show at once, and one while the
+  question asks (portrait without `safe-layout` and landscape show about
+  three).
+- **Labels left-aligned** after the pointer's padding.
+- **Landscape:** the panel already started below the top bar (#257).
+- **Test.** `web/test/panel-layout-save-browser.test.js`: files one to a line
+  in order, the list scrolls and the panel does not, the nav row stays inside
+  the panel's bottom edge before and after scrolling to file 15 (the reviewer
+  note from the Materia slice), targets and overlaps where shown. Mutation:
+  with the themed list left three to a line, 4/6 fail.
+- **Open for Tier 3 / later:** the list does not scroll itself to the game's
+  cursor while a plan runs (that is JS, outside this slice's CSS-only
+  scope); a later slice could call `scrollIntoView` on the cursor row.
+
+### Next slices
+Battle: one PR.

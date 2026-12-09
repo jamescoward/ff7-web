@@ -1,0 +1,3 @@
+# 3DS cross-build (ports/3ds/build.sh)
+/.src/
+/dist/

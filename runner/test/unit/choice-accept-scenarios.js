@@ -44,13 +44,13 @@ const SETTLE = [
   { wait: { until: { mem: 'loading', equals: 2 }, timeout: 3600 } },
   { wait: { frames: 30 } },
 ];
-const LOAD = [
+export const LOAD = [
   { wait: { until: { mem: 'game_state', equals: 1 }, timeout: 3600, press: { buttons: ['circle'], every: 30, hold: 4 } } },
   ...SETTLE,
 ];
 const circle = [{ buttons: ['circle'], frames: 4 }, { wait: { frames: 56 } }];
 // The sixth budget's world entry (#140's 7i timing): enters field 335 every time (16 of 16 probes).
-const ENTER = [
+export const ENTER = [
   { wait: { until: { mem: 'game_state', equals: 3 }, timeout: 3600, press: { buttons: ['circle'], every: 30, hold: 4 } } },
   { wait: { frames: 600 } },
   ...circle, ...circle, ...circle, ...circle,
@@ -65,7 +65,7 @@ export const CANDIDATES = Object.freeze([
   { id: 'hall-3', save: 'disc1-mds7-w1', world: false, field: 148, model: 3, window: 2 },
 ]);
 
-const memoryFor = (c) => {
+export const memoryFor = (c) => {
   const base = WINDOW_DATA + c.window * WINDOW_SIZE;
   const which = c.window === 0 ? ' (semantic/addresses.js dialogPointer/dialogPointerY are window 0\'s)' : '';
   return {
@@ -78,8 +78,8 @@ const memoryFor = (c) => {
   };
 };
 
-const routeStop = (c) => ({ route: { to: { model: c.model }, ...ROUTE, battle: BATTLE, meshFallback: true, ask: 'stop', report: { outcome: 'o', ask: 'a' } } });
-const press = (b) => [{ buttons: [b], frames: 4 }, { wait: { frames: 16 } }];
+export const routeStop = (c) => ({ route: { to: { model: c.model }, ...ROUTE, battle: BATTLE, meshFallback: true, ask: 'stop', report: { outcome: 'o', ask: 'a' } } });
+export const press = (b) => [{ buttons: [b], frames: 4 }, { wait: { frames: 16 } }];
 
 const STEPS = {
   // Attempt 3 read y 22 (line 1), 38 after Down and 22 after Up for both candidates; the confirmation pins them.

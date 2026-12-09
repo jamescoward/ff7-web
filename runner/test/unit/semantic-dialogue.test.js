@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { ADDRESS_TABLE, DIALOG_STATE_ENTRIES, EXE_USA_SHA1, makeTable, validateTable } from '../../../semantic/addresses.js';
+import { ADDRESS_TABLE, DIALOG_STATE_ENTRIES, EXE_USA_SHA1, FIELD_ASK, decodeAsk, makeTable, validateTable } from '../../../semantic/addresses.js';
 import { dialogueTapButton } from '../../../semantic/controls.js';
 import { createSemantic } from '../../../semantic/layer.js';
 
@@ -65,7 +65,7 @@ describe('dialogue reader', () => {
   test('a choice waiting in state 6 (pointer entries confirmed): row from pointerY = row * 16 + 6', async () => {
     for (const [pointerY, row] of [[6, 0], [22, 1], [38, 2], [54, 3]]) {
       const { s } = setup({ state: 6, pointer: 1, pointerY, table: POINTER_CONFIRMED });
-      assert.deepEqual((await s.dialogue()).value, { open: true, waiting: true, choice: { row } });
+      assert.deepEqual((await s.dialogue()).value, { open: true, waiting: true, choice: { row, first: null, last: null } });
     }
   });
 
@@ -76,7 +76,7 @@ describe('dialogue reader', () => {
     // Tier 2 (save-boot-37a/b-choice-kalm-8): pointerY 22 when the choice opens (row 1), 38 after Down (row 2).
     for (const [pointerY, row] of [[22, 1], [38, 2]]) {
       const { s } = setup({ state: 6, pointer: 1, pointerY });
-      assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row } }, confirmed: true });
+      assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row, first: null, last: null } }, confirmed: true });
     }
     // A plain message (pointer 0) still reports no choice.
     const { s } = setup({ state: 6, pointer: 0, pointerY: 22 });
@@ -172,5 +172,113 @@ describe('dialogue reader, windows 1-3 (#224)', () => {
 
   test('a waiting window 1 gives the dialogue tap its Circle', async () => {
     assert.equal(dialogueTapButton(await setupWindows({ state1: 6, table: WINDOW1_CONFIRMED }).s.dialogue()), 'circle');
+  });
+});
+
+// #328: a choice's option range, from the ask opcode at the script position
+// of window 0's entity. Synthetic memory: an invented script section holding
+// one ask-shaped record; nothing from the game.
+const WINDOW_ENTITY = 0x8326c; // g_WindowToEntity[4]
+const SCRIPT_PC = 0x831fc; // u16 g_FieldScriptPC[48]
+const SCRIPTS = 0x9c6dc; // g_FieldScripts (pointer)
+const SCRIPT_BASE = 0x80120000;
+const RANGE_NAMES = ['windowEntity', 'fieldScriptPc', 'fieldScripts'];
+/** The shipped table with these script entries confirmed and the other RANGE_NAMES hypotheses. */
+const confirmedTable = (names) => makeTable(EXE_USA_SHA1, ADDRESS_TABLE.entries.map((e) => {
+  const { exe, ...rest } = e;
+  if (names.includes(e.name)) return { ...rest, status: 'confirmed', scenario: 'synthetic' };
+  if (RANGE_NAMES.includes(e.name)) { const { scenario, ...h } = rest; return { ...h, status: 'hypothesis' }; }
+  return rest;
+}));
+const RANGE_CONFIRMED = confirmedTable(RANGE_NAMES);
+
+function setupAsk({ entity = 5, pc = 0x1234, record = [0x48, 0x00, 0x00, 0x07, 1, 3], table = RANGE_CONFIRMED, pointerY = 22, state = 6, pointer = 1, base = SCRIPT_BASE } = {}) {
+  const bytes = new Uint8Array(0x200000);
+  const view = new DataView(bytes.buffer);
+  view.setInt16(STATE, state, true);
+  bytes[POINTER] = pointer;
+  view.setInt16(POINTER_Y, pointerY, true);
+  bytes[WINDOW_ENTITY] = entity;
+  if (entity < 48) view.setUint16(SCRIPT_PC + 2 * entity, pc, true);
+  view.setUint32(SCRIPTS, base, true);
+  const at = (base + pc) & 0x1fffff;
+  if (at + record.length <= bytes.length) bytes.set(record, at);
+  const reads = [];
+  const backend = { readMem: (a, l) => { reads.push([a, l]); return bytes.subarray(a & 0x1fffff, (a & 0x1fffff) + l); } };
+  return { s: createSemantic({ backend, exeSha1: EXE_USA_SHA1, table }), reads };
+}
+
+describe('dialogue choice range (#328)', () => {
+  test('the shipped table has the three script entries at the reference addresses', () => {
+    const byName = Object.fromEntries(ADDRESS_TABLE.entries.map((e) => [e.name, e]));
+    assert.equal(byName.windowEntity.address, 0x8008326c);
+    assert.equal(byName.windowEntity.count, 4);
+    assert.equal(byName.fieldScriptPc.address, 0x800831fc);
+    assert.equal(byName.fieldScriptPc.type, 'u16');
+    assert.equal(byName.fieldScriptPc.count, 48);
+    assert.equal(byName.fieldScripts.address, 0x8009c6dc);
+    assert.equal(byName.fieldScripts.type, 'u32');
+    assert.deepEqual(FIELD_ASK, { opcode: 0x48, window: 2, first: 4, last: 5, size: 6 });
+  });
+
+  test('with the shipped table the script entries are confirmed (#328, save-boot-38a/b), so a waiting choice reports its range', async () => {
+    const byName = Object.fromEntries(ADDRESS_TABLE.entries.map((e) => [e.name, e]));
+    for (const n of RANGE_NAMES) assert.equal(byName[n].status, 'confirmed', n);
+    // Tier 2 at both choices: first 1, last 2; pointerY 22 at the opening, 38 on the last option.
+    for (const [pointerY, row] of [[22, 1], [38, 2]]) {
+      const { s } = setupAsk({ table: ADDRESS_TABLE, record: [0x48, 0x00, 0x00, 0x07, 1, 2], pointerY });
+      assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row, first: 1, last: 2 } }, confirmed: true });
+    }
+  });
+
+  test('decodeAsk: an ask for the window gives { first, last }; anything else null', () => {
+    assert.deepEqual(decodeAsk(Uint8Array.of(0x48, 0, 0, 7, 1, 3), 0), { first: 1, last: 3 });
+    assert.deepEqual(decodeAsk(Uint8Array.of(0x48, 0, 2, 7, 2, 2), 2), { first: 2, last: 2 });
+    assert.equal(decodeAsk(Uint8Array.of(0x40, 0, 0, 7, 1, 3), 0), null, 'not the ask opcode');
+    assert.equal(decodeAsk(Uint8Array.of(0x48, 0, 2, 7, 1, 3), 0), null, 'an ask for another window');
+    assert.equal(decodeAsk(Uint8Array.of(0x48, 0, 0, 7, 3, 1), 0), null, 'first after last');
+    assert.equal(decodeAsk(Uint8Array.of(0x48, 0, 0, 7, 1), 0), null, 'too short');
+    assert.equal(decodeAsk(null, 0), null);
+  });
+
+  test('with the script entries confirmed: { row, first, last } from the ask at the owner\'s script position', async () => {
+    const { s, reads } = setupAsk();
+    assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row: 1, first: 1, last: 3 } }, confirmed: true });
+    // window 0's entity, then that entity's position, then the pointer, then the 6 opcode bytes.
+    assert.deepEqual(reads.slice(-4), [[0x8008326c, 1], [0x800831fc + 2 * 5, 2], [0x8009c6dc, 4], [SCRIPT_BASE + 0x1234, 6]]);
+    const two = await setupAsk({ record: [0x48, 0x00, 0x00, 0x03, 2, 3], pointerY: 54 }).s.dialogue();
+    assert.deepEqual(two.value.choice, { row: 3, first: 2, last: 3 });
+  });
+
+  test('first and last are null when the bytes at the position are not an ask for window 0', async () => {
+    for (const record of [[0x40, 0, 0, 7, 1, 3], [0x48, 0, 1, 7, 1, 3]]) {
+      assert.deepEqual((await setupAsk({ record }).s.dialogue()).value.choice, { row: 1, first: null, last: null }, record.join(','));
+    }
+  });
+
+  test('first and last are null when no entity owns the window, or the entity is out of range', async () => {
+    assert.deepEqual((await setupAsk({ entity: 0xff }).s.dialogue()).value.choice, { row: 1, first: null, last: null });
+    assert.deepEqual((await setupAsk({ entity: 48 }).s.dialogue()).value.choice, { row: 1, first: null, last: null });
+  });
+
+  test('first and last are null when the script position is outside main RAM', async () => {
+    assert.deepEqual((await setupAsk({ base: 0, pc: 0x10 }).s.dialogue()).value.choice, { row: 1, first: null, last: null });
+  });
+
+  test('first and last are null while any script entry is a hypothesis, and nothing past the pointer is read', async () => {
+    for (const name of RANGE_NAMES) {
+      const table = confirmedTable(RANGE_NAMES.filter((n) => n !== name));
+      const { s, reads } = setupAsk({ table });
+      assert.deepEqual((await s.dialogue()).value.choice, { row: 1, first: null, last: null }, `${name} a hypothesis`);
+      assert.ok(!reads.some(([a]) => a === 0x8008326c || a === 0x8009c6dc), `${name}: no script reads`);
+    }
+  });
+
+  test('no choice (plain message, or not in state 6): no script reads', async () => {
+    for (const opts of [{ pointer: 0 }, { state: 7 }]) {
+      const { s, reads } = setupAsk(opts);
+      assert.equal((await s.dialogue()).value.choice, null);
+      assert.ok(!reads.some(([a]) => a === 0x8008326c), JSON.stringify(opts));
+    }
   });
 });

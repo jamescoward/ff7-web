@@ -23,7 +23,7 @@ import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
 import { decodeWindowColors } from './window-colors.js';
 import { sha1HexSync } from './sha1.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES } from './addresses.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -192,6 +192,31 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       confirmed &&= valueConfirmed(e, values[name]);
     }
     return { values, confirmed };
+  }
+
+  /**
+   * #328: { first, last } of the ask waiting in a window, or null: when an
+   * entry is missing or not confirmed, a read fails, no entity owns the
+   * window, or the bytes at its script position are not an ask for it.
+   */
+  async function askRange(win) {
+    const names = ['windowEntity', 'fieldScriptPc', 'fieldScripts'];
+    if (!names.every((n) => entries.get(n)?.status === 'confirmed')) return null;
+    const w = await read(['windowEntity'], win);
+    if (!w.values) return null;
+    const entity = w.values.windowEntity;
+    if (entity === WINDOW_NO_ENTITY) return null;
+    const pc = await read(['fieldScriptPc'], entity);
+    if (!pc.values) return null;
+    const base = await read(['fieldScripts']);
+    if (!base.values) return null;
+    const at = base.values.fieldScripts + pc.values.fieldScriptPc;
+    if (at < 0x80000000 || at + FIELD_ASK.size > 0x80200000) return null;
+    try {
+      return decodeAsk(await backend.readMem(at, FIELD_ASK.size), win);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -423,6 +448,11 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
      * #224: windows 1-3 are read too once their state entry is confirmed
      * (a field script names the window it opens); open and waiting then hold
      * when any read window is. choice still comes from window 0 only.
+     * #328: choice is { row, first, last }: first and last are the window
+     * lines of the first and last option, read from the ask opcode at the
+     * script position of the entity that owns window 0 (FIELD_ASK). They
+     * are null unless windowEntity, fieldScriptPc and fieldScripts are all
+     * confirmed and the bytes there are an ask for window 0.
      */
     async dialogue() {
       const names = DIALOG_STATE_ENTRIES.filter((n, i) => i === 0 || entries.get(n)?.status === 'confirmed');
@@ -437,7 +467,12 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       if (raw === WINDOW_TXT_DONE && pointerConfirmed) {
         const p = await read(['dialogPointer', 'dialogPointerY']);
         if (p.values && p.confirmed && p.values.dialogPointer === 1) {
-          choice = { row: Math.floor((p.values.dialogPointerY - WINDOW_POINTER_Y0) / WINDOW_LINE_HEIGHT) };
+          const range = await askRange(0);
+          choice = {
+            row: Math.floor((p.values.dialogPointerY - WINDOW_POINTER_Y0) / WINDOW_LINE_HEIGHT),
+            first: range?.first ?? null,
+            last: range?.last ?? null,
+          };
         }
       }
       return { value: { open, waiting, choice }, confirmed: s.confirmed };

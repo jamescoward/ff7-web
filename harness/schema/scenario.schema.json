@@ -222,6 +222,16 @@
           "type": "string",
           "pattern": "^0x[0-9a-fA-F]{1,4}$"
         },
+        "index": {
+          "description": "Format 2 only (#328): the location moves by the value of another named u8 or u16 location (mem) times stride, read again each time the location is read; with deref, after the deref. Only for u8/u16/u32. At most 3 indexes in a chain, no cycles. When the index is missing, or the moved location is not in main RAM, the value is missing, as for deref.",
+          "type": "object",
+          "required": ["mem", "stride"],
+          "additionalProperties": false,
+          "properties": {
+            "mem": { "type": "string" },
+            "stride": { "type": "integer", "minimum": 1, "maximum": 4 }
+          }
+        },
         "type": { "enum": ["u8", "u16", "u32", "bytes"] },
         "len": {
           "description": "Length for type bytes.",

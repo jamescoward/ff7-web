@@ -219,7 +219,9 @@
               "open": true,
               "waiting": true,
               "choice": {
-                "row": 1
+                "row": 1,
+                "first": null,
+                "last": null
               }
             },
             "confirmed": true
@@ -254,7 +256,9 @@
               "open": true,
               "waiting": true,
               "choice": {
-                "row": 2
+                "row": 2,
+                "first": null,
+                "last": null
               }
             },
             "confirmed": true

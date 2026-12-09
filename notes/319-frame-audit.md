@@ -33,3 +33,39 @@ Test: `runner/test/unit/semantic-poll-rate.test.js` (executor timeouts and
 the naming plan at every 1, 4 and 15 frames). A mutation check with the old
 executor fails its "never reads" case (stopped on frame 117 instead of 33
 when stepped every 4 frames).
+
+## 2. Per-frame cost
+
+`runner/test/unit/semantic-read-budget.test.js` counts `readMem` calls and
+bytes against a fake backend (synthetic image, gate on). Measured on
+2026-12-09 and recorded as the budget:
+
+| Work | Calls | Bytes |
+|---|---|---|
+| `mode()` (gameState, prevGameState, movieFrame) | 3 | 8 |
+| Debug overlay sample (`web/js/overlay-state.js` `sampleState`: mode, fieldId, playerPosition, menuCursor, party, partyHp) | 14 | 30 |
+
+The same in field, battle, world and menu, and `mode()` costs the same on
+every frame when polled every frame (the movie window adds no reads). The
+test fails if either number rises, and also if it falls without the budget
+being lowered (so the next rise is caught). A planted extra read per call
+fails it. 17 reads of 38 bytes a frame is far below anything that matters
+on a New 3DS; the point is to notice growth.
+
+## 3. No Web Crypto
+
+`semantic/sha1.js` is an original SHA-1 from FIPS 180-4 §6.1 (GPL-2.0-or-
+later, like the rest of the project; no code taken from elsewhere).
+`layer.js` `sha1Hex` calls it, keeping its async signature for
+`bootExeSha1`, `activateSemantic` and `web/js/disc-gate.js`. The purity
+test now has no exceptions (and asserts that). Known answers: FIPS 180's
+"abc", the 448- and 896-bit messages, one million "a", and agreement with
+`node:crypto` at every length 0..200 and around 1 KiB and 64 KiB block
+boundaries. The existing gate tests in `semantic.test.js` pass unchanged.
+
+Speed: about 300 KB hashes in well under a second in Node (measured in the
+`300_001`-byte case of the unit test); the PS1 boot executable is of that
+order. Not measured on an iPhone; the gate runs once per disc import.
+
+`tools/semantic-json/export.js` lists `sha1` among the modules with no JSON
+(functions only, not FF7 knowledge), as its unit test requires.

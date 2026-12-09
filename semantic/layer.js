@@ -22,18 +22,18 @@ import { fieldUnits, nearbyFrom } from './nearby.js';
 import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex } from './battle-lists.js';
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
 import { decodeWindowColors } from './window-colors.js';
+import { sha1HexSync } from './sha1.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
 
-const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-
-/** SHA-1 of bytes as lower-case hex (Web Crypto: Node 22+, browsers in a secure context). */
+/**
+ * SHA-1 of bytes as lower-case hex. Pure JS (./sha1.js, #319), so it needs
+ * no Web Crypto or secure context; still async, as callers await it.
+ */
 export async function sha1Hex(bytes) {
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new Error('SHA-1 needs Web Crypto (a secure context)');
-  return hex(new Uint8Array(await subtle.digest('SHA-1', bytes)));
+  return sha1HexSync(bytes);
 }
 
 /**
@@ -889,7 +889,7 @@ export async function activateSemantic({ iso, backend, table = ADDRESS_TABLE }) 
   try {
     exeSha1 = await bootExeSha1(iso);
   } catch {
-    // unreadable disc or no Web Crypto: the layer stays off
+    // unreadable disc: the layer stays off
   }
   return createSemantic({ backend, exeSha1, table });
 }

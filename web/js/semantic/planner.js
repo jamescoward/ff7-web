@@ -132,7 +132,8 @@ export function planFrames(plan) {
  *                      'stuck'    the cursor still read the previous row
  *                                 timing.settle frames after the release
  *                      'unread'   the cursor could not be read for
- *                                 timing.settle frames in a row
+ *                                 timing.settle frames in a row (counted
+ *                                 by frame number, #319)
  *                      'frame'    frame numbers went backwards
  * After 'done' or 'failed' the result stays the same.
  */
@@ -143,7 +144,7 @@ export function createPlanExecutor(plan) {
   let index = 0; // the step being run
   let since = 0; // the frame the current phase started on (its first frame is since + 1)
   let lastFrame = null;
-  let unread = 0;
+  let unreadFrom = null; // the first frame of the current run of unread cursors (#319: frames, not calls)
   let prev = plan.from; // the row before the current step
   let result = null;
 
@@ -176,12 +177,23 @@ export function createPlanExecutor(plan) {
       lastFrame = frame;
       const read = typeof cursor === 'number' && Number.isFinite(cursor);
 
+      // Unread for `settle` frames in a row while the cursor is checked (at
+      // the start and while settling), counted by frame number so the
+      // timeout does not depend on how often step() is called (#319).
+      let unreadTooLong = false;
+      if (state === 'start' || state === 'settle') {
+        if (read) unreadFrom = null;
+        else {
+          if (unreadFrom === null) unreadFrom = frame;
+          unreadTooLong = frame - unreadFrom + 1 >= settle;
+        }
+      }
+
       if (state === 'start') {
         if (!read) {
-          if (++unread >= settle) return finish('failed', { reason: 'unread', step: 0, expected: plan.from, actual: null, frame });
+          if (unreadTooLong) return finish('failed', { reason: 'unread', step: 0, expected: plan.from, actual: null, frame });
           return running(0);
         }
-        unread = 0;
         if (cursor !== plan.from) return finish('failed', { reason: 'start', step: 0, expected: plan.from, actual: cursor, frame });
         if (steps.length === 0) return finish('done');
         state = 'press';
@@ -203,9 +215,8 @@ export function createPlanExecutor(plan) {
       const { expect } = steps[index];
       if (state === 'settle') {
         if (!read) {
-          if (++unread >= settle) return finish('failed', { reason: 'unread', step: index, expected: expect, actual: null, frame });
+          if (unreadTooLong) return finish('failed', { reason: 'unread', step: index, expected: expect, actual: null, frame });
         } else {
-          unread = 0;
           if (cursor === expect) return arrived(index, frame);
           // plan.skips: a landing on a later planned row (the game skipped
           // rows in between) is progress; the presses it covered are dropped.

@@ -304,6 +304,8 @@ export const FIELD_SCRIPT_ENTITIES = 48;
 
 const FIELD_SCRIPT_SOURCE = `${DECOMP_130} config/symbols.main.us.txt (g_FieldScriptPC 0x800831FC, size 0x60; g_WindowToEntity 0x8008326C, size 4; g_FieldScripts 0x8009C6DC), include/game.h (u16 g_FieldScriptPC[48]; u8 g_WindowToEntity[4]; FieldScriptHeader* g_FieldScripts), src/field/field_opcodes.c (GET_PARAM_U8 reads g_FieldScripts + g_FieldScriptPC[g_CurrentEntity] + offset; OpcodeFuncAsk passes params 2-5 as window, message, first, last, and keeps the position while the choice waits) and src/field/field_dialog.c (opening a window sets g_WindowToEntity[window] = g_CurrentEntity; closing sets 0xFF)`;
 
+const FIELD_SCRIPT_TIER2 = 'Tier 2 (#328, notes/328-choice-range.md): at #168\'s two choices (field 335 model 8 in window 0, field 148 model 3 in window 2), following g_WindowToEntity[window] -> g_FieldScriptPC -> g_FieldScripts + position inside the run, the byte there is 0x48 (ask), its window parameter is the window (0 and 2), first is 1 (the line the pointer opens on, pointerY 22) and last is 2; after five Down presses pointerY is 38 (line 2 = last) and a sixth Down leaves it unchanged (save-boot-38a/b-choice-range-kalm-8, -hall-3); reruns match';
+
 const FIELD_SCRIPT_ENTRIES = [
   {
     name: 'windowEntity',
@@ -312,8 +314,9 @@ const FIELD_SCRIPT_ENTRIES = [
     stride: 1,
     count: 4,
     meaning: 'the script entity that owns message window i (g_WindowToEntity[i]); 0xFF (WINDOW_NO_ENTITY) when none does. Indexes fieldScriptPc',
-    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
-    status: 'hypothesis',
+    source: `${FIELD_SCRIPT_SOURCE}. ${FIELD_SCRIPT_TIER2}`,
+    status: 'confirmed',
+    scenario: SC('save-boot-38a-choice-range-kalm-8'),
   },
   {
     name: 'fieldScriptPc',
@@ -322,16 +325,18 @@ const FIELD_SCRIPT_ENTRIES = [
     stride: 2,
     count: FIELD_SCRIPT_ENTITIES,
     meaning: 'script position of each field script entity (g_FieldScriptPC[i]), a byte offset from fieldScripts. While an ask waits it is on the ask opcode (FIELD_ASK)',
-    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
-    status: 'hypothesis',
+    source: `${FIELD_SCRIPT_SOURCE}. ${FIELD_SCRIPT_TIER2}`,
+    status: 'confirmed',
+    scenario: SC('save-boot-38a-choice-range-kalm-8'),
   },
   {
     name: 'fieldScripts',
     address: 0x8009c6dc,
     type: 'u32',
     meaning: 'pointer to the current field\'s script section (g_FieldScripts); fieldScriptPc values are offsets from it. Only meaningful in a settled field',
-    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
-    status: 'hypothesis',
+    source: `${FIELD_SCRIPT_SOURCE}. ${FIELD_SCRIPT_TIER2}`,
+    status: 'confirmed',
+    scenario: SC('save-boot-38a-choice-range-kalm-8'),
   },
 ];
 

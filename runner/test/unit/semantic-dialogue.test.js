@@ -183,9 +183,12 @@ const SCRIPT_PC = 0x831fc; // u16 g_FieldScriptPC[48]
 const SCRIPTS = 0x9c6dc; // g_FieldScripts (pointer)
 const SCRIPT_BASE = 0x80120000;
 const RANGE_NAMES = ['windowEntity', 'fieldScriptPc', 'fieldScripts'];
+/** The shipped table with these script entries confirmed and the other RANGE_NAMES hypotheses. */
 const confirmedTable = (names) => makeTable(EXE_USA_SHA1, ADDRESS_TABLE.entries.map((e) => {
   const { exe, ...rest } = e;
-  return names.includes(e.name) ? { ...rest, status: 'confirmed', scenario: 'synthetic' } : rest;
+  if (names.includes(e.name)) return { ...rest, status: 'confirmed', scenario: 'synthetic' };
+  if (RANGE_NAMES.includes(e.name)) { const { scenario, ...h } = rest; return { ...h, status: 'hypothesis' }; }
+  return rest;
 }));
 const RANGE_CONFIRMED = confirmedTable(RANGE_NAMES);
 
@@ -216,6 +219,16 @@ describe('dialogue choice range (#328)', () => {
     assert.equal(byName.fieldScripts.address, 0x8009c6dc);
     assert.equal(byName.fieldScripts.type, 'u32');
     assert.deepEqual(FIELD_ASK, { opcode: 0x48, window: 2, first: 4, last: 5, size: 6 });
+  });
+
+  test('with the shipped table the script entries are confirmed (#328, save-boot-38a/b), so a waiting choice reports its range', async () => {
+    const byName = Object.fromEntries(ADDRESS_TABLE.entries.map((e) => [e.name, e]));
+    for (const n of RANGE_NAMES) assert.equal(byName[n].status, 'confirmed', n);
+    // Tier 2 at both choices: first 1, last 2; pointerY 22 at the opening, 38 on the last option.
+    for (const [pointerY, row] of [[22, 1], [38, 2]]) {
+      const { s } = setupAsk({ table: ADDRESS_TABLE, record: [0x48, 0x00, 0x00, 0x07, 1, 2], pointerY });
+      assert.deepEqual(await s.dialogue(), { value: { open: true, waiting: true, choice: { row, first: 1, last: 2 } }, confirmed: true });
+    }
   });
 
   test('decodeAsk: an ask for the window gives { first, last }; anything else null', () => {

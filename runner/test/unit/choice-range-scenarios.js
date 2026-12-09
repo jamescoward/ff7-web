@@ -66,8 +66,10 @@ const STEPS = {
       { expect: { mem: 'win', equals: 'WINDOW' } },
       { expect: { mem: 'y', equals: 22 } },
       { expect: { mem: 'first', equals: 1 } },
+      // Pinned from the first Tier 2 run (eb8bbb7): both choices have two options, lines 1 and 2.
+      { expect: { mem: 'last', equals: 2 } },
     ],
-    checks: 'its pointerEnabled reads 1 and pointerY 22 (line 1), the byte at the owner entity\'s script position is the ask opcode (0x48) for this window, and its first line is 1 (the line the pointer opens on)',
+    checks: 'its pointerEnabled reads 1 and pointerY 22 (line 1), the byte at the owner entity\'s script position is the ask opcode (0x48) for this window, its first line is 1 (the line the pointer opens on) and its last line 2',
     metrics: ['op', 'win', 'first', 'last', 'y'],
   },
   b: {
@@ -82,8 +84,11 @@ const STEPS = {
       { expect: { mem: 'state', equals: 6 }, metric: 'waiting' },
       { change: { mem: 'y', is: 'unchanged', since: 'end' }, metric: 'stop_ok' },
       { expect: { mem: 'op', equals: ASK.opcode } },
+      // Pinned from the first Tier 2 run (eb8bbb7): the pointer stops on last (2), pointerY 2 * 16 + 6.
+      { expect: { mem: 'last', equals: 2 } },
+      { expect: { mem: 'y', equals: 38 } },
     ],
-    checks: 'the last Down left pointerY unchanged (the pointer stops at the last option) and the position is still on the ask opcode',
+    checks: 'the last Down left pointerY unchanged (the pointer stops at the last option), pointerY is 38 (= last 2 * 16 + 6) and the position is still on the ask opcode',
     metrics: ['last', 'y'],
   },
 };

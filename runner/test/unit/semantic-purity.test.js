@@ -31,11 +31,7 @@ export const FORBIDDEN = [
 ];
 
 /** file -> { name: reason } for the uses that are allowed. */
-export const EXCEPTIONS = {
-  'layer.js': {
-    globalThis: 'Web Crypto (globalThis.crypto.subtle) hashes the boot executable for the disc gate (sha1Hex); a native frontend swaps in its own SHA-1',
-  },
-};
+export const EXCEPTIONS = {};
 
 /**
  * The source with comments, string and template literals replaced by
@@ -117,6 +113,8 @@ describe('semantic/ is platform-neutral', () => {
   test('there are modules to check, and the exceptions name real modules', () => {
     assert.ok(MODULES.includes('addresses.js') && MODULES.includes('layer.js') && MODULES.length >= 10);
     for (const f of Object.keys(EXCEPTIONS)) assert.ok(MODULES.includes(f), f);
+    // #319: the boot hash gate's SHA-1 is pure JS (sha1.js), so no module needs an exception.
+    assert.deepEqual(EXCEPTIONS, {});
   });
 
   for (const f of MODULES) {

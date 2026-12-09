@@ -368,6 +368,82 @@ describe('deref locations and compare checks (#112)', () => {
   });
 });
 
+describe('index locations (#328)', () => {
+  const ramBackend = () => {
+    const ram = new Uint8Array(0x200000);
+    const off = (a) => (a >>> 0) % 0x20000000 & 0x1fffff;
+    return {
+      readMem: (a, n) => ram.slice(off(a), off(a) + n),
+      put8: (a, v) => { ram[off(a)] = v; },
+      put16: (a, v) => new DataView(ram.buffer).setUint16(off(a), v & 0xffff, true),
+      put32: (a, v) => new DataView(ram.buffer).setUint32(off(a), v >>> 0, true),
+    };
+  };
+
+  test('readLoc: window -> entity -> position -> pointer + position + offset, each read again', () => {
+    const b = ramBackend();
+    const ent = { addr: 0x8008326c, type: 'u8', len: 1 };
+    const pc = { addr: 0x800831fc, type: 'u16', len: 2, index: { mem: 'ent', stride: 2, loc: ent } };
+    const first = { addr: 0x8009c6dc, type: 'u8', len: 1, deref: 4, index: { mem: 'pc', stride: 1, loc: pc } };
+    b.put8(0x8008326c, 5);
+    b.put16(0x800831fc + 10, 0x1234);
+    b.put32(0x8009c6dc, 0x80120000);
+    b.put8(0x80121238, 2);
+    assert.equal(readLoc(b, pc), 0x1234);
+    assert.equal(readLoc(b, first), 2);
+    // Move the entity: the position and the byte follow.
+    b.put8(0x8008326c, 6);
+    b.put16(0x800831fc + 12, 0x0100);
+    b.put8(0x80120104, 9);
+    assert.equal(readLoc(b, first), 9);
+  });
+
+  test('readLoc is null when the index is, or the moved location leaves main RAM', () => {
+    const b = ramBackend();
+    const by = { addr: 0x80001000, type: 'u16', len: 2, deref: 0 };
+    const loc = { addr: 0x80002000, type: 'u8', len: 1, deref: 0, index: { mem: 'by', stride: 1, loc: by } };
+    b.put32(0x80001000, 0x1f800000); // by's pointer is outside RAM: by is null
+    b.put32(0x80002000, 0x80100000);
+    assert.equal(readLoc(b, loc), null);
+    b.put32(0x80001000, 0x80003000);
+    b.put16(0x80003000, 0xffff);
+    b.put32(0x80002000, 0x801ffff0); // 0x801ffff0 + 0xffff is past the end of RAM
+    assert.equal(readLoc(b, loc), null);
+    b.put16(0x80003000, 0x0f);
+    assert.equal(readLoc(b, loc), 0);
+  });
+
+  test('loading: index is checked', () => {
+    const doc = base();
+    doc.memory.ent = { addr: '0x800f0010', type: 'u8' };
+    doc.memory.pc = { addr: '0x800f0020', type: 'u16', index: { mem: 'ent', stride: 2 } };
+    doc.memory.op = { addr: '0x800f0030', deref: '0x4', type: 'u8', index: { mem: 'pc', stride: 1 } };
+    const sc = loadScenario(clone(doc));
+    assert.equal(sc.memory.op.index.mem, 'pc');
+    assert.equal(sc.memory.op.index.loc, sc.memory.pc);
+    assert.equal(sc.memory.pc.index.loc, sc.memory.ent);
+
+    const noMem = clone(doc);
+    noMem.memory.pc.index.mem = 'nope';
+    assert.throws(() => loadScenario(noMem), /no memory location named "nope"/);
+    const wide = clone(doc);
+    wide.memory.ent.type = 'u32';
+    assert.throws(() => loadScenario(wide), /must be a u8 or u16 location/);
+    const bytes = clone(doc);
+    bytes.memory.marker.index = { mem: 'ent', stride: 1 };
+    assert.throws(() => loadScenario(bytes), /index is for u8, u16 or u32/);
+    const cycle = clone(doc);
+    cycle.memory.ent.index = { mem: 'op', stride: 1 };
+    assert.throws(() => loadScenario(cycle), /a cycle/);
+    const self = clone(doc);
+    self.memory.ent.index = { mem: 'ent', stride: 1 };
+    assert.throws(() => loadScenario(self), /a cycle/);
+    const bigStride = clone(doc);
+    bigStride.memory.pc.index.stride = 5;
+    assert.throws(() => loadScenario(bigStride), /schema/);
+  });
+});
+
 describe('conditions', () => {
   test('equals, differs and inclusive ranges', () => {
     assert.equal(conditionHolds({ op: 'equals', value: 5 }, 5), true);

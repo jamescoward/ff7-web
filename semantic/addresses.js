@@ -284,6 +284,70 @@ const WINDOW_ENTRIES = [
   })),
 ];
 
+/**
+ * #328: a waiting choice's option range. The window does not hold it; the
+ * field script's ask opcode does. A script that opens a window records its
+ * entity in g_WindowToEntity[window]; while an ask waits, that entity's
+ * script position (g_FieldScriptPC[entity], an offset from g_FieldScripts)
+ * stays on the opcode, and the opcode's parameters follow it: window at +2,
+ * first at +4, last at +5 (Xeeynamo/ff7-decomp@d4db3de, reference only, no
+ * code: src/field/field_opcodes.c OpcodeFuncAsk and its GET_PARAM_U8/PC_INC
+ * macros; ff7-flat-wiki 48_ASK.md gives 0x48). FieldDialogAskUpdateStates
+ * clamps the chosen line to first..last, so Down at last does nothing.
+ * Only these numbers are read; no script text or message is.
+ */
+export const FIELD_ASK = Object.freeze({ opcode: 0x48, window: 2, first: 4, last: 5, size: 6 });
+/** g_WindowToEntity[window] when no script owns the window. */
+export const WINDOW_NO_ENTITY = 0xff;
+/** g_FieldScriptPC has one u16 per script entity. */
+export const FIELD_SCRIPT_ENTITIES = 48;
+
+const FIELD_SCRIPT_SOURCE = `${DECOMP_130} config/symbols.main.us.txt (g_FieldScriptPC 0x800831FC, size 0x60; g_WindowToEntity 0x8008326C, size 4; g_FieldScripts 0x8009C6DC), include/game.h (u16 g_FieldScriptPC[48]; u8 g_WindowToEntity[4]; FieldScriptHeader* g_FieldScripts), src/field/field_opcodes.c (GET_PARAM_U8 reads g_FieldScripts + g_FieldScriptPC[g_CurrentEntity] + offset; OpcodeFuncAsk passes params 2-5 as window, message, first, last, and keeps the position while the choice waits) and src/field/field_dialog.c (opening a window sets g_WindowToEntity[window] = g_CurrentEntity; closing sets 0xFF)`;
+
+const FIELD_SCRIPT_ENTRIES = [
+  {
+    name: 'windowEntity',
+    address: 0x8008326c,
+    type: 'u8',
+    stride: 1,
+    count: 4,
+    meaning: 'the script entity that owns message window i (g_WindowToEntity[i]); 0xFF (WINDOW_NO_ENTITY) when none does. Indexes fieldScriptPc',
+    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'fieldScriptPc',
+    address: 0x800831fc,
+    type: 'u16',
+    stride: 2,
+    count: FIELD_SCRIPT_ENTITIES,
+    meaning: 'script position of each field script entity (g_FieldScriptPC[i]), a byte offset from fieldScripts. While an ask waits it is on the ask opcode (FIELD_ASK)',
+    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
+    status: 'hypothesis',
+  },
+  {
+    name: 'fieldScripts',
+    address: 0x8009c6dc,
+    type: 'u32',
+    meaning: 'pointer to the current field\'s script section (g_FieldScripts); fieldScriptPc values are offsets from it. Only meaningful in a settled field',
+    source: `${FIELD_SCRIPT_SOURCE}. Not yet seen in Tier 2 (#328)`,
+    status: 'hypothesis',
+  },
+];
+
+/**
+ * The option range of an ask from the 6 bytes at its script position:
+ * { first, last } when they are an ask (FIELD_ASK.opcode) for this window
+ * with first <= last, else null. A pure function: no reads here.
+ */
+export function decodeAsk(bytes, win) {
+  if (!bytes || bytes.length < FIELD_ASK.size) return null;
+  if (bytes[0] !== FIELD_ASK.opcode || bytes[FIELD_ASK.window] !== win) return null;
+  const first = bytes[FIELD_ASK.first];
+  const last = bytes[FIELD_ASK.last];
+  return first <= last ? { first, last } : null;
+}
+
 /** Message windows dialogue() may read, in order: window 0, then 1-3 (#224). */
 export const DIALOG_STATE_ENTRIES = Object.freeze(['dialogState', 'dialogState1', 'dialogState2', 'dialogState3']);
 
@@ -955,6 +1019,7 @@ export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   })),
   ...STAT_ENTRIES,
   ...WINDOW_ENTRIES,
+  ...FIELD_SCRIPT_ENTRIES,
   ...MENU_COLOR_ENTRIES,
   ...BATTLE_MENU_ENTRIES,
   ...INVENTORY_ENTRIES,

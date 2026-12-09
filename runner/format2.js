@@ -88,11 +88,19 @@ function loadCondition(c, memory, where) {
 /**
  * The value of a u8/u16/u32 location now. A deref location (#112) reads the
  * u32 pointer at addr and then the value at pointer + deref; it is null
- * when that is not in main RAM (no pointer set yet, or a stale one).
+ * when that is not in main RAM (no pointer set yet, or a stale one). An
+ * index location (#328) moves by its index location's value times stride
+ * (after the deref, if any); it is null when the index is.
  */
 export function readLoc(backend, loc) {
-  if (loc.deref === undefined) return decode(loc, backend.readMem(loc.addr, loc.len));
-  const target = decode({ type: 'u32' }, backend.readMem(loc.addr, 4)) + loc.deref;
+  if (loc.deref === undefined && loc.index === undefined) return decode(loc, backend.readMem(loc.addr, loc.len));
+  let shift = 0;
+  if (loc.index !== undefined) {
+    const i = readLoc(backend, loc.index.loc);
+    if (i === null) return null;
+    shift = i * loc.index.stride;
+  }
+  const target = (loc.deref === undefined ? loc.addr : decode({ type: 'u32' }, backend.readMem(loc.addr, 4)) + loc.deref) + shift;
   try {
     ramOffset(target, loc.len);
   } catch {

@@ -112,6 +112,9 @@ export const fmtValue = (loc, v) => (loc.type === 'bytes' ? v : `0x${v.toString(
  * boot point registry, for tests); their { segment } steps are expanded from
  * `segmentsDir` (default harness/scenarios/segments) first (#74).
  */
+/** At most this many index links from one memory location (#328). */
+export const INDEX_DEPTH = 3;
+
 export function loadScenario(doc, { allowTier2 = false, bootPoints, segmentsDir = DEFAULT_SEGMENTS, savesDir = DEFAULT_SAVES } = {}) {
   const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
   const errors = validate(schema, doc);
@@ -147,6 +150,25 @@ export function loadScenario(doc, { allowTier2 = false, bootPoints, segmentsDir 
       fail(`${where}: ${e.message}`);
     }
     memory[name] = { ...loc, addr, len, ...(deref !== undefined ? { deref } : {}) };
+  }
+  // index (#328): the location moves by another location's value times
+  // stride, read again each time (a script position into a script, say).
+  for (const [name, loc] of Object.entries(memory)) {
+    if (loc.index === undefined) continue;
+    const where = `memory.${name}.index`;
+    if (doc.format !== 2) fail(`${where}: index is for format 2 scenarios only`);
+    if (loc.type === 'bytes') fail(`${where}: index is for u8, u16 or u32 locations only`);
+    const by = memory[loc.index.mem];
+    if (!by) fail(`${where}: no memory location named "${loc.index.mem}"`);
+    if (by.type !== 'u8' && by.type !== 'u16') fail(`${where}: the index must be a u8 or u16 location, "${loc.index.mem}" is ${by.type}`);
+    loc.index = { mem: loc.index.mem, stride: loc.index.stride, loc: by };
+  }
+  for (const [name, loc] of Object.entries(memory)) {
+    let depth = 0;
+    for (let l = loc; l.index; l = memory[l.index.mem]) {
+      depth += 1;
+      if (depth > INDEX_DEPTH) fail(`memory.${name}.index: more than ${INDEX_DEPTH} indexes in a chain, or a cycle`);
+    }
   }
   if (doc.format === 2) {
     const input = expandSegments(doc.input, { dir: segmentsDir, schema });

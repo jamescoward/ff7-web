@@ -71,6 +71,7 @@ export const MODULES = Object.freeze({
 export const MODULES_WITHOUT_DATA = Object.freeze({
   'battle-panel': 'functions only; its rows come from MENUS.battleCommand (menus.json)',
   'menu-panel': 'functions only; its rows come from MENUS.main (menus.json)',
+  sha1: 'functions only; a generic SHA-1 for the boot hash gate (#319), not FF7 knowledge',
   'window-colors': 'functions only; the savemap layout it decodes is in addresses.json',
   'sync-web': 'a Node build tool, not FF7 knowledge',
 });

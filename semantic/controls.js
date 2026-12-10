@@ -4,7 +4,9 @@
 // runner/pad.js and web/js/pad.js.
 //
 // Sources: Circle closes a message window that is waiting (#108,
-// notes/108-dialogue-state.md). The choice panel is not here yet (needs #168).
+// notes/108-dialogue-state.md). A choice window's cursor and option range
+// come from dialogue().choice (#168, #328); the choice panel (#177) plans to
+// the tapped option with the menu planner and confirms with Circle.
 // The field buttons are the ones #23 put on the touch layout (Circle talks
 // and examines, Triangle opens the menu, Cross cancels); #146 moved them here.
 // #25 adds the context-aware Interact label (interactLabel), over #112 nearby().
@@ -25,7 +27,62 @@ export const FIELD_ACTIONS = Object.freeze([
 /** Dialogue actions: what a tap does, and in which dialogue() state. */
 export const DIALOGUE_ACTIONS = Object.freeze({
   advance: Object.freeze({ id: 'advance', button: 'circle', when: 'waiting' }),
+  choose: Object.freeze({ id: 'choose', button: 'circle', when: 'choice' }),
 });
+
+/**
+ * Choice windows (#177). dialogue().choice is { row, first, last } (#168,
+ * #328): `row` is the window line the pointer is on, and the options are the
+ * lines first..last. Option i (0-based) is line first + i. The game moves the
+ * pointer with Up and Down, stops at both ends (it does not wrap; #328, Tier 2
+ * save-boot-38a/b-choice-range-*), and Circle picks the option.
+ *
+ * CHOICE_OPTIONS_MAX is a sanity bound on last - first + 1, not a game fact:
+ * a larger range is treated as a misread. The labels are generic ("Choice 1",
+ * ...): no game text is shown.
+ */
+export const DIALOGUE_CHOICE = Object.freeze({
+  wraps: false,
+  axis: 'vertical',
+  optionsMax: 16,
+  label: 'Choice',
+});
+
+/**
+ * The open choice in a dialogue() sample, as options:
+ * { options, option } (option: the pointer's 0-based option), or null when
+ * the read is unconfirmed, failed, has no choice, has no range, or the
+ * pointer is outside the range.
+ */
+export function dialogueChoice(sample) {
+  if (sample?.confirmed !== true) return null;
+  const c = sample.value?.choice;
+  if (!c) return null;
+  const { row, first, last } = c;
+  if (![row, first, last].every(Number.isInteger)) return null;
+  if (first < 0 || last < first || last - first + 1 > DIALOGUE_CHOICE.optionsMax) return null;
+  if (row < first || row > last) return null;
+  return { options: last - first + 1, option: row - first };
+}
+
+/** The choice panel's rows for a sample: [{ option, label }], [] when no choice is open. */
+export function dialogueChoiceRows(sample) {
+  const c = dialogueChoice(sample);
+  if (!c) return [];
+  return Array.from({ length: c.options }, (_, i) => ({ option: i, label: `${DIALOGUE_CHOICE.label} ${i + 1}` }));
+}
+
+/**
+ * The menu planner's arguments (semantic/planner.js planCursorMove) to move
+ * the choice pointer to option `option`: { from, to, rows, wraps, axis }, in
+ * option numbers. The executor's cursor is dialogueChoice(sample).option.
+ * null when no choice is open or `option` is out of range.
+ */
+export function dialogueChoiceMove(sample, option) {
+  const c = dialogueChoice(sample);
+  if (!c || !Number.isInteger(option) || option < 0 || option >= c.options) return null;
+  return { from: c.option, to: option, rows: c.options, wraps: DIALOGUE_CHOICE.wraps, axis: DIALOGUE_CHOICE.axis };
+}
 
 /**
  * The pad button a tap should press for a dialogue() sample, or null.

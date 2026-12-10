@@ -906,3 +906,18 @@ What each result means:
 - `scenes` > 0: the taps started a talk.
 - `locked` < 8 or `path` > 0: the door opened.
 - `map_cur` ≠ 120: Cloud left the field. The next field is the middle chamber or the elevator.
+
+### Attempt 2 results (`0580d46`; tier2 check 149193491638): 143 pass, 8 fail (the probes, by design)
+All 8 directions give identical metrics: out_t 3 (timeout), remain_t 2, scenes 3, wmask 3 (windows 0 and 1), out_g 3, path 0, locked 8, map_cur 120.
+- The taps next to model 6 opened no window and changed nothing.
+- The gateway route's 3 scene drives (two windows, so a two-speaker talk) came **after** the taps, on the way in. Every route to gateway 1 passes them; attempt 1's routes, which began with the stall route, saw none on their second route.
+- Hypothesis: those scenes are Barret's opening talk (hint step 1), and Biggs only opens the door after it.
+
+### Attempt 3 (last of this budget): the owner's order, touch-s5b-<dir>
+For each of the 8 drag directions:
+1. Route to gateway 1 (6000 frames): the scenes on the way, then the barrier stall.
+2. Route to model 6.
+3. Walk that direction with Interact taps.
+4. Route to gateway 1 again.
+
+Metrics: `scenes_a remain_t scenes wmask path locked remain map_cur`.

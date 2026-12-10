@@ -2,8 +2,8 @@
   "$schema": "../schema/scenario.schema.json",
   "format": 2,
   "tier": 2,
-  "name": "touch-s5h-left",
-  "description": "#120 stretch 5, fresh budget, attempt 2 (a probe, may fail by design; the owner's hint that Biggs opens the first door): boots from touch-s4-end (field 120, kept by touch-s4-f119-gw2) and plays the generated segment touch-5h-left (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). Passes when the game is in field mode in another field at the end. Metrics: out_t and remain_t (the route to model 6: outcome, triangles left), scenes and wmask (scene drives on the gateway route, and the windows seen open, bit i for window i: a talk that the Interact taps started), out_g (the gateway route's outcome), path (triangles to gateway 1 respecting locked accesses when it started, 0 none), locked (triangles blocked then) and map_cur (the field ID at the end, raw). Outcomes: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path. Only those numbers leave.",
+  "name": "touch-s5b-up-left",
+  "description": "#120 stretch 5, fresh budget, attempt 3 (a probe, may fail by design; the owner's hint: Barret's talk, then Biggs opens the first door): boots from touch-s4-end (field 120, kept by touch-s4-f119-gw2) and plays the generated segment touch-5b-up-left (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). Passes when the game is in field mode in another field at the end. Metrics: scenes_a (scene drives on the first route to gateway 1), remain_t (triangles left on the route to model 6), scenes and wmask (scene drives on the last gateway route, and the windows seen open then, bit i for window i: a talk the taps started), path (triangles to gateway 1 respecting locked accesses when the last route started, 0 none), locked (triangles blocked then), remain (triangles left at its end) and map_cur (the field ID at the end, raw). Only those numbers leave.",
   "boot": {
     "from": "touch-s4-end"
   },
@@ -21,7 +21,7 @@
   },
   "input": [
     {
-      "segment": "touch-5h-left"
+      "segment": "touch-5b-up-left"
     }
   ],
   "assert": [
@@ -39,13 +39,13 @@
     }
   ],
   "metrics": [
-    "out_t",
+    "scenes_a",
     "remain_t",
     "scenes",
     "wmask",
-    "out_g",
     "path",
     "locked",
+    "remain",
     "map_cur"
   ]
 }

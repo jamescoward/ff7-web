@@ -878,3 +878,31 @@ A route that "moves but never stalls" is the common factor (gateway 1, models 2,
 - **`ltouch`:** whether that triangle neighbours a locked triangle.
 - **`loops`:** re-plans without progress (the same triangle recurring).
 - Also report the free path's 3 scene drives (`wmask`, `wpress`, `ask`, `smode`) on the gateway route, to see whether one is a choice window whose answer matters.
+
+### Owner hint (2026-12-10, chat; a source claim)
+The owner's walkthrough of this field:
+1. Walk forward to Barret near the entrance. He starts the opening talk.
+2. Interact with Biggs on the right side of the first bulkhead door. That unlocks it.
+3. In the middle chamber, interact with Jessie at the keypad on the left side of the second door.
+4. The lower-right walkway is an optional dead end, with a chest.
+5. Walk north through the second door into the elevator and press Confirm at the panel on its upper-left wall.
+
+Reading against the probes, which is a hypothesis:
+- Model 3 is the first door. It is next to the barrier and doesn't talk.
+- Model 6 is Biggs, on this side of the barrier.
+- Model 7, which talked, may be Barret.
+- The routes to model 6 always **timed out** 2 triangles short. `runner/route.js` runs the talk phase only after `reached` or `stuck`, so **model 6 was never talked to**.
+
+### Attempt 2: Biggs (model 6), touch-s5h-<dir>
+For each of the 8 drag directions:
+1. Route to model 6 (6000 frames; ends next to it).
+2. Drag that way 8 times for 6 frames, each followed by 4 frames of drag + Interact.
+3. Wait 60 frames.
+4. Route to gateway 1 with scene driving.
+
+Metrics: `out_t remain_t scenes wmask out_g path locked map_cur`. Attempt 1's `touch-s5i-*` probes are replaced; their generator and test stay.
+
+What each result means:
+- `scenes` > 0: the taps started a talk.
+- `locked` < 8 or `path` > 0: the door opened.
+- `map_cur` ≠ 120: Cloud left the field. The next field is the middle chamber or the elevator.

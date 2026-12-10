@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
+import { S5H_METRICS, S5H_STEP, S5H_TAPS, stretch5Hint, stretch5HintScenario, S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, BATTLE_WIDGET_COMMAND, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET } from '../../../semantic/addresses.js';
 import { BATTLE_PANEL_ACTIONS, FIELD_ACTIONS, NAMING_ACTIONS } from '../../../semantic/controls.js';
 
@@ -285,5 +285,35 @@ describe('#120 stretch 5, fresh budget, attempt 1 (touch-s5i-* probes at the bar
         if (s.route) assert.deepEqual(s.route.battle, [[BATTLE_PANEL_ACTIONS.select.button], [BATTLE_PANEL_ACTIONS.confirm.button]]);
       }
     }
+  });
+});
+
+describe('#120 stretch 5, fresh budget, attempt 2 (touch-s5h-* probes: the owner\'s Biggs hint)', () => {
+  const interact = FIELD_ACTIONS.find((a) => a.id === 'interact').button;
+
+  test('one probe per drag direction: route to model 6, walk that way with Interact taps, then gateway 1', () => {
+    const names = new Set();
+    for (const dir of DRAG_DIRECTIONS) {
+      const seg = stretch5Hint(dir);
+      const sc = stretch5HintScenario(seg, dir);
+      names.add(sc.name);
+      assert.equal(sc.name, `touch-s5h-${dir}`);
+      assert.equal(sc.boot.from, S5_BOOT);
+      assert.deepEqual(sc.input, [{ segment: seg.name }]);
+      assert.deepEqual(sc.metrics, [...S5H_METRICS]);
+      assert.equal(sc.snapshot, undefined);
+      assert.deepEqual(sc.assert.find((a) => a.expect && a.expect.mem === 'map_cur'), { expect: { mem: 'map_cur', differs: S4_END_FIELD } });
+      const routes = seg.steps.filter((s) => s.route).map((s) => s.route);
+      assert.deepEqual(routes.map((r) => r.to), [{ model: 6 }, { gateway: S5_GATEWAY }]);
+      assert.equal(routes[0].timeout, S5_DIAG_TIMEOUT);
+      assert.equal(routes[0].talk, undefined, 'the route to model 6 times out, so a talk phase would never run');
+      assert.deepEqual([...routes.flatMap((r) => Object.values(r.report)), 'map_cur'].sort(), [...sc.metrics].sort());
+      const presses = seg.steps.filter((s) => s.buttons);
+      assert.equal(presses.length, 2 * S5H_TAPS);
+      presses.forEach((p, i) => assert.deepEqual(p, i % 2 ? { buttons: [...dragButtons(dir), interact], frames: 4 } : { buttons: dragButtons(dir), frames: S5H_STEP }));
+      const first = seg.steps.indexOf(presses[0]);
+      assert.ok(first > seg.steps.findIndex((s) => s.route) && first < seg.steps.findLastIndex((s) => s.route), 'taps between the two routes');
+    }
+    assert.equal(names.size, DRAG_DIRECTIONS.length);
   });
 });

@@ -921,3 +921,21 @@ For each of the 8 drag directions:
 4. Route to gateway 1 again.
 
 Metrics: `scenes_a remain_t scenes wmask path locked remain map_cur`.
+
+### Attempt 3 results (`c5c8bef`; tier2 check 149202776403): 143 pass, 8 fail (the probes; none left field 120)
+| probe | scenes_a | remain_t | scenes | wmask | path | locked | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|
+| left, up-left, down-left | 3 | 3 | **1** | **1** | 0 | 8 | **15** | 120 |
+| up, up-right, right, down-right, down | 3 | 3 | 0 | 0 | 0 | 8 | 21 | 120 |
+
+- **Progress: the first door opens.** With Barret's scenes first (scenes_a 3 on the first route), the route to model 6 ends 3 triangles short. Then the drag **left** (or up-left or down-left) with Interact taps starts a talk: a window 0 scene, driven at the start of the last route. After it, that route gets 6 triangles further, ending 15 short of gateway 1 instead of 21, past the first barrier. This fits the hint: Biggs, on the right of the door, talks when Cloud faces left toward him, and he opens the first door.
+- `locked` 8 and `path` 0 are read when the last route starts, which is before the talk's window is driven. They don't show the change.
+- **Hypothesis for the new stall at 15:** the second door, with Jessie at its keypad (hint step 3).
+- The budget is spent (3 of 3) without leaving field 120.
+
+### Next (needs a further budget)
+1. Build on `touch-s5b-left`: after the last route's stall at 15, route to the model nearest Jessie's keypad, then repeat the drag-plus-Interact sweep.
+2. Then go north to the elevator (gateway 1?) and press Confirm at the panel (hint step 5).
+3. New reports to add:
+   - `near` at the second stall, which names Jessie's model;
+   - `locked` re-read after the scenes.

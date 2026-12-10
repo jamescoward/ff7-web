@@ -138,14 +138,14 @@ labs.registerFlag(HUD_FLAG, {
 });
 labs.registerFlag(TAPS_FLAG, {
   label: 'Tap to advance dialogue',
-  description: 'When a message window has finished its text and waits, tapping the picture presses Circle once. Choices are not covered yet.',
+  description: 'When a message window has finished its text and waits, tapping the picture presses Circle once. When the game asks a question, a row per answer (Choice 1, Choice 2, …) appears below the picture; tapping one moves the game\'s pointer there and picks it.',
   pr: 178,
   checklist: [
     'In a field conversation, tap the picture when the text has finished: it advances.',
-    'Tap while the text is still typing: nothing happens.',
-    'With no window open, tapping the picture does nothing.',
-    'Drag-to-walk and the classic pad still work as before.',
-    'Flag off: tapping the picture does nothing.',
+    'At a question (a Beginner\'s Hall Yes/No): tap Choice 2: the pointer moves down and the answer is picked.',
+    'At a question: tap Choice 1 when the pointer is already there: it is picked at once.',
+    'Landscape: the choice rows sit in the middle of the picture, clear of the pad.',
+    'Drag-to-walk and the classic pad still work as before; flag off: none of this happens.',
   ],
 });
 labs.registerFlag(INTERACT_FLAG, {
@@ -379,7 +379,7 @@ const mixer = createInputMixer((mask) => backend?.setPad(mask));
 const controls = createControls({ padRoot: $('pad'), fieldRoot: $('field'), toggle: $('controls-btn'), mixer });
 const autoControls = createAutoControls({ controls, labs });
 const battleHud = createBattleHud({ root: $('hud'), labs });
-const dialogueTaps = createDialogueTaps({ target: canvas, mixer, labs });
+const dialogueTaps = createDialogueTaps({ target: canvas, root: $('dialogue-choice'), mixer, labs });
 const interactLabel = createInteractLabel({ fieldRoot: $('field'), labs });
 const menuPanel = createMenuPanel({ root: $('menu-panel'), mixer, labs });
 // Naming screen (#289): its button lives in the picture's corner; the element is made here.

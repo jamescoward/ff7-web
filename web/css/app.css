@@ -444,6 +444,44 @@ body {
   :root[data-safe-layout] .vp-center { align-self: end; }
 }
 
+/* Dialogue choice panel (#177), Labs flag `dialogue-taps` (off by default):
+   one 44 px row per option of an open choice window ("Choice 1", ...), shown
+   by js/dialogue-taps.js only while a confirmed choice is open
+   (<html data-dialogue-choice-on>). Portrait: below the picture, like the
+   menu panel. Landscape phones have no free space beside the picture
+   (#166), so the rows are a narrow translucent column centred over the
+   picture, between the d-pad and the face buttons (agent default, #177). */
+.dialogue-choice {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px var(--gap);
+  background: var(--panel);
+  color: var(--fg);
+}
+.dialogue-choice[hidden] { display: none; }
+.dc-row { min-height: 44px; min-width: 44px; font-size: 16px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .dialogue-choice {
+    position: absolute;
+    z-index: 4;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(200px, 100%);
+    grid-template-columns: 1fr;
+    padding: 6px;
+    border-radius: 6px;
+    background: #000000a6;
+  }
+}
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout][data-dialogue-choice-on] body { height: auto; min-height: 100dvh; overflow: visible; }
+  :root[data-safe-layout][data-dialogue-choice-on] .screen { width: 100%; max-height: none; }
+}
+
 /* Main menu panel (#115), Labs flag `menu-panel` (off by default): ten command
    rows plus Back and Close in two columns below the picture, shown by
    js/menu-panel.js only in a confirmed menu mode (<html data-menu-panel-on>).

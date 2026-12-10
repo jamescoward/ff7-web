@@ -1,6 +1,9 @@
 {
   "_about": "Generated from semantic/controls.js by tools/semantic-json/export.js (#317); do not edit. See controls.js for the meanings and sources.",
   "_leftOut": [
+    "dialogueChoice",
+    "dialogueChoiceMove",
+    "dialogueChoiceRows",
     "dialogueTapButton",
     "interactLabel",
     "namingPressAt"
@@ -46,7 +49,18 @@
       "id": "advance",
       "button": "circle",
       "when": "waiting"
+    },
+    "choose": {
+      "id": "choose",
+      "button": "circle",
+      "when": "choice"
     }
+  },
+  "DIALOGUE_CHOICE": {
+    "wraps": false,
+    "axis": "vertical",
+    "optionsMax": 16,
+    "label": "Choice"
   },
   "EQUIP_SCREEN_ACTIONS": {
     "select": {

@@ -857,3 +857,24 @@ What each result means:
 - `locked` < 8 or `path` > 0 on the last route: that action opened the lock.
 - `out_g` 1 with `map_cur` ≠ 120: Cloud reached the next field.
 - `scenes` > 0 on a direction probe: its Interact opened a window.
+
+### Attempt 1 results (`de3c5b8`; tier2 check 149162990946): 143 pass, 10 fail (the probes, by design)
+| probe | out_a | remain_a | out_t | talk | scenes | out_g | path | locked | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `touch-s5i-<dir>`, all 8 directions | 3 | 21 | – | – | 0 | 3 | 0 | 8 | 21 | 120 |
+| `touch-s5i-m3` | 3 | – | 1 (reached) | 0 | – | 3 | 0 | 8 | 21 | 120 |
+| `touch-s5i-m6` | – | – | 3 (timeout at 12000) | 0 | – | 3 | 0 | 8 | 21 | 120 |
+
+The other 143 scenarios are unchanged (`touch-s4-f119-gw2`: out_g 1, battles 0, mfail 0, map_cur 120, match 1).
+- **The stall reproduces** at the same barrier: `remain_a` 21, as `touch-s5d-gw1`.
+- **Interact at the barrier, facing each of the 8 directions, opens nothing.** No window opened (`scenes` 0), `locked` is still 8, and `path` is 0.
+- **Model 3 from the barrier side:** reached, but its 600-frame talk phase opened no window (talk 0), exactly as from the start (first budget, attempt 2). So model 3 doesn't talk at this progress, from either side.
+- **Model 6 isn't reached even in 12000 frames,** and was 2 triangles short at 6000 in the first budget. The route keeps moving without counting as stuck. It's the same pattern as the gateway routes, so the route there is circling or sliding, not progressing. The talk is still untested.
+- What's ruled out so far: talks with models 3 and 7, Interact at the barrier in all 8 directions, nudges and detours.
+
+### Next (attempt 2, planned)
+A route that "moves but never stalls" is the common factor (gateway 1, models 2, 4, 5 and 6). The route can't yet say where it circles. Attempt 2 adds route reports, which needs `runner/route.js` and `harness/schema/`. Both are outside the contract's paths, so the PR must say so, and it is full class (already true).
+- **`ptri`:** the player's triangle index + 1 at the end. A count, not geometry.
+- **`ltouch`:** whether that triangle neighbours a locked triangle.
+- **`loops`:** re-plans without progress (the same triangle recurring).
+- Also report the free path's 3 scene drives (`wmask`, `wpress`, `ask`, `smode`) on the gateway route, to see whether one is a choice window whose answer matters.

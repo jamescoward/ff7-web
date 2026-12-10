@@ -121,7 +121,13 @@ export const ITEM_PAGES = Object.freeze({ 1: 'list', 2: 'target' });
  * record of the same number; 9-11 (Young Cloud, Sephiroth, ...) share
  * records in a way no scenario has checked, so they have no record here.
  */
-export const CHARACTER_RECORDS = 9;
+export const CHARACTER_RECORD_COUNT = 9;
+
+/**
+ * The party slot value (partySlot0..2) for an empty slot (#334). party(),
+ * partyStatus() and equipment() read it as "no character here".
+ */
+export const PARTY_SLOT_EMPTY = 0xff;
 
 /** Raw g_GameState in a field, and g_IsFieldLoading once it has settled (#77). */
 export const FIELD_GAME_STATE = 1;
@@ -390,7 +396,7 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
     async party() {
       const r = await read(['partySlot0', 'partySlot1', 'partySlot2']);
       if (!r.values) return fail(r);
-      const ids = [r.values.partySlot0, r.values.partySlot1, r.values.partySlot2].map((id) => (id === 0xff ? null : id));
+      const ids = [r.values.partySlot0, r.values.partySlot1, r.values.partySlot2].map((id) => (id === PARTY_SLOT_EMPTY ? null : id));
       return { value: ids, confirmed: r.confirmed };
     },
 
@@ -409,7 +415,7 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const p = await read([`partySlot${slot}`]);
       if (!p.values) return fail(p);
       const id = p.values[`partySlot${slot}`];
-      if (id === 0xff) return { value: null, confirmed: p.confirmed, reason: 'empty slot' };
+      if (id === PARTY_SLOT_EMPTY) return { value: null, confirmed: p.confirmed, reason: 'empty slot' };
       const g = await read(['gameState']);
       if (!g.values) return fail(g);
       const inBattle = g.confirmed && g.values.gameState === BATTLE_GAME_STATE;
@@ -429,7 +435,7 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       if (inBattle) {
         value.limit = await one(`partyLimit${slot}`);
         value.atb = await one(`partyAtb${slot}`);
-      } else if (g.confirmed && id < CHARACTER_RECORDS) {
+      } else if (g.confirmed && id < CHARACTER_RECORD_COUNT) {
         value.limit = await one('characterLimit', id);
       }
       return { value, confirmed: p.confirmed && g.confirmed };
@@ -802,8 +808,8 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const p = await read([`partySlot${slot}`]);
       if (!p.values) return fail(p);
       const record = p.values[`partySlot${slot}`];
-      if (record === 0xff) return { value: null, confirmed: p.confirmed, reason: 'empty slot' };
-      if (record >= CHARACTER_RECORDS) return { value: null, confirmed: p.confirmed, reason: 'no record' };
+      if (record === PARTY_SLOT_EMPTY) return { value: null, confirmed: p.confirmed, reason: 'empty slot' };
+      if (record >= CHARACTER_RECORD_COUNT) return { value: null, confirmed: p.confirmed, reason: 'no record' };
       const eq = await read(['characterWeapon', 'characterArmor', 'characterAccessory'], record);
       if (!eq.values) return fail(eq);
       const wm = await readRun('characterWeaponMateria', record, RECORD_WEAPON_MATERIA_SLOTS);

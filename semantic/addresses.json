@@ -1037,13 +1037,14 @@
         "name": "menuOverlay",
         "address": 2147888596,
         "type": "u32",
-        "meaning": "the menu overlay id last asked for (D_80062DD4, set by SysMenuLoadMenuFileById): 1 = the Item screen; 3 = the Materia screen; 4 = the Equip screen; 10 = the Save screen; 0 back on the main menu",
-        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c, src/main/ovl.c; the init table D_800493A8 has ITEMMENU_Init as entry 1. Tier 2 (#135): reads 1 one frame after Circle on the main menu's Item row (save-boot-14a, 14c) and still 1 on the Item screen's tab row after one Cross (14d); reads 0 after a second Cross returns to the main menu (14e) and after Circle on main-menu row 2 (14f), while itemMenuScreen holds stale or unrelated data (0, 0x43784343). Tier 2 (#121): one Circle on the Equip row (row 3) leaves it at 0, a party pick coming first (save-boot-15a); the next Circle, 60 frames later, makes it read 4 (YAMA_EQIPMENU_EQUIP in the decomp's enum YamadaOvl), and the Weapon slot and list then equip a spare weapon (15b, 15c). Tier 2 (#241): on the Materia row (row 2) the same Circle every 60 frames makes it read 3 (YAMA_EQIPMENU_MATERIA) at the second press (ovl_wait 61, save-boot-22a); Circle, Circle then moves inventory materia slot 0 into Cloud's weapon materia slot 0 (22b); a rerun matches. Tier 2 (#257): Circle on the world map menu's Save row (row 9) makes it read 10 (YAMA_SAVEMENU) one frame later (save-boot-32a, ovl_wait 1)",
+        "meaning": "the menu overlay id last asked for (D_80062DD4, set by SysMenuLoadMenuFileById): 1 = the Item screen; 2 = the Magic screen; 3 = the Materia screen; 4 = the Equip screen; 10 = the Save screen; 0 back on the main menu",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c, src/main/ovl.c; the init table D_800493A8 has ITEMMENU_Init as entry 1. Tier 2 (#135): reads 1 one frame after Circle on the main menu's Item row (save-boot-14a, 14c) and still 1 on the Item screen's tab row after one Cross (14d); reads 0 after a second Cross returns to the main menu (14e) and after Circle on main-menu row 2 (14f), while itemMenuScreen holds stale or unrelated data (0, 0x43784343). Tier 2 (#121): one Circle on the Equip row (row 3) leaves it at 0, a party pick coming first (save-boot-15a); the next Circle, 60 frames later, makes it read 4 (YAMA_EQIPMENU_EQUIP in the decomp's enum YamadaOvl), and the Weapon slot and list then equip a spare weapon (15b, 15c). Tier 2 (#241): on the Materia row (row 2) the same Circle every 60 frames makes it read 3 (YAMA_EQIPMENU_MATERIA) at the second press (ovl_wait 61, save-boot-22a); Circle, Circle then moves inventory materia slot 0 into Cloud's weapon materia slot 0 (22b); a rerun matches. Tier 2 (#257): Circle on the world map menu's Save row (row 9) makes it read 10 (YAMA_SAVEMENU) one frame later (save-boot-32a, ovl_wait 1). Tier 2 (#348): on the Magic row (row 1) Circle every 60 frames makes it read 2 at the second press (ovl_wait 61, a party pick first; save-boot-39a), and three more Circles cast spell 0 on Cloud: HP up, MP down, a rerun matches (39b)",
         "status": "confirmed",
         "scenario": "harness/scenarios/save-boot-14e-item-screen-cross-twice.json",
         "values": {
           "0": "other",
           "1": "item",
+          "2": "magic",
           "3": "materia",
           "4": "equip",
           "10": "save"
@@ -1051,6 +1052,7 @@
         "confirmedValues": {
           "0": "harness/scenarios/save-boot-14e-item-screen-cross-twice.json",
           "1": "harness/scenarios/save-boot-14a-item-screen-open.json",
+          "2": "harness/scenarios/save-boot-39a-magic-screen-open.json",
           "3": "harness/scenarios/save-boot-22a-materia-screen-open.json",
           "4": "harness/scenarios/save-boot-15b-equip-screen-open.json",
           "10": "harness/scenarios/save-boot-32a-save-file2.json"
@@ -1265,6 +1267,7 @@
   ],
   "MENU_OVERLAY_EQUIP": 4,
   "MENU_OVERLAY_ITEM": 1,
+  "MENU_OVERLAY_MAGIC": 2,
   "MENU_OVERLAY_MATERIA": 3,
   "MENU_OVERLAY_SAVE": 10,
   "RECORD_ARMOR_MATERIA_SLOTS": 8,

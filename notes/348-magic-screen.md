@@ -35,7 +35,7 @@ What this shows:
 ### Confirmation push (determinism run)
 `semantic/addresses.js` gains `MENU_OVERLAY_MAGIC = 2`, `values[2] = 'magic'` and `confirmedValues[2]` = save-boot-39a (synced to `web/js/semantic/`; `addresses.json` regenerated). The scenario descriptions now say 2 is confirmed; inputs and checks are unchanged. `semantic-equip-screen.test.js` used 2 as its example of an unconfirmed overlay value; it now uses 5 (Status, still unread), and 2 joins the "closed, confirmed" list, as #241 did for 3.
 
-_Pending: the second run's metrics, which should be identical._
+Tier 2 on `4441f6e` (check 149757522175, 145 pass, 0 fail): 39a and 39b report **identical metrics** to attempt 1, field for field, and 39b's rerun matched. So the overlay id and the cast are deterministic over two runs.
 
 ## Limits
 - One save: Cloud alone, one healing materia. Other spells, other targets, a party of more than one and the Magic screen's cursors are not read.

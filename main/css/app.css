@@ -1,0 +1,998 @@
+/* ff7-web browser wrapper. Portrait: picture on top, pad below.
+   Landscape: picture in the middle, pad halves at the sides.
+   Every touch target is at least 44 px (CLAUDE.md). */
+
+:root {
+  --bg: #0b0d12;
+  --panel: #161a22;
+  --fg: #e7e9ee;
+  --muted: #9aa3b2;
+  --btn: #232937;
+  --btn-on: #4a6cf7;
+  --error: #ff8a80;
+  --gap: 12px;
+  --face: 60px;
+  --dpad: 156px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overscroll-behavior: none;
+  /* No double-tap zoom anywhere (Safari ignores user-scalable=no). */
+  touch-action: manipulation;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Top bar */
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px var(--gap);
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--btn);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.btn::-webkit-details-marker { display: none; }
+.btn.primary { background: var(--btn-on); }
+
+.menu { position: relative; }
+.menu-body {
+  /* Placed against the viewport, not the Card button: anchoring to the
+     button ran off one edge or the other depending on font metrics. */
+  position: fixed;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top) + 60px);
+  left: calc(env(safe-area-inset-left) + 12px);
+  width: min(280px, calc(100vw - 24px));
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0008;
+}
+.state-tools { display: grid; gap: 8px; }
+.labs-panel {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(300px, calc(100vw - 24px));
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px #0008;
+}
+.labs-panel[hidden] { display: none; }
+.labs-list { display: grid; gap: 8px; }
+.labs-row { justify-content: flex-start; gap: 12px; padding: 6px 12px; text-align: left; }
+.labs-row input { width: 24px; height: 24px; flex: none; }
+.labs-text { display: grid; }
+.labs-text small { color: var(--muted); font-size: 12px; }
+.labs-item { display: grid; gap: 4px; }
+.labs-setting { display: flex; align-items: center; gap: 12px; padding: 0 4px 0 48px; }
+.labs-setting small { color: var(--muted); font-size: 12px; }
+.labs-setting select { font: inherit; }
+.labs-checklist { padding: 0 4px 4px 48px; font-size: 13px; }
+.labs-checklist small { color: var(--muted); font-size: 12px; }
+.labs-checklist ol { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+
+/* Stage */
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  /* --screen-aspect: the shown part of the frame, set only by the Labs flag
+     `border-crop` (#24; js/main.js). Unset, the picture is 4:3 as before. */
+  aspect-ratio: var(--screen-aspect, 4 / 3);
+  max-height: 60dvh;
+  margin: 0 auto;
+  background: #000;
+}
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+.status {
+  position: absolute;
+  inset: auto 12px 12px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #000c;
+  color: var(--fg);
+}
+.status[data-kind="error"] { color: var(--error); }
+.status:not([hidden]) { cursor: pointer; }
+
+/* Debug overlay (#79): read-only, over the picture, never takes a touch. */
+.debug {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  max-width: calc(100% - 16px);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #000b;
+  color: var(--fg);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+}
+.dbg-row { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.dbg-label { color: var(--muted); min-width: 6.5em; }
+.dbg-val { font-weight: 600; }
+.dbg-badge, .dbg-reason { font-size: 11px; }
+.dbg-badge[data-status="hypothesis"] { color: #ffd479; }
+.dbg-badge[data-status="confirmed"] { color: #6fe0b5; }
+.dbg-reason { color: var(--muted); font-style: italic; }
+#debug-btn[aria-pressed="true"] { background: var(--btn-on); }
+
+/* Portrait (#93): with the overlay on, the panel is a compact strip below the
+   picture, so it no longer hides the game's own text (the menu's Cloud/HP
+   column sat under it). The picture keeps its size; the pad keeps its space
+   above its minimum height on phone-sized screens. Landscape phones have no
+   free space outside the picture, so there the panel stays on it (below). */
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  .screen[data-debug-on] { display: flex; flex-direction: column; aspect-ratio: auto; max-height: none; }
+  .screen[data-debug-on] #screen { height: auto; aspect-ratio: 4 / 3; max-height: 60dvh; }
+  .screen[data-debug-on] .debug {
+    position: static;
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    padding: 4px 8px;
+    border-radius: 0;
+    background: var(--panel);
+    font-size: 11px;
+  }
+  /* The status line sits at the picture's bottom edge, now the strip's place. */
+  .screen[data-debug-on] .status { inset: 12px 12px auto 12px; }
+  .screen[data-debug-on] .dbg-row[data-key="mode"] { grid-column: 1 / -1; }
+  .screen[data-debug-on] .dbg-label { min-width: 0; }
+  /* The status word becomes a coloured dot (green confirmed, amber hypothesis);
+     the word is still the element's text for screen readers. */
+  .screen[data-debug-on] .dbg-badge { font-size: 0; }
+  .screen[data-debug-on] .dbg-badge::before { content: "\25CF"; font-size: 10px; }
+}
+
+/* Battle status strip (#133), Labs flag `battle-hud` (off by default): one row
+   per party slot below the picture in portrait, shown by js/battle-hud.js only
+   in a confirmed battle (<html data-hud-on>). Read-only: it never takes a touch.
+   Its height is fixed, so rows coming and going never move the pad. */
+:root { --hud-h: 84px; }
+.hud {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--hud-h);
+  display: grid;
+  grid-auto-rows: 24px;
+  align-content: center;
+  gap: 2px;
+  padding: 2px 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.hud[hidden], .hud-row[hidden] { display: none; }
+.hud-row { display: grid; grid-template-columns: 3.2em 1.35fr 1.1fr 0.8fr 0.8fr; gap: 8px; align-items: center; }
+.hud-slot { color: var(--muted); font-size: 11px; white-space: nowrap; }
+/* An unconfirmed value keeps its column empty, so the columns stay aligned. */
+.hud-cell[hidden] { display: block; visibility: hidden; }
+.hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; white-space: nowrap; }
+.hud-name { color: var(--muted); font-size: 10px; }
+.hud-num { font-weight: 600; }
+.hud-bar { height: 5px; margin-top: 2px; border-radius: 3px; background: #ffffff26; overflow: hidden; }
+.hud-fill { height: 100%; width: 0; }
+.hud-cell[data-key="hp"] .hud-fill { background: #6fe0b5; }
+.hud-cell[data-key="mp"] .hud-fill { background: #8fb4ff; }
+.hud-cell[data-key="atb"] .hud-fill { background: #ffd479; }
+.hud-cell[data-key="limit"] .hud-fill { background: #f59ad4; }
+.hud-cell[data-full] .hud-num { color: #ffd479; }
+/* Landscape phones (#166): there is no free space beside the picture, and the
+   pad's halves reach well into it (d-pad to x 286, face buttons from x 542 on an
+   iPhone 14 Pro), as do the top bar and the shoulder buttons along its top. So
+   the strip is a compact, translucent band over the upper battle scene, just
+   below the top bar, centred and narrow enough to fit between the side
+   controls. It still never takes a touch, so taps reach whatever is under it. */
+@media (orientation: landscape) and (max-height: 600px) {
+  :root { --hud-h: 58px; }
+  .hud {
+    position: absolute;
+    z-index: 4;
+    top: calc(env(safe-area-inset-top) + 56px); /* the top bar: 6 px padding + 44 px buttons + 6 px */
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(240px, 100%);
+    grid-auto-rows: 17px;
+    gap: 1px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #000000a6;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .hud-row { grid-template-columns: 2.6em 1.5fr 1.15fr 0.75fr 0.75fr; gap: 5px; }
+  .hud-slot { font-size: 9px; }
+  .hud-name { font-size: 8px; }
+  .hud-bar { height: 3px; margin-top: 1px; }
+}
+
+/* Virtual gamepad */
+.pad {
+  flex: 1;
+  position: relative;
+  min-height: 300px;
+  touch-action: none;
+}
+
+.vpad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "shl shr"
+    "dpad face"
+    "center center";
+  align-items: center;
+  justify-items: center;
+  padding: var(--gap);
+  gap: var(--gap);
+}
+
+.vp-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: var(--btn);
+  color: var(--fg);
+  font: 600 14px/1 inherit;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vp-btn.vp-on, .vp-arrow.vp-on { background: var(--btn-on); }
+
+.vp-shoulder { display: flex; gap: 8px; }
+.vp-shl { grid-area: shl; justify-self: start; }
+.vp-shr { grid-area: shr; justify-self: end; }
+.vp-sh { width: 64px; height: 44px; border-radius: 10px; }
+
+.vp-dpad {
+  grid-area: dpad;
+  position: relative;
+  width: var(--dpad);
+  height: var(--dpad);
+  border-radius: 50%;
+  background: var(--panel);
+  touch-action: none;
+}
+.vp-arrow {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+  background: var(--btn);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.vp-up { left: 33%; top: 4%; }
+.vp-down { left: 33%; bottom: 4%; }
+.vp-dpad .vp-left { top: 33%; left: 4%; }
+.vp-dpad .vp-right { top: 33%; right: 4%; }
+
+.vp-face {
+  grid-area: face;
+  display: grid;
+  grid-template-columns: repeat(3, var(--face));
+  grid-template-rows: repeat(3, var(--face));
+}
+.vp-round { width: var(--face); height: var(--face); border-radius: 50%; font-size: 22px; }
+.vp-triangle { grid-column: 2; grid-row: 1; color: #6fe0b5; }
+.vp-square { grid-column: 1; grid-row: 2; color: #f59ad4; }
+.vp-circle { grid-column: 3; grid-row: 2; color: #ff8a80; }
+.vp-cross { grid-column: 2; grid-row: 3; color: #8fb4ff; }
+
+.vp-center { grid-area: center; display: flex; gap: 12px; }
+.vp-pill { width: 84px; height: 44px; border-radius: 22px; font-size: 12px; letter-spacing: 0.05em; }
+
+/* The floating joystick has only an origin dot; the rest is free space. */
+.field-controls { min-height: 200px; }
+.field-actions {
+  position: absolute;
+  inset: auto 12px 12px;
+  display: flex;
+  gap: 10px;
+}
+.field-action { flex: 1; min-height: 60px; }
+.field-back { min-height: 48px; align-self: center; padding: 0 12px; }
+.field-on { background: var(--btn-on); }
+/* #25 (Labs flag interact-label): nothing in range. Still tappable. */
+.field-dim:not(.field-on) { opacity: 0.55; }
+.field-cue {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fg);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.field-cue-on { opacity: 0.3; transition: none; }
+
+/* Landscape phones: picture centred, pad halves overlay the sides. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .bar { position: absolute; z-index: 5; top: env(safe-area-inset-top); left: env(safe-area-inset-left); padding: 6px; }
+  .stage { flex-direction: row; }
+  .screen { height: 100dvh; max-height: none; width: auto; }
+  /* Border crop (#24): a wider crop only grows into space the side controls
+     don't need; it is never narrower than 4:3 at full height. */
+  :root[data-border-crop-on] .screen { max-width: max(calc(100dvh * 4 / 3), calc(100vw - 2 * (var(--dpad) + var(--gap)))); }
+  .pad { position: absolute; inset: 0; min-height: 0; pointer-events: none; }
+  .vpad {
+    height: 100%;
+    grid-template-columns: 1fr minmax(0, 133dvh) 1fr;
+    grid-template-areas:
+      "shl . shr"
+      "dpad . face"
+      ". center .";
+  }
+  .vpad > * { pointer-events: auto; }
+  .vp-shl { margin-top: 56px; }
+  .vp-btn, .vp-dpad .vp-arrow { opacity: 0.8; }
+  .vp-dpad { background: #161a22cc; }
+  .field-controls { pointer-events: auto; }
+  .field-actions { left: auto; width: 180px; flex-wrap: wrap; }
+  .field-action { flex-basis: 100%; }
+  .field-back { margin-left: auto; }
+}
+
+/* Safe-area layout (#152), Labs flag `safe-layout` (off by default; set as
+   <html data-safe-layout> by js/safe-layout.js). Without the flag nothing below
+   applies. */
+
+/* Portrait: the picture gives up height so the whole pad fits on screen
+   (Safari with its toolbars is 660 px tall). --pad-h is the classic pad's
+   content height: shoulders 44 + face buttons 180 (taller than the 156 px
+   d-pad) + Start/Select 44 + two 12 px gaps + 12 px padding top and bottom.
+   --bar-h is the top bar's measured height. */
+:root[data-safe-layout] { --pad-h: 316px; }
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout] body { height: 100dvh; min-height: 0; overflow: hidden; }
+  :root[data-safe-layout] .screen {
+    --screen-h: min(60dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--bar-h, 112px) - var(--pad-h)));
+    width: min(100%, calc(var(--screen-h) * 4 / 3));
+    max-height: var(--screen-h);
+    flex: none;
+  }
+  :root[data-safe-layout] .pad { min-height: var(--pad-h); }
+  /* The battle strip (#133) takes its fixed height from the picture's budget. */
+  :root[data-safe-layout][data-hud-on] .screen {
+    --screen-h: min(60dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--bar-h, 112px) - var(--pad-h) - var(--hud-h)));
+  }
+  /* With the debug strip (#93) shown, the old portrait sizing applies again:
+     the strip adds height below the picture, so the page may scroll. */
+  :root[data-safe-layout] .screen[data-debug-on] { width: 100%; max-height: none; }
+  :root[data-safe-layout]:has(.screen[data-debug-on]) body { height: auto; min-height: 100dvh; overflow: visible; }
+}
+
+/* Landscape: the pad layer keeps to the safe area (it is position:absolute, so
+   the body's padding does not reach it). Side columns size to their controls,
+   and Start/Select sit at the bottom of the middle column, so the pad needs
+   two rows, not three, and fits a 343 px Safari viewport. */
+@media (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout] .pad {
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: auto; /* #pad is also .vpad, whose height:100% would override the bottom inset */
+  }
+  :root[data-safe-layout] .vpad {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "shl . shr"
+      "dpad center face";
+  }
+  :root[data-safe-layout] .vp-center { align-self: end; }
+}
+
+/* Dialogue choice panel (#177), Labs flag `dialogue-taps` (off by default):
+   one 44 px row per option of an open choice window ("Choice 1", ...), shown
+   by js/dialogue-taps.js only while a confirmed choice is open
+   (<html data-dialogue-choice-on>). Portrait: below the picture, like the
+   menu panel. Landscape phones have no free space beside the picture
+   (#166), so the rows are a narrow translucent column centred over the
+   picture, between the d-pad and the face buttons (agent default, #177). */
+.dialogue-choice {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px var(--gap);
+  background: var(--panel);
+  color: var(--fg);
+}
+.dialogue-choice[hidden] { display: none; }
+.dc-row { min-height: 44px; min-width: 44px; font-size: 16px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .dialogue-choice {
+    position: absolute;
+    z-index: 4;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(200px, 100%);
+    grid-template-columns: 1fr;
+    padding: 6px;
+    border-radius: 6px;
+    background: #000000a6;
+  }
+}
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout][data-dialogue-choice-on] body { height: auto; min-height: 100dvh; overflow: visible; }
+  :root[data-safe-layout][data-dialogue-choice-on] .screen { width: 100%; max-height: none; }
+}
+
+/* Main menu panel (#115), Labs flag `menu-panel` (off by default): ten command
+   rows plus Back and Close in two columns below the picture, shown by
+   js/menu-panel.js only in a confirmed menu mode (<html data-menu-panel-on>).
+   Rows are 44 px tall. It adds height below the picture, so, like the debug
+   strip (#93), the page may scroll while it is shown, including with the
+   safe-layout flag. Landscape phones have no free space beside the picture,
+   so the panel is portrait only (as the battle strip, #166). */
+.menu-panel {
+  flex: none;
+  box-sizing: border-box;
+  padding: 6px var(--gap);
+  background: var(--panel);
+  color: var(--fg);
+}
+.menu-panel[hidden] { display: none; }
+.mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mp-row { min-height: 44px; min-width: 44px; font-size: 16px; }
+.mp-nav { background: var(--panel); border: 1px solid #ffffff33; }
+/* The command and Back/Close groups (#288 part 2) take no box of their own
+   unless the menu theme lays them out ("Panel layouts", last block). */
+.mp-cmds, .mp-navs { display: contents; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .menu-panel { display: none !important; }
+}
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout][data-menu-panel-on] body { height: auto; min-height: 100dvh; overflow: visible; }
+  :root[data-safe-layout][data-menu-panel-on] .screen { width: 100%; max-height: none; }
+}
+
+/* Battle command panel (#116), Labs flag `battle-panel` (off by default): four
+   command rows, or in target selection Prev, Next, Confirm and Back, in two
+   columns below the picture (and below the battle status strip, #133). Shown
+   by js/battle-panel.js only while a confirmed battle command menu or target
+   selection is open (<html data-battle-panel-on>). Both views are two rows of
+   44 px buttons, so switching between them does not move the pad. Like the
+   menu panel (#115) it is portrait only, and the page may scroll while it
+   shows. Rows with no confirmed cursor are disabled (greyed). */
+.battle-panel {
+  flex: none;
+  box-sizing: border-box;
+  padding: 6px var(--gap);
+  background: var(--panel);
+  color: var(--fg);
+}
+.battle-panel[hidden] { display: none; }
+.bp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bp-btn { min-height: 44px; min-width: 44px; font-size: 16px; }
+.bp-btn:disabled { opacity: 0.4; }
+.battle-panel[data-view="command"] .bp-targets,
+.battle-panel[data-view="targeting"] .bp-commands { display: none; }
+/* List view (#253 part 2): a confirmed Magic or Item list's entries, in the
+   same two columns. At most two rows of buttons show (the height of the other
+   views, so the pad does not move); more entries scroll inside the panel. */
+.bp-list-wrap { display: none; }
+.battle-panel[data-view="list"] .bp-commands,
+.battle-panel[data-view="list"] .bp-targets { display: none; }
+.battle-panel[data-view="list"] .bp-list-wrap { display: block; }
+.bp-list { max-height: calc(2 * 44px + 6px); overflow-y: auto; overscroll-behavior: contain; }
+.bp-note { margin: 0 0 4px; font-size: 13px; }
+.bp-note[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .battle-panel { display: none !important; }
+}
+/* Landscape with the battle scene crop (#235, Labs flag `battle-crop`;
+   <html data-battle-crop-on>). The picture keeps the full frame's width
+   (4:3 at full height), so the crop's aspect (--screen-aspect, from
+   semantic/regions.js via js/main.js) makes it shorter, and it sits at the top.
+   The panel is one row of four 44 px buttons in the band that frees below it,
+   between the d-pad and the face buttons and above Start/Select. Its left and
+   right edges are the pad's own sizes (padding + d-pad + gap; padding + three
+   face buttons + gap), plus the safe-area insets when `safe-layout` insets the
+   pad. Outside a cropped battle the panel stays hidden in landscape, as above. */
+@media (orientation: landscape) and (max-height: 600px) {
+  :root[data-battle-crop-on] .screen {
+    --scene-h: calc(100dvh * 4 / 3 / var(--screen-aspect, 1.3333));
+    width: calc(100dvh * 4 / 3);
+    height: var(--scene-h);
+    align-self: flex-start;
+  }
+  :root[data-battle-crop-on] .battle-panel:not([hidden]) {
+    display: block !important;
+    position: absolute;
+    z-index: 4;
+    top: calc(env(safe-area-inset-top) + 100dvh * 4 / 3 / var(--screen-aspect, 1.3333) + 4px);
+    left: calc(2 * var(--gap) + var(--dpad));
+    right: calc(2 * var(--gap) + 3 * var(--face));
+    padding: 0;
+    background: none;
+  }
+  :root[data-safe-layout][data-battle-crop-on] .battle-panel:not([hidden]) {
+    left: calc(env(safe-area-inset-left) + 2 * var(--gap) + var(--dpad));
+    right: calc(env(safe-area-inset-right) + 2 * var(--gap) + 3 * var(--face));
+  }
+  :root[data-battle-crop-on] .bp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :root[data-battle-crop-on] .bp-btn { padding: 0 4px; font-size: 13px; white-space: nowrap; }
+  :root[data-battle-crop-on] .bp-list { max-height: 44px; }
+}
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout][data-battle-panel-on] body { height: auto; min-height: 100dvh; overflow: visible; }
+  :root[data-safe-layout][data-battle-panel-on] .screen { width: 100%; max-height: none; }
+}
+
+/* Native Item screen (#135), Labs flag `native-item` (off by default): a panel
+   that covers the picture while the game's Item screen is open (js/native-item.js,
+   <html data-native-item-on>). It sits inside .screen, so it takes the
+   picture's size in portrait and landscape and never moves the pad. Ten item
+   rows in two columns (pages of the non-empty slots), Prev/Next, three party rows, then Back and Hide; every button is
+   at least 44 px tall, and the panel scrolls inside itself when the picture
+   is too short. Disabled buttons (empty rows, the page not in use) are greyed. */
+.native-item {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg, #000);
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.native-item[hidden] { display: none; }
+.ni-head, .ne-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.ni-title, .ne-title { font-weight: 600; }
+.ni-msg, .ne-msg { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ni-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.ni-party { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+/* #256 part 2: Prev / page number / Next under the item rows, which show every
+   non-empty inventory slot ten at a time. */
+.ni-pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.ni-pager .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+.ni-page { color: var(--muted); font-size: 13px; padding: 0 8px; }
+.ni-nav, .ne-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.native-item .btn { flex: none; min-height: 44px; min-width: 44px; font-size: 14px; padding: 0 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.native-item .btn:disabled { opacity: 0.4; }
+.native-item .btn[data-cursor] { outline: 2px solid #ffd479; outline-offset: -2px; }
+.native-item .btn[data-chosen] { background: #ffd47933; }
+.ni-nav .btn, .ne-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+
+/* Native Equip screen (#121, v2 #254), Labs flag `native-equip` (off by
+   default): the same panel as the native Item screen (.native-item; ne-
+   classes mirror its ni- ones), with member rows (text, not buttons), three
+   slot buttons (the chosen one highlighted, the game's cursor outlined) and
+   one button per list row; the panel scrolls, the page does not
+   (js/native-equip.js, <html data-native-equip-on>). The known member's row
+   is highlighted. */
+.ne-members { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ne-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.ne-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.ne-member { min-height: 28px; display: flex; align-items: center; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ne-member[data-chosen] { background: #ffd47933; }
+
+/* Native Materia screen (#250), Labs flag `native-materia` (off by default):
+   the same panel as the native Item screen (.native-item; nm- classes mirror
+   its ni- ones): the member line, two weapon slot buttons (the chosen one
+   highlighted) and one button per inventory materia; the panel scrolls, the
+   page does not (js/native-materia.js, <html data-native-materia-on>). */
+.nm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.nm-title { font-weight: 600; }
+.nm-msg { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm-member { min-height: 28px; display: flex; align-items: center; padding: 0 8px; font-size: 14px; }
+.nm-slots, .nm-list, .nm-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.nm-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+
+/* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):
+   the same panel as the native Item screen (.native-item; ns- classes mirror
+   its ni- ones): 15 file buttons in three columns (used files marked, the
+   game's cursor outlined), an overwrite prompt shown only while it asks, then
+   Use card 1, Back and Hide; the panel scrolls, the page does not
+   (js/native-save.js, <html data-native-save-on>). */
+.ns-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.ns-title { font-weight: 600; }
+.ns-msg { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ns-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.native-save .ns-file[data-used] { background: #ffffff1a; }
+.ns-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+.ns-ask[hidden] { display: none; }
+.ns-ask-text { font-size: 14px; }
+.ns-ask .btn, .ns-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+.ns-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+/* Landscape phones: the top bar sits over the picture's top-left corner, so
+   the panel starts below it (the bar's 44 px buttons plus padding) and
+   scrolls inside itself. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .native-save { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
+
+/* "Use default name" (#289), Labs flag `naming-confirm` (off by default): one
+   button in the picture's top-right corner, shown by js/naming-confirm.js only
+   while a confirmed naming screen is open (<html data-naming-confirm-on>). It
+   sits over the picture in every orientation, so nothing moves when it comes
+   and goes, and the classic pad below or beside the picture stays free. */
+.naming-confirm {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+}
+.naming-confirm[hidden] { display: none; }
+.nc-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  background: #000000cc;
+  border: 1px solid #ffffff66;
+}
+.nc-btn:disabled { opacity: 0.6; }
+
+/* Menu theme (#285), Labs flag `menu-theme` (off by default): one shared window
+   style for every native panel, applied by js/menu-theme.js as the class
+   .ff-window on each panel's root (<html data-menu-theme-on>). Drawn from
+   scratch in CSS: a blue vertical gradient, a thin light bevelled border,
+   slightly rounded corners and a soft drop shadow; light text with a dark
+   shadow, a warm accent for headings, greyed disabled rows and tabular
+   figures. Every colour is a token below, so #287 can replace --ffw-top and
+   --ffw-bottom with the player's own window colours. Tokens are opaque so the
+   contrast test (web/test/menu-theme-browser.test.js) can compute them: text,
+   accent and muted text reach 4.5:1 on both gradient stops and every row
+   background (plain, chosen, used save file); disabled text reaches 3:1. These rules sit last so they win over each
+   panel's own colours at equal specificity; with the flag off none apply.
+   Agent-default values (Trip mode rule 11), not sampled from the game. */
+:root {
+  --ffw-top: #2c4fb4;
+  --ffw-bottom: #0c1a52;
+  --ffw-edge: #dfe5f5;
+  --ffw-edge-dark: #6d7fb8;
+  --ffw-row: #1b3484;
+  --ffw-row-edge: #5a70b4;
+  --ffw-row-on: #3354bc;
+  --ffw-row-used: #284a9e;
+  --ffw-text: #f4f6fb;
+  --ffw-accent: #ffe08a;
+  --ffw-muted: #ccd4ea;
+  --ffw-disabled: #a9b5d8;
+  --ffw-shadow: #00000099;
+  --ffw-cursor: #ffe08a;
+  --ffw-radius: 6px;
+  /* #286: the menu font, then a rounded system face, then the app's own stack
+     (also the fallback for glyphs outside the subset, such as arrows). */
+  --ffw-font: "FFW Menu", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+/* Menu font (#286), used only by .ff-window, so with menu-theme off no rule
+   names it and the browser never fetches it. Nunito (SIL OFL 1.1, no Reserved
+   Font Name), subset to Basic Latin, Latin-1 and common punctuation, weights
+   400-700; licence and provenance in web/fonts/OFL.txt and web/fonts/NOTICE.txt.
+   Self-hosted: no runtime CDN. */
+@font-face {
+  font-family: "FFW Menu";
+  src: url("../fonts/nunito-menu.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026;
+}
+.ff-window {
+  background: linear-gradient(to bottom, var(--ffw-top), var(--ffw-bottom));
+  border: 2px solid var(--ffw-edge);
+  border-right-color: var(--ffw-edge-dark);
+  border-bottom-color: var(--ffw-edge-dark);
+  border-radius: var(--ffw-radius);
+  box-shadow: inset 1px 1px 0 #ffffff40, inset -1px -1px 0 #00000059, 0 3px 10px #000000a6;
+  color: var(--ffw-text);
+  text-shadow: 1px 1px 0 var(--ffw-shadow);
+  font-family: var(--ffw-font);
+  font-variant-numeric: tabular-nums;
+}
+.ff-window .btn {
+  background: var(--ffw-row);
+  border: 1px solid var(--ffw-row-edge);
+  border-radius: calc(var(--ffw-radius) - 2px);
+  color: var(--ffw-text);
+  text-shadow: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ff-window .btn:disabled { opacity: 1; color: var(--ffw-disabled); background: var(--ffw-row); }
+/* One selected or pressed state across panels: the chosen row (data-chosen),
+   the row being pressed, and the game's cursor (outlined) all share it. */
+.ff-window .btn:active:not(:disabled),
+.ff-window .btn[data-chosen],
+.ff-window [data-chosen] { background: var(--ffw-row-on); }
+.ff-window .btn[data-cursor] { outline: 2px solid var(--ffw-cursor); outline-offset: -2px; }
+.ff-window .ni-title, .ff-window .ne-title, .ff-window .nm-title, .ff-window .ns-title { color: var(--ffw-accent); }
+.ff-window .ni-msg, .ff-window .ne-msg, .ff-window .nm-msg, .ff-window .ns-msg,
+.ff-window .ni-page, .ff-window .bp-note { color: var(--ffw-muted); }
+.native-save.ff-window .ns-file[data-used]:not([data-chosen]) { background: var(--ffw-row-used); }
+/* #287 part 2: the player's own window colours (Config). With menu-theme on
+   and a confirmed reading, js/menu-theme.js sets data-menu-colors on <html>,
+   the four fitted corner tokens (--ffw-tl, --ffw-tr, --ffw-bl, --ffw-br), the
+   plain gradient's --ffw-top/--ffw-bottom from them, and --ffw-window-image, a
+   small image of the four corners shaded like the console's shaded quad,
+   stretched over the window. Without a reading none of this is set and the
+   default tokens above apply. The landscape battle crop's background: none is
+   more specific and still wins. */
+:root[data-menu-colors] .ff-window {
+  background: var(--ffw-window-image, none) 0 0 / 100% 100% no-repeat, linear-gradient(to bottom, var(--ffw-top), var(--ffw-bottom));
+}
+/* Menu pointer (#288 part 1), with menu-theme on: js/menu-pointer.js puts
+   data-pointer on one row per panel (the last tapped row, else the chosen
+   row, else the game's cursor row), and an original pointing-hand image
+   (img/pointer.svg, drawn from scratch) sits in that row's left padding, so
+   no text moves and the 44 px target is unchanged. It bobs gently towards
+   the row, and stays still under prefers-reduced-motion. */
+.ff-window .btn[data-pointer] { position: relative; }
+.ff-window .btn[data-pointer]::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 14px;
+  height: 10px;
+  margin-top: -5px;
+  background: url('../img/pointer.svg') center / contain no-repeat;
+  pointer-events: none;
+  animation: ffw-pointer-bob 0.9s ease-in-out infinite alternate;
+}
+@keyframes ffw-pointer-bob {
+  from { transform: translateX(0); }
+  to { transform: translateX(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ff-window .btn[data-pointer]::before { animation: none; }
+}
+/* Panel layouts (#288 part 2), with menu-theme on: each native panel arranged
+   the way the matching in-game screen is, adapted to touch. Presentation only:
+   no button is added, removed or re-ordered in the DOM, and every row keeps
+   its 44 px target. Agent defaults (Trip mode rule 11), recorded on #288.
+   Main menu: the game shows its commands as one window of left-aligned
+   labels, apart from everything else. Here the ten commands form that window
+   (two to a line, in cursor order, labels left-aligned after the pointer's
+   padding) and Back and Close sit on their own line below a divider. The
+   panel keeps its height and line positions: the game's party column has no
+   data here, and a shorter panel breaks an existing test that relies on the
+   page scrolling (#315). Landscape stays hidden, as before (#166). */
+.menu-panel.ff-window .mp-cmds,
+.menu-panel.ff-window .mp-navs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+.menu-panel.ff-window .mp-navs {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ffw-row-edge);
+}
+.menu-panel.ff-window .mp-cmds .mp-row { justify-content: flex-start; text-align: left; }
+/* Item (#288 part 2): the game's Item screen has its help line across the top,
+   the party on the left and the item list on the right. With the theme the
+   panel becomes a grid in that arrangement: the header across the top, the
+   three party rows in a narrower left column (their text wraps, onto two or
+   three lines in portrait, so HP and MP stay readable), the ten item rows (two to a line)
+   and Prev/Next in the right column, and Back and Hide across the bottom below
+   a divider. Same in portrait and landscape: the picture is about as wide in
+   both (393 and 457 px on an iPhone 14 Pro), and the side-by-side party saves
+   two lines of height, so the panel scrolls less than before. Only grid
+   placement and wrapping change; the DOM order (and so the tab order) and
+   every tap path are as without the theme. */
+#native-item.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "party items"
+    "party pager"
+    "party ."
+    "nav nav";
+  align-content: start;
+}
+#native-item.ff-window[hidden] { display: none; }
+#native-item.ff-window .ni-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-item.ff-window .ni-party { grid-area: party; align-content: start; }
+#native-item.ff-window .ni-items { grid-area: items; }
+#native-item.ff-window .ni-pager { grid-area: pager; }
+#native-item.ff-window .ni-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-item.ff-window .ni-member { white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+/* Item labels left-aligned after the pointer's padding, as the game's list. */
+#native-item.ff-window .ni-item { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the top bar sits over the picture's top-left corner and
+   would hide the header and the first party row, so the themed panel starts
+   below it, as the Save panel does, and scrolls inside itself. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-item.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
+/* Equip (#288 part 2): the game's Equip screen has the character on the
+   left of its top window with the three slots (weapon, armor, accessory) one
+   under another on the right, and the list of spares below the slots on the
+   right. With the theme the panel becomes a grid in that arrangement: the
+   header across the top, the three member rows in a narrower left column
+   (their text wraps, so every slot's item stays readable), the three slot
+   buttons one to a line in the right column with their labels left-aligned,
+   the list rows (two to a line) below them, and Back and Hide across the
+   bottom below a divider. Same in portrait and landscape, as Item. Only grid
+   placement and wrapping change; the DOM order (and so the tab order) and
+   every tap path are as without the theme. */
+#native-equip.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "members slots"
+    "members rows"
+    "members ."
+    "nav nav";
+  align-content: start;
+}
+#native-equip.ff-window[hidden] { display: none; }
+#native-equip.ff-window .ne-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-equip.ff-window .ne-members { grid-area: members; align-content: start; gap: 4px; }
+#native-equip.ff-window .ne-slots { grid-area: slots; grid-template-columns: minmax(0, 1fr); }
+#native-equip.ff-window .ne-rows { grid-area: rows; }
+#native-equip.ff-window .ne-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-equip.ff-window .ne-member { white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+#native-equip.ff-window .ne-slot, #native-equip.ff-window .ne-row { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the panel starts below the top bar, as Item and Save. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-equip.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
+/* Materia (#288 part 2): the game's Materia screen has the character on the
+   left of its top window with the materia slots in a row on the right, and
+   the materia list as a single column on the right below them (the left
+   below is a detail window this panel has no data for). With the theme the
+   panel becomes a grid in that arrangement: the header across the top, the
+   member line in a narrower left column (its text wraps), the two weapon
+   slot buttons side by side in the right column, the materia rows one to a
+   line below them, all labels left-aligned, and Back and Hide across the
+   bottom below a divider. Same in portrait and landscape, as Item and Equip.
+   Only grid placement and wrapping change; the DOM order (and so the tab
+   order) and every tap path are as without the theme. */
+#native-materia.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "member slots"
+    ". list"
+    ". ."
+    "nav nav";
+  align-content: start;
+}
+#native-materia.ff-window[hidden] { display: none; }
+#native-materia.ff-window .nm-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-materia.ff-window .nm-member { grid-area: member; align-self: start; white-space: normal; line-height: 1.25; padding-top: 4px; padding-bottom: 4px; }
+#native-materia.ff-window .nm-slots { grid-area: slots; }
+#native-materia.ff-window .nm-list { grid-area: list; grid-template-columns: minmax(0, 1fr); align-content: start; }
+#native-materia.ff-window .nm-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-materia.ff-window .nm-slot, #native-materia.ff-window .nm-materia { justify-content: flex-start; text-align: left; }
+/* Landscape phones: the panel starts below the top bar, as Item, Equip and Save. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #native-materia.ff-window { padding-top: calc(62px + env(safe-area-inset-top)); }
+}
+/* Save (#288 part 2): the game's Save screen lists its data files one to a
+   line in one large window, a few at a time, and scrolls through them; the
+   Yes/No question opens in a small window over it. With the theme the panel
+   becomes a grid in that arrangement: the header across the top, the 15
+   files one to a line in a list that scrolls inside itself (in portrait two
+   or three show at once, two with `safe-layout`), the overwrite question below the list
+   while it asks, and Use card 1, Back and Hide across the bottom below a
+   divider, so they stay in view however far the list is scrolled. File
+   labels left-aligned. Same in portrait and landscape, as Item, Equip and
+   Materia. Only grid placement and scrolling change; the DOM order (and so
+   the tab order) and every tap path are as without the theme. */
+#native-save.ff-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "head"
+    "files"
+    "ask"
+    "nav";
+}
+#native-save.ff-window[hidden] { display: none; }
+#native-save.ff-window .ns-head { grid-area: head; padding-bottom: 4px; border-bottom: 1px solid var(--ffw-row-edge); }
+#native-save.ff-window .ns-files {
+  grid-area: files;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 44px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#native-save.ff-window .ns-ask { grid-area: ask; }
+#native-save.ff-window .ns-nav { grid-area: nav; padding-top: 6px; border-top: 1px solid var(--ffw-row-edge); }
+#native-save.ff-window .ns-file { justify-content: flex-start; text-align: left; }
+/* Battle (#288 part 2): the game's battle command window is one column of
+   commands read top to bottom (the cursor's Up/Down order), with labels
+   left-aligned, and its Magic list is three to a line. With the theme, in
+   portrait, the four command rows keep the panel's two rows of height (so the
+   pad does not move when the view changes, as without the theme) but run in
+   columns: rows 0 and 1 down the left column, rows 2 and 3 down the right, so
+   the cursor order reads down each column as in the game. Command and list
+   labels are left-aligned after the pointer's padding. The Magic list is three
+   to a line, as the game's; the Item list stays two to a line (the game's
+   single column would show only two entries in this height). Targeting
+   (Prev, Next, Confirm, Back) is unchanged. Landscape keeps its one row of
+   four in the cropped battle's band (#235). Only grid placement and alignment
+   change; the DOM order (and so the tab order) and every tap path are as
+   without the theme. */
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  .battle-panel.ff-window .bp-commands {
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+  }
+  .battle-panel.ff-window .bp-list[data-list="magic"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .battle-panel.ff-window .bp-commands .bp-btn,
+  .battle-panel.ff-window .bp-list .bp-btn { justify-content: flex-start; text-align: left; }
+}

@@ -5,10 +5,12 @@
 #
 #   ports/3ds/build.sh fetch   # network: clone the pinned upstream, pull the image
 #   ports/3ds/build.sh build   # offline (container runs with --network none)
-#   ports/3ds/build.sh         # both
+#   ports/3ds/build.sh host    # offline: the spike host app (#321), needs node
+#   ports/3ds/build.sh         # fetch, build, host
 #
 # Output: ports/3ds/dist/pcsx_rearmed_libretro_ctr.a and build-info.txt
-# (versions, size, SHA-256). Nothing here runs on a device or loads any game.
+# (versions, size, SHA-256); with `host`, also dist/ff7-3ds-spike.3dsx and
+# host-info.txt. Nothing here runs on a device or loads any game.
 #
 # Environment overrides:
 #   PORT3DS_SRC_DIR   upstream checkout (default ports/3ds/.src)
@@ -32,6 +34,8 @@ DOCKER="${DOCKER:-docker}"
 PCSX_DIR="$SRC_DIR/pcsx_rearmed"
 IMAGE_REF="$DEVKITARM_IMAGE@$DEVKITARM_IMAGE_DIGEST"
 ARCHIVE_NAME=pcsx_rearmed_libretro_ctr.a
+HOST_NAME=ff7-3ds-spike
+HOST_SRC="$PORT_DIR/host"
 
 log() { printf '[ports/3ds/build] %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -139,9 +143,63 @@ build() {
   log "wrote $DIST_DIR/$ARCHIVE_NAME ($size bytes, sha256 $sha)"
 }
 
+# The spike host app (#321): a minimal libretro frontend linked against the
+# archive above, packed as a .3dsx for the Homebrew Launcher. The game facts
+# it shows come from semantic/addresses.json through a generated header.
+host() {
+  [ -f "$DIST_DIR/$ARCHIVE_NAME" ] || die "$ARCHIVE_NAME missing; run: ports/3ds/build.sh build"
+  [ -f "$PCSX_DIR/deps/libretro-common/include/libretro.h" ] || die "libretro.h missing; run: ports/3ds/build.sh fetch"
+  command -v node >/dev/null || die "node not found; it generates the address header from semantic/addresses.json"
+  need_docker
+  "$DOCKER" image inspect "$IMAGE_REF" >/dev/null 2>&1 || die "image missing; run: ports/3ds/build.sh fetch"
+  check_toolchain
+
+  local work epoch
+  work="$DIST_DIR/host-build"
+  rm -rf "$work"
+  mkdir -p "$work/gen"
+  node "$HOST_SRC/gen-addresses.mjs" "$work/gen/semantic_addresses.h"
+  epoch="$(git -C "$PCSX_DIR" log -1 --format=%ct HEAD)"
+  log "building $HOST_NAME.3dsx (SOURCE_DATE_EPOCH=$epoch)"
+  # Same flags as the core's platform=ctr build (Makefile.libretro): ARMv6K,
+  # hard-float VFP, soft TLS. Libraries: the core archive, libctru, libm.
+  "$DOCKER" run --rm --network none \
+    --user "$(id -u):$(id -g)" \
+    -e SOURCE_DATE_EPOCH="$epoch" \
+    -v "$HOST_SRC:/host:ro" \
+    -v "$PCSX_DIR/deps/libretro-common/include:/libretro:ro" \
+    -v "$DIST_DIR:/dist" -w /dist/host-build \
+    "$IMAGE_REF" \
+    bash -c 'set -e
+      B="$DEVKITARM/bin/arm-none-eabi"
+      ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -mtp=soft -marm"
+      "$B-gcc" $ARCH -O2 -g -Wall -Wextra -Wno-unused-parameter -Werror=implicit-function-declaration \
+        -ffunction-sections -fdata-sections -D__3DS__ -ffile-prefix-map=/host=host \
+        -I"$DEVKITPRO/libctru/include" -I/libretro -Igen -c /host/main.c -o main.o
+      "$B-gcc" -specs=3dsx.specs $ARCH -g -Wl,--gc-sections -Wl,-Map,"$1.map" \
+        main.o /dist/"$2" -L"$DEVKITPRO/libctru/lib" -lctru -lm -o "$1.elf"
+      "$DEVKITPRO/tools/bin/3dsxtool" "$1.elf" "/dist/$1.3dsx"' \
+    host "$HOST_NAME" "$ARCHIVE_NAME"
+
+  [ -f "$DIST_DIR/$HOST_NAME.3dsx" ] || die "host build finished but $HOST_NAME.3dsx is missing"
+  local size sha
+  size="$(stat -c %s "$DIST_DIR/$HOST_NAME.3dsx")"
+  sha="$(sha256sum "$DIST_DIR/$HOST_NAME.3dsx" | cut -d' ' -f1)"
+  {
+    echo "app=$HOST_NAME.3dsx"
+    echo "size_bytes=$size"
+    echo "sha256=$sha"
+    echo "core_archive_sha256=$(sha256sum "$DIST_DIR/$ARCHIVE_NAME" | cut -d' ' -f1)"
+    echo "addresses_json_sha256=$(sha256sum "$REPO_DIR/semantic/addresses.json" | cut -d' ' -f1)"
+    echo "image=$IMAGE_REF"
+  } >"$DIST_DIR/host-info.txt"
+  log "wrote $DIST_DIR/$HOST_NAME.3dsx ($size bytes, sha256 $sha)"
+}
+
 case "${1:-all}" in
   fetch) fetch ;;
   build) build ;;
-  all) fetch; build ;;
-  *) die "usage: $0 [fetch|build]" ;;
+  host) host ;;
+  all) fetch; build; host ;;
+  *) die "usage: $0 [fetch|build|host]" ;;
 esac

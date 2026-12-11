@@ -954,3 +954,24 @@ What a result means:
 - `map_cur` ≠ 120: Cloud left the field (the elevator or the next field).
 
 Attempt 3's `touch-s5b-*` probes are replaced; their generator and test stay.
+
+### Attempt 1 results (`76b3307`; tier2 check 149986122337): 145 pass, 6 fail, 7 error
+The 7 errors (`touch-s5j-m5`, `-m7`, `-m8`, `-right`, `-up`, `-up-left`, `-up-right`) are the shard deadline (`--deadline-s` 1140): all `touch-*` scenarios chain to `touch-s4-end`, so they share one shard, and each probe replayed the ~15000-frame prefix. Every other scenario is unchanged.
+
+| probe | remain_a | near_a | out_t | remain_t | talk | scenes | wmask | path | locked | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| down, down-left | 15 | 0 | – | – | – | 0 | 0 | 0 | **4** | 15 | 120 |
+| left, down-right | 15 | 0 | – | – | – | 0 | 0 | 0 | **4** | **13** | 120 |
+| m2 | – | – | 3 | 17 | 0 | 0 | – | 0 | 4 | 15 | 120 |
+| m4 | – | – | 3 | **5** | 0 | 0 | – | 0 | 4 | 15 | 120 |
+
+- **Biggs's talk opened 4 of the 8 locked triangles** (`locked` 4, read after the prefix's scenes). `path` is still 0: a second lock stands between Cloud and gateway 1, which fits the second door.
+- **No model is within 256 at the second stall** (`near_a` 0), so whoever opens the second door is not standing at the stall.
+- Sweeps left and down-right get 2 triangles further (13), then stop. No sweep opened a window.
+- Model 2's route ends 17 triangles short (behind the second lock, or elsewhere); model 4's ends **5** short, with no talk (timeout, so the talk phase never ran).
+- Models 5, 7 and 8 are untested (deadline).
+
+### Attempt 2: a snapshot after Biggs, then cheap probes
+- **`touch-s5-biggs`** (passes): `touch-5b-left`'s steps with all reports moved to the end route, end checks field 120, field mode, HP > 0 and a rerun match; it keeps snapshot `touch-s5-door1`. It becomes the next link of the chain once a probe works.
+- **`touch-s5k-m5`, `-m7`, `-m8`:** from that snapshot, a talk route to the model (6000 frames, 600-frame talk phase), then gateway 1.
+- **`touch-s5k-m4-<dir>`, dir = left, up-left, up:** route to model 4 (ends 5 short), then the Biggs pattern: drag that way 8 times with Interact taps, then gateway 1. Jessie's keypad is left of the second door.

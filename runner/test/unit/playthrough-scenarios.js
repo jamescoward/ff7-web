@@ -924,14 +924,6 @@ export function playthroughFiles() {
         { file: path.join(SCENARIO_DIR, 'touch-s5-biggs.json'), data: stretch5BiggsScenario(seg) },
       ];
     })(),
-    ...S5L_PROBES.flatMap((p) => {
-      const seg = stretch5Second(p);
-      const sc = stretch5SecondScenario(seg, p);
-      return [
-        { file: path.join(SEGMENT_DIR, `${seg.name}.json`), data: seg },
-        { file: path.join(SCENARIO_DIR, `${sc.name}.json`), data: sc },
-      ];
-    }),
   ];
 }
 

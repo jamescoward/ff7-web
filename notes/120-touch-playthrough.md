@@ -992,3 +992,24 @@ The 7 errors (`touch-s5j-m5`, `-m7`, `-m8`, `-right`, `-up`, `-up-left`, `-up-ri
 
 ### Attempt 3 (last of this budget): the Biggs pattern at model 5, touch-s5k-m5-<dir>
 From `touch-s5-door1`: the route to model 5, then the drag with Interact taps in every direction, then gateway 1; plus model 4 in the two right-side directions not yet tried (`touch-s5k-m4-right`, `-down-right`). Ten probes, to stay inside the chain shard's deadline.
+
+### Attempt 3 results (`0eedf82`; tier2 check 150007633922): 146 pass, 10 fail (the probes), 0 error
+`touch-s5-biggs` passes again with the same metrics (remain 15, map_cur 120, at_end 1, match 1).
+
+| probe | out_t | remain_t | scenes | wmask | path | locked | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|
+| m5: left, up, up-left, up-right, down-right; m4: down-right | 3 | 5 | 0 | 0 | 0 | 4 | 13 | 120 |
+| m5: right, down, down-left; m4: right | 3 | 5 | 0 | 0 | 0 | 4 | 15 | 120 |
+
+- **The Biggs pattern at model 5, in all 8 directions, and at model 4, now in 5 directions, opens nothing.** No window, `locked` 4, `path` 0.
+- The routes to models 4 and 5 always time out 5 triangles short. As with Biggs before, the talk can't be reached by the route alone.
+
+### Stop: second fresh budget spent (3 of 3)
+Facts after six attempts over two budgets:
+- Barret's scenes, then Biggs (model 6; a left drag with Interact taps), open 4 of field 120's 8 locked triangles. Cloud gets past the first door. This state is kept by the passing link `touch-s5-biggs` (snapshot `touch-s5-door1`).
+- The other 4 locked triangles still cut every path to gateway 1.
+- Model 7 talks but changes nothing. Models 4 and 5 can't be reached within 5 triangles, and neither talks to the taps. Model 8 is 24 triangles away, and model 2 is 17.
+- No model stands within 256 of the second stall.
+- Untested: the remaining 3 directions at model 4 (down, down-left, up-right); whether gateway 1 is reachable on foot at all, or the elevator (hint step 5) leaves the field by a scene rather than a gateway; where in field units the second stall and models 4 and 5 lie relative to each other.
+
+**This PR is now mergeable as one link:** the probe scenarios are removed (their generators and Tier 1 tests stay, as with earlier attempts), and only `touch-s5-biggs` is added to Tier 2.

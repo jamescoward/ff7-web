@@ -463,3 +463,11 @@ describe('#120 stretch 5, second fresh budget, attempt 2 (touch-s5-biggs keeps a
     assert.ok(S5L_PROBES.length <= 10, 'the touch chain shares one shard and its deadline');
   });
 });
+
+describe('#120 stretch 5: what is committed', () => {
+  test('the passing link touch-s5-biggs is generated, and no probe scenario is', () => {
+    const names = playthroughFiles().map((f) => path.basename(f.file, '.json'));
+    assert.ok(names.includes('touch-s5-biggs') && names.includes('touch-5-biggs'));
+    for (const n of names) assert.ok(!/^touch-s?5[ihbjk]-/.test(n), `probe ${n} is not committed`);
+  });
+});

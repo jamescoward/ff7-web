@@ -22,4 +22,21 @@ This follows #241 (`notes/241-materia-screen.md`).
 Only change signs, frame counts and the overlay ids leave the run; no HP or MP value does.
 
 ## Results
-_Pending the first Tier 2 run._
+### Attempt 1: `9daa9b7`, tier2 check 149751744160 (145 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 39a magic-screen-open | row_wait 1, ovl_wait 61, menu_ovl 2, menu_prev 0, hp_d 0, mp_d 0, game_state 5, load_done 371 |
+| 39b magic-cast-plan | ovl_wait 61, cast_wait 121, hp_d 1, mp_d -1, menu_ovl 2, match 1, load_done 371 |
+
+What this shows:
+- **`menuOverlay` value 2 is the Magic screen.** It is asked for at the second Circle (`ovl_wait` 61 is the press at frame 60 plus one frame), so, as for Materia and Equip, the first Circle is the party pick. This matches the decomp's enum order.
+- **The acceptance passes on the first attempt.** HP first changed one frame after the third Circle on the Magic screen (`cast_wait` 121: presses at 0, 60 and 120). HP rose and MP fell since the mark, the overlay is still 2, and a rerun matches. That fits the hypothesis: category row, spell 0, then target Cloud. No Magic-screen cursor is read, so this is shown **for this save** only.
+
+### Confirmation push (determinism run)
+`semantic/addresses.js` gains `MENU_OVERLAY_MAGIC = 2`, `values[2] = 'magic'` and `confirmedValues[2]` = save-boot-39a (synced to `web/js/semantic/`; `addresses.json` regenerated). The scenario descriptions now say 2 is confirmed; inputs and checks are unchanged. `semantic-equip-screen.test.js` used 2 as its example of an unconfirmed overlay value; it now uses 5 (Status, still unread), and 2 joins the "closed, confirmed" list, as #241 did for 3.
+
+_Pending: the second run's metrics, which should be identical._
+
+## Limits
+- One save: Cloud alone, one healing materia. Other spells, other targets, a party of more than one and the Magic screen's cursors are not read.
+- A track search for the Magic screen's cursors (as #216 did for Equip) is the follow-up a native Magic panel would need.

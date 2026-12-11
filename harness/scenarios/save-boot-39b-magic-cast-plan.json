@@ -31,7 +31,7 @@
     "menu_ovl": {
       "addr": "0x80062dd4",
       "type": "u32",
-      "description": "menuOverlay (confirmed for 0, 1, 3, 4 and 10; 2 = Magic is the hypothesis this run tests): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c"
+      "description": "menuOverlay (confirmed for 0, 1, 3, 4 and 10; and 2 = Magic, #348 save-boot-39a): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c"
     },
     "menu_prev": {
       "addr": "0x80062dd0",

@@ -37,7 +37,7 @@ const DECOMP = 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code)';
 export const SAVE = 'disc1-md1stin-battle-lists';
 /** Main-menu row of Magic (MENUS.main.labels; the overlay ids checked the order Item, Magic, Materia, Equip). */
 export const MAGIC_ROW = MENUS.main.labels.indexOf('Magic');
-/** menuOverlay value expected for the Magic screen (enum YamadaOvl, main-menu order): a hypothesis until Tier 2 reads it. */
+/** menuOverlay value for the Magic screen (enum YamadaOvl, main-menu order); confirmed by save-boot-39a (#348). */
 export const OVERLAY_MAGIC = 2;
 /** Cloud's current HP in the save, below its maximum (600), so a healing spell raises it. */
 export const SAVE_HP = 200;
@@ -50,7 +50,7 @@ const MEMORY = {
   menu_ovl: {
     addr: hex(entry('menuOverlay').address),
     type: 'u32',
-    description: `menuOverlay (confirmed for 0, 1, 3, 4 and 10; ${OVERLAY_MAGIC} = Magic is the hypothesis this run tests): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. ${DECOMP} src/main/1F6B4.c`,
+    description: `menuOverlay (confirmed for 0, 1, 3, 4 and 10; and ${OVERLAY_MAGIC} = Magic, #348 save-boot-39a): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. ${DECOMP} src/main/1F6B4.c`,
   },
   menu_prev: {
     addr: '0x80062dd0',

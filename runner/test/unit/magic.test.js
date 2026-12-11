@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ADDRESS_TABLE, MENU_OVERLAY_ITEM, MENU_OVERLAY_MATERIA } from '../../../semantic/addresses.js';
+import { ADDRESS_TABLE, MENU_OVERLAY_ITEM, MENU_OVERLAY_MAGIC, MENU_OVERLAY_MATERIA } from '../../../semantic/addresses.js';
 import { MAGIC_ROW, OVERLAY_MAGIC, SAVE, SAVE_HP, magicScenarios } from './magic-scenarios.js';
 import { SCENARIO_DIR, serialise } from './planner-scenarios.js';
 import { loadScenario } from '../../scenario.js';
@@ -66,6 +66,13 @@ describe('#348 magic scenarios', () => {
     assert.ok(cloud.hp < cloud.maxHp && cloud.mp > 0);
     const weapon = save.equipment.find((e) => e.record === 0);
     assert.ok(weapon.materia.some((m) => m.slot === 0 && m.id === 53));
+  });
+
+  test('menuOverlay 2 (Magic) is confirmed by 39a, the value the scenarios wait for', () => {
+    assert.equal(MENU_OVERLAY_MAGIC, OVERLAY_MAGIC);
+    const e = byName('menuOverlay');
+    assert.equal(e.values[OVERLAY_MAGIC], 'magic');
+    assert.equal(e.confirmedValues[OVERLAY_MAGIC], 'harness/scenarios/save-boot-39a-magic-screen-open.json');
   });
 
   test('memory names point at the address-table entries', () => {

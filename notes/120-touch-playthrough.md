@@ -1013,3 +1013,5 @@ Facts after six attempts over two budgets:
 - Untested: the remaining 3 directions at model 4 (down, down-left, up-right); whether gateway 1 is reachable on foot at all, or the elevator (hint step 5) leaves the field by a scene rather than a gateway; where in field units the second stall and models 4 and 5 lie relative to each other.
 
 **This PR is now mergeable as one link:** the probe scenarios are removed (their generators and Tier 1 tests stay, as with earlier attempts), and only `touch-s5-biggs` is added to Tier 2.
+
+Tier 2 on `c3a6ba6` (main merged, probes removed; check 150016693363): **146 pass, 0 fail**; `touch-s5-biggs` remain 15, map_cur 120, at_end 1, match 1, the same as on `dc05daf` and `0eedf82`.

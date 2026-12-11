@@ -36,7 +36,8 @@ reviewer caught them (PR #333, first verdict FAIL). Now exported:
   from nearby.js because walkmesh.js is copied to `runner/semantic/` on its own.
 - `layer.js`: the game-state values (`FIELD_GAME_STATE`, `BATTLE_GAME_STATE`,
   `WORLD_GAME_STATE`, `MENU_GAME_STATE`, `MOVIE_GAME_STATE`, `FIELD_SETTLED`),
-  `NAME_ENTRY_EVENT_CMD`, `ITEM_PAGES`, `CHARACTER_RECORDS` (9, the record count; not
+  `NAME_ENTRY_EVENT_CMD`, `ITEM_PAGES`, `CHARACTER_RECORDS` (9, the record count; renamed
+  `CHARACTER_RECORD_COUNT` by #334, which also exports `PARTY_SLOT_EMPTY` (0xFF); not
   `addresses.js`'s layout object of the same name), `RAM_START`/`RAM_END`,
   `BATTLE_LIST_OF_WIDGET`.
 

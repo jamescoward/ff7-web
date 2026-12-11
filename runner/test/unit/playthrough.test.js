@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { S5_BIGGS_SNAPSHOT, S5K_M4_DIRS, S5K_M4_METRICS, S5K_MODELS, S5K_PROBES, stretch5Biggs, stretch5BiggsScenario, stretch5Second, stretch5SecondScenario, S5J_M_METRICS, S5J_METRICS, S5J_MODELS, S5J_PANEL, S5J_PROBES, s5jPrefix, stretch5Jessie, stretch5JessieScenario, S5B_METRICS, stretch5Barret, stretch5BarretScenario, S5H_METRICS, S5H_STEP, S5H_TAPS, stretch5Hint, stretch5HintScenario, S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
+import { S5L_PROBES, S5_BIGGS_SNAPSHOT, S5K_M4_DIRS, S5K_SWEEP_METRICS, S5K_MODELS, S5K_PROBES, stretch5Biggs, stretch5BiggsScenario, stretch5Second, stretch5SecondScenario, S5J_M_METRICS, S5J_METRICS, S5J_MODELS, S5J_PANEL, S5J_PROBES, s5jPrefix, stretch5Jessie, stretch5JessieScenario, S5B_METRICS, stretch5Barret, stretch5BarretScenario, S5H_METRICS, S5H_STEP, S5H_TAPS, stretch5Hint, stretch5HintScenario, S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, BATTLE_WIDGET_COMMAND, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET } from '../../../semantic/addresses.js';
 import { BATTLE_PANEL_ACTIONS, FIELD_ACTIONS, NAMING_ACTIONS } from '../../../semantic/controls.js';
 
@@ -422,7 +422,7 @@ describe('#120 stretch 5, second fresh budget, attempt 2 (touch-s5-biggs keeps a
   test('probes: talk routes to models 5, 7, 8, and the Biggs pattern at model 4, all from the snapshot', () => {
     assert.deepEqual(S5K_PROBES.map((p) => p.dir ?? `m${p.model}`), [...S5K_MODELS.map((m) => `m${m}`), ...S5K_M4_DIRS]);
     const names = new Set();
-    for (const p of S5K_PROBES) {
+    for (const p of [...S5K_PROBES, ...S5L_PROBES]) {
       const seg = stretch5Second(p);
       const sc = stretch5SecondScenario(seg, p);
       names.add(sc.name);
@@ -441,8 +441,8 @@ describe('#120 stretch 5, second fresh budget, attempt 2 (touch-s5-biggs keeps a
         assert.equal(routes[0].talk, S5_TALK);
         assert.equal(presses.length, 0);
       } else {
-        assert.equal(p.model, 4);
-        assert.deepEqual(sc.metrics, [...S5K_M4_METRICS]);
+        assert.ok([4, 5].includes(p.model));
+        assert.deepEqual(sc.metrics, [...S5K_SWEEP_METRICS]);
         assert.equal(routes[0].talk, undefined);
         assert.equal(presses.length, 2 * S5H_TAPS);
         presses.forEach((x, i) => assert.deepEqual(x, i % 2 ? { buttons: [...dragButtons(p.dir), interact], frames: 4 } : { buttons: dragButtons(p.dir), frames: S5H_STEP }));
@@ -452,6 +452,14 @@ describe('#120 stretch 5, second fresh budget, attempt 2 (touch-s5-biggs keeps a
         else assert.ok(s.buttons || (s.wait && !s.wait.press), JSON.stringify(s));
       }
     }
-    assert.equal(names.size, S5K_PROBES.length);
+    assert.equal(names.size, S5K_PROBES.length + S5L_PROBES.length);
+  });
+
+  test('attempt 3: the Biggs pattern at model 5 in every direction, and at model 4 in the two untried right-side directions', () => {
+    assert.deepEqual(S5L_PROBES.filter((p) => p.model === 5).map((p) => p.dir), [...DRAG_DIRECTIONS]);
+    const m4 = S5L_PROBES.filter((p) => p.model === 4).map((p) => p.dir);
+    assert.deepEqual(m4, ['right', 'down-right']);
+    for (const d of m4) assert.ok(!S5K_M4_DIRS.includes(d), 'not tried in attempt 2');
+    assert.ok(S5L_PROBES.length <= 10, 'the touch chain shares one shard and its deadline');
   });
 });

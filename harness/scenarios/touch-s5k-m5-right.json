@@ -1,0 +1,51 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "format": 2,
+  "tier": 2,
+  "name": "touch-s5k-m5-right",
+  "description": "#120 stretch 5, second fresh budget, attempt 3 (a probe, may fail by design): boots from touch-s5-door1 (field 120 past the first door, kept by touch-s5-biggs) and plays the generated segment touch-5k-m5-right (runner/test/unit/playthrough-scenarios.js; a Tier 1 test checks the files). Passes when the game is in field mode in another field at the end. Metrics: out_t and remain_t (the route to model 5: outcome, triangles left), wmask (windows seen open on the gateway route, bit i for window i: a talk the taps started), scenes (scene drives on the gateway route), path (triangles to gateway 1 respecting locked accesses when it started, 0 none), locked (triangles blocked then), remain (triangles left at its end) and map_cur (the field ID at the end, raw). Outcomes: 1 reached, 2 stuck, 3 timeout, 4 left field mode, 5 no walkmesh, 6 no goal, 7 no path. Only those numbers leave.",
+  "boot": {
+    "from": "touch-s5-door1"
+  },
+  "memory": {
+    "game_state": {
+      "addr": "0x8009c560",
+      "type": "u16",
+      "description": "gameState: g_GameState (s16 as u16; confirmed #76): field 1, battle 2. Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt"
+    },
+    "map_cur": {
+      "addr": "0x8009a05c",
+      "type": "u16",
+      "description": "fieldId: g_FieldCurrentMap (s16 as u16; confirmed #77): md1stin 0x74, md1_1 0x75, md1_2 0x76, field 119 (gateway 1 of md1_2), field 120 (gateway 2 of field 119). Xeeynamo/ff7-decomp@9411173 (reference only, no code) config/symbols.main.us.txt, include/game.h"
+    }
+  },
+  "input": [
+    {
+      "segment": "touch-5k-m5-right"
+    }
+  ],
+  "assert": [
+    {
+      "expect": {
+        "mem": "game_state",
+        "equals": 1
+      }
+    },
+    {
+      "expect": {
+        "mem": "map_cur",
+        "differs": 120
+      }
+    }
+  ],
+  "metrics": [
+    "out_t",
+    "remain_t",
+    "scenes",
+    "wmask",
+    "path",
+    "locked",
+    "remain",
+    "map_cur"
+  ]
+}

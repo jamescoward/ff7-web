@@ -975,3 +975,20 @@ The 7 errors (`touch-s5j-m5`, `-m7`, `-m8`, `-right`, `-up`, `-up-left`, `-up-ri
 - **`touch-s5-biggs`** (passes): `touch-5b-left`'s steps with all reports moved to the end route, end checks field 120, field mode, HP > 0 and a rerun match; it keeps snapshot `touch-s5-door1`. It becomes the next link of the chain once a probe works.
 - **`touch-s5k-m5`, `-m7`, `-m8`:** from that snapshot, a talk route to the model (6000 frames, 600-frame talk phase), then gateway 1.
 - **`touch-s5k-m4-<dir>`, dir = left, up-left, up:** route to model 4 (ends 5 short), then the Biggs pattern: drag that way 8 times with Interact taps, then gateway 1. Jessie's keypad is left of the second door.
+
+### Attempt 2 results (`dc05daf`; tier2 check 149999445600): 146 pass, 6 fail (the probes), 0 error
+**`touch-s5-biggs` passes**: remain 15, map_cur 120, at_end 1, match 1. Snapshot `touch-s5-door1` (past the first door) is a working chain link.
+
+| probe | out_t | remain_t | talk | scenes | wmask | path | locked | remain | map_cur |
+|---|---|---|---|---|---|---|---|---|---|
+| m4-left, m4-up-left, m4-up | 3 | 5 | – | 0 | 0 | 0 | 4 | 13 | 120 |
+| m5 | 3 | 5 | 0 | 0 | – | 0 | 4 | 15 | 120 |
+| m7 | 2 (stuck) | 1 | **3** | 0 | – | 0 | 4 | 13 | 120 |
+| m8 | 3 | 24 | 0 | 0 | – | 0 | 4 | 15 | 120 |
+
+- Model 7 talks again (a window 3 frames into its talk phase), but the lock is unchanged (`locked` 4, `path` 0).
+- **Models 4 and 5 both end 5 triangles short**, by timeout: the "moves but never stalls" pattern the first door showed before Biggs. The Biggs pattern at model 4 (left, up-left, up) opens nothing.
+- Model 8 is far (24 short).
+
+### Attempt 3 (last of this budget): the Biggs pattern at model 5, touch-s5k-m5-<dir>
+From `touch-s5-door1`: the route to model 5, then the drag with Interact taps in every direction, then gateway 1; plus model 4 in the two right-side directions not yet tried (`touch-s5k-m4-right`, `-down-right`). Ten probes, to stay inside the chain shard's deadline.

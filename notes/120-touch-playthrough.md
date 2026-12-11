@@ -939,3 +939,18 @@ Metrics: `scenes_a remain_t scenes wmask path locked remain map_cur`.
 3. New reports to add:
    - `near` at the second stall, which names Jessie's model;
    - `locked` re-read after the scenes.
+
+## Stretch 5, second fresh budget (owner, 2026-12-11)
+Another fresh budget of 3 attempts, continuing PR #346 from `touch-s5b-left`'s state (Barret's scenes done, Biggs talked to, first door open).
+
+### Attempt 1: the second door, touch-s5j-*
+No snapshot was kept at that state (a probe keeps none), so every probe first replays `touch-5b-left`'s steps without its settle wait (`s5jPrefix`). The emulator is deterministic, so each ends at the same stall, 15 triangles short of gateway 1. Then:
+- **`touch-s5j-<dir>`, one per drag direction (8):** drag that way 8 times with Interact taps (as attempt 3's), wait 60 frames, route to gateway 1 (3000 frames), then the same taps dragging up-left (the elevator panel on the upper-left wall, hint step 5, in case the route ends in the elevator). Metrics: `remain_a near_a scenes wmask path locked remain map_cur`. `near_a` (the nearest model at the prefix's last stall) should name Jessie's model.
+- **`touch-s5j-m<k>`, k = 2, 4, 5, 7, 8:** a talk route to model k (6000 frames, 600-frame talk phase), then gateway 1. Metrics: `out_t remain_t talk scenes path locked remain map_cur`. Models 2, 4 and 5 were behind the first door before.
+
+What a result means:
+- `path` > 0 or `locked` < 8 on the last route: a lock opened (read after the prefix's scenes, unlike attempt 3's).
+- `remain` < 15: Cloud got past the second stall.
+- `map_cur` ≠ 120: Cloud left the field (the elevator or the next field).
+
+Attempt 3's `touch-s5b-*` probes are replaced; their generator and test stay.

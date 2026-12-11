@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 
-import { S5B_METRICS, stretch5Barret, stretch5BarretScenario, S5H_METRICS, S5H_STEP, S5H_TAPS, stretch5Hint, stretch5HintScenario, S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
+import { S5J_M_METRICS, S5J_METRICS, S5J_MODELS, S5J_PANEL, S5J_PROBES, s5jPrefix, stretch5Jessie, stretch5JessieScenario, S5B_METRICS, stretch5Barret, stretch5BarretScenario, S5H_METRICS, S5H_STEP, S5H_TAPS, stretch5Hint, stretch5HintScenario, S5_BOOT, S5_DIAG_TIMEOUT, S5_GATEWAY, S5_TALK, S5I_AFTER, S5I_FACE, S5I_LONG, S5I_M3_METRICS, S5I_M6_METRICS, S5I_METRICS, S5I_PROBES, stretch5Interact, stretch5InteractScenario, S4_BOOT, S4_END_FIELD, S4_GATEWAY, S4_SNAPSHOT, playthrough4Scenario, stretch4, S3_BATTLE, S3_BOOT, S3_END_FIELD, S3_GATEWAY, S3_SNAPSHOT, playthrough3Scenario, stretch3, STRETCHES, STRETCH2_SEGMENT, playthrough2Scenario, playthroughScenario, stretch2, DIAG_END, DIAG_LEGS, DIAG_MEMORY, DIAG_MODELS, DIAG_RUN, DRAG_DIRECTIONS, FIELD_ENTITY_STRIDE, GATEWAY_FIELDS, MEMORY, stretch2Diagnostic, WIDGET_COMMAND, WIDGET_NONE, WIDGET_TARGET, battleTurn, dragButtons, playthroughFiles, serialise, stretch1 } from './playthrough-scenarios.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, BATTLE_WIDGET_COMMAND, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET } from '../../../semantic/addresses.js';
 import { BATTLE_PANEL_ACTIONS, FIELD_ACTIONS, NAMING_ACTIONS } from '../../../semantic/controls.js';
 
@@ -339,5 +339,64 @@ describe('#120 stretch 5, fresh budget, attempt 3 (touch-s5b-* probes: Barret\'s
       assert.deepEqual(strip(seg.steps.filter((_, i) => i !== 1)), strip(hint.steps), 'otherwise attempt 2\'s probe');
     }
     assert.equal(names.size, DRAG_DIRECTIONS.length);
+  });
+});
+
+describe('#120 stretch 5, second fresh budget, attempt 1 (touch-s5j-* probes: the second door)', () => {
+  const interact = FIELD_ACTIONS.find((a) => a.id === 'interact').button;
+
+  test('every probe replays touch-5b-left (without its settle wait), then probes past the first door', () => {
+    assert.deepEqual(S5J_PROBES.map((p) => p.dir ?? `m${p.model}`), [...DRAG_DIRECTIONS, ...S5J_MODELS.map((m) => `m${m}`)]);
+    assert.ok(!S5J_MODELS.includes(3) && !S5J_MODELS.includes(6), 'models 3 (the door) and 6 (Biggs) are already known');
+    const strip = (steps) => steps.map((s) => (s.route ? { route: { ...s.route, report: undefined } } : s));
+    const base = stretch5Barret('left').steps;
+    assert.deepEqual(strip(s5jPrefix()), strip(base.slice(0, -1)));
+    assert.deepEqual(base[base.length - 1], { wait: { frames: 600 } });
+    const names = new Set();
+    for (const p of S5J_PROBES) {
+      const seg = stretch5Jessie(p);
+      const sc = stretch5JessieScenario(seg, p);
+      names.add(sc.name);
+      assert.equal(sc.name, `touch-s5j-${p.dir ?? `m${p.model}`}`);
+      assert.equal(sc.boot.from, S5_BOOT);
+      assert.deepEqual(sc.input, [{ segment: seg.name }]);
+      assert.equal(sc.snapshot, undefined, 'a probe keeps no snapshot');
+      assert.ok(sc.metrics.length <= 8);
+      assert.deepEqual(sc.assert.find((a) => a.expect && a.expect.mem === 'map_cur'), { expect: { mem: 'map_cur', differs: S4_END_FIELD } });
+      const n = s5jPrefix().length;
+      assert.deepEqual(strip(seg.steps.slice(0, n)), strip(s5jPrefix()), 'starts with the prefix');
+      const routes = seg.steps.filter((s) => s.route).map((s) => s.route);
+      for (const r of routes) assert.ok(r.meshFallback && r.scene > 0);
+      assert.deepEqual(routes[routes.length - 1].to, { gateway: S5_GATEWAY });
+      assert.deepEqual([...routes.flatMap((r) => Object.values(r.report ?? {})), 'map_cur'].sort(), [...sc.metrics].sort());
+      const rest = seg.steps.slice(n);
+      if (p.dir !== undefined) {
+        assert.deepEqual(sc.metrics, [...S5J_METRICS]);
+        assert.deepEqual(routes[2].report, { remain: 'remain_a', near: 'near_a' });
+        const presses = rest.filter((s) => s.buttons);
+        assert.equal(presses.length, 4 * S5H_TAPS);
+        presses.forEach((x, i) => {
+          const d = i < 2 * S5H_TAPS ? p.dir : S5J_PANEL;
+          assert.deepEqual(x, i % 2 ? { buttons: [...dragButtons(d), interact], frames: 4 } : { buttons: dragButtons(d), frames: S5H_STEP });
+        });
+        const r = rest.findIndex((s) => s.route);
+        assert.ok(rest.indexOf(presses[0]) < r && rest.indexOf(presses[2 * S5H_TAPS]) > r, 'sweep, gateway route, then the panel taps');
+      } else {
+        assert.deepEqual(sc.metrics, [...S5J_M_METRICS]);
+        assert.deepEqual(rest.filter((s) => s.route).map((s) => s.route.to), [{ model: p.model }, { gateway: S5_GATEWAY }]);
+        const t = rest.find((s) => s.route).route;
+        assert.equal(t.talk, S5_TALK);
+        assert.equal(t.timeout, S5_DIAG_TIMEOUT);
+        assert.equal(rest.filter((s) => s.buttons).length, 0);
+      }
+      for (const s of seg.steps) {
+        if (s.buttons) {
+          const ok = DRAG_DIRECTIONS.some((d) => [JSON.stringify(dragButtons(d)), JSON.stringify([...dragButtons(d), interact])].includes(JSON.stringify(s.buttons)));
+          assert.ok(ok, JSON.stringify(s));
+        } else assert.ok(s.route || (s.wait && !s.wait.press), JSON.stringify(s));
+        if (s.route) assert.deepEqual(s.route.battle, [[BATTLE_PANEL_ACTIONS.select.button], [BATTLE_PANEL_ACTIONS.confirm.button]]);
+      }
+    }
+    assert.equal(names.size, S5J_PROBES.length);
   });
 });

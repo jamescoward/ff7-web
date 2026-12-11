@@ -235,7 +235,8 @@ static int cmp_names(const void *a, const void *b) { return strcasecmp(*(char *c
 static char *pick_disc(void)
 {
   char *names[64];
-  int count = 0, sel = 0, i;
+  int count = 0, sel = 0, shown, i;
+  bool redraw = true;
   DIR *d = opendir(APP_DIR);
   struct dirent *ent;
 
@@ -243,17 +244,21 @@ static char *pick_disc(void)
     if (ent->d_name[0] != '.' && has_disc_ext(ent->d_name)) names[count++] = strdup(ent->d_name);
   if (d) closedir(d);
   qsort(names, count, sizeof(names[0]), cmp_names);
+  shown = count < 20 ? count : 20;   /* one screen of names */
 
   while (aptMainLoop()) {
     u32 down;
-    consoleClear();
-    printf("FF7 3DS speed spike (#321)\n\n");
-    if (count == 0) {
-      printf("No disc image found.\n\nPut your own .cue/.bin, .chd or .pbp\nin %s/\n\n", APP_DIR);
-      printf("Optional BIOS: %s/\n\nSTART: quit\n", SYSTEM_DIR);
-    } else {
-      printf("Pick a disc image (D-pad, A),\nSTART: quit\n\n");
-      for (i = 0; i < count && i < 20; i++) printf("%c %.36s\n", i == sel ? '>' : ' ', names[i]);
+    if (redraw) {
+      consoleClear();
+      printf("FF7 3DS speed spike (#321)\n\n");
+      if (count == 0) {
+        printf("No disc image found.\n\nPut your own .cue/.bin, .chd or .pbp\nin %s/\n\n", APP_DIR);
+        printf("Optional BIOS: %s/\n\nSTART: quit\n", SYSTEM_DIR);
+      } else {
+        printf("Pick a disc image (D-pad, A),\nSTART: quit\n\n");
+        for (i = 0; i < shown; i++) printf("%c %.36s\n", i == sel ? '>' : ' ', names[i]);
+      }
+      redraw = false;
     }
     gfxFlushBuffers();
     gfxSwapBuffers();
@@ -262,8 +267,8 @@ static char *pick_disc(void)
     down = hidKeysDown();
     if (down & KEY_START) break;
     if (count == 0) continue;
-    if (down & KEY_DOWN) sel = (sel + 1) % (count < 20 ? count : 20);
-    if (down & KEY_UP) sel = (sel + (count < 20 ? count : 20) - 1) % (count < 20 ? count : 20);
+    if (down & KEY_DOWN) { sel = (sel + 1) % shown; redraw = true; }
+    if (down & KEY_UP) { sel = (sel + shown - 1) % shown; redraw = true; }
     if (down & KEY_A) {
       char *path = malloc(strlen(APP_DIR) + strlen(names[sel]) + 2);
       sprintf(path, "%s/%s", APP_DIR, names[sel]);

@@ -6,6 +6,7 @@
 #   ports/3ds/build.sh fetch   # network: clone the pinned upstream, pull the image
 #   ports/3ds/build.sh build   # offline (container runs with --network none)
 #   ports/3ds/build.sh host    # offline: the spike host app (#321), needs node
+#   ports/3ds/build.sh jsbench # offline: the JS engine experiment (#359), needs node
 #   ports/3ds/build.sh         # fetch, build, host
 #
 # Output: ports/3ds/dist/pcsx_rearmed_libretro_ctr.a and build-info.txt
@@ -36,6 +37,9 @@ IMAGE_REF="$DEVKITARM_IMAGE@$DEVKITARM_IMAGE_DIGEST"
 ARCHIVE_NAME=pcsx_rearmed_libretro_ctr.a
 HOST_NAME=ff7-3ds-spike
 HOST_SRC="$PORT_DIR/host"
+QJS_DIR="$SRC_DIR/quickjs"
+JSBENCH_SRC="$PORT_DIR/jsengine"
+JSBENCH_NAME=ff7-3ds-jsbench
 
 log() { printf '[ports/3ds/build] %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -62,6 +66,13 @@ fetch() {
     git -C "$PCSX_DIR" checkout -q --force FETCH_HEAD
   fi
   # As in core/build.sh: the libretro build needs no submodules.
+
+  [ -d "$QJS_DIR/.git" ] || git init -q "$QJS_DIR"
+  if [ "$(git -C "$QJS_DIR" rev-parse -q --verify HEAD 2>/dev/null)" != "$QUICKJS_COMMIT" ]; then
+    log "fetching quickjs @ $QUICKJS_COMMIT"
+    git -C "$QJS_DIR" fetch -q --depth 1 "$QUICKJS_URL" "$QUICKJS_COMMIT"
+    git -C "$QJS_DIR" checkout -q --force FETCH_HEAD
+  fi
 
   need_docker
   # A digest is immutable, so a local copy is the pinned image; skipping the
@@ -196,10 +207,71 @@ host() {
   log "wrote $DIST_DIR/$HOST_NAME.3dsx ($size bytes, sha256 $sha)"
 }
 
+# The JS engine experiment (#359): QuickJS plus semantic/ and the conformance
+# fixtures, embedded as sources, packed as a .3dsx that needs no disc.
+jsbench() {
+  [ "$(git -C "$QJS_DIR" rev-parse -q --verify HEAD 2>/dev/null)" = "$QUICKJS_COMMIT" ] ||
+    die "quickjs is not at $QUICKJS_COMMIT; run: ports/3ds/build.sh fetch"
+  [ "$(cat "$QJS_DIR/VERSION")" = "$QUICKJS_VERSION" ] || die "quickjs VERSION is not $QUICKJS_VERSION"
+  command -v node >/dev/null || die "node not found; it embeds the JS sources"
+  need_docker
+  "$DOCKER" image inspect "$IMAGE_REF" >/dev/null 2>&1 || die "image missing; run: ports/3ds/build.sh fetch"
+  check_toolchain
+  git -C "$QJS_DIR" reset -q --hard "$QUICKJS_COMMIT"
+  git -C "$QJS_DIR" clean -q -fdx
+
+  local work epoch
+  work="$DIST_DIR/jsbench-build"
+  rm -rf "$work"
+  mkdir -p "$work"
+  node "$JSBENCH_SRC/gen-embed.mjs" "$work/embed.c"
+  epoch="$(git -C "$QJS_DIR" log -1 --format=%ct HEAD)"
+  log "building $JSBENCH_NAME.3dsx (QuickJS $QUICKJS_VERSION, SOURCE_DATE_EPOCH=$epoch)"
+  # QuickJS is compiled unpatched. Three shims for newlib, all on the command
+  # line: no malloc_usable_size (the engine then tracks sizes as 0), no
+  # tm_gmtoff (the time zone offset reads as 0), and int32_t is long there.
+  "$DOCKER" run --rm --network none \
+    --user "$(id -u):$(id -g)" \
+    -e SOURCE_DATE_EPOCH="$epoch" \
+    -v "$JSBENCH_SRC:/jsengine:ro" -v "$QJS_DIR:/quickjs:ro" \
+    -v "$DIST_DIR:/dist" -w /dist/jsbench-build \
+    "$IMAGE_REF" \
+    bash -c 'set -e
+      B="$DEVKITARM/bin/arm-none-eabi"
+      ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -mtp=soft -marm"
+      COMMON="$ARCH -O2 -g -ffunction-sections -fdata-sections -D__3DS__ -ffile-prefix-map=/quickjs=quickjs -ffile-prefix-map=/jsengine=jsengine"
+      for f in quickjs libregexp libunicode cutils dtoa; do
+        "$B-gcc" $COMMON -w -D_GNU_SOURCE -DCONFIG_VERSION="\"$2\"" \
+          "-Dmalloc_usable_size(p)=0" "-Dtm_gmtoff=tm_isdst*0" -Wno-error=incompatible-pointer-types \
+          -c /quickjs/$f.c -o $f.o
+      done
+      "$B-gcc" $COMMON -Wall -Wextra -Werror=implicit-function-declaration -DQJS_VERSION="\"$2\"" \
+        -I"$DEVKITPRO/libctru/include" -isystem /quickjs -I/jsengine -c /jsengine/jsbench.c -o jsbench.o
+      "$B-gcc" $COMMON -I/jsengine -c embed.c -o embed.o
+      "$B-gcc" -specs=3dsx.specs $ARCH -g -Wl,--gc-sections -Wl,-Map,"$1.map" \
+        jsbench.o embed.o quickjs.o libregexp.o libunicode.o cutils.o dtoa.o \
+        -L"$DEVKITPRO/libctru/lib" -lctru -lm -o "$1.elf"
+      "$B-size" "$1.elf" > size.txt
+      "$DEVKITPRO/tools/bin/3dsxtool" "$1.elf" "/dist/$1.3dsx"' \
+    jsbench "$JSBENCH_NAME" "$QUICKJS_VERSION"
+
+  [ -f "$DIST_DIR/$JSBENCH_NAME.3dsx" ] || die "jsbench build finished but $JSBENCH_NAME.3dsx is missing"
+  {
+    echo "app=$JSBENCH_NAME.3dsx"
+    echo "size_bytes=$(stat -c %s "$DIST_DIR/$JSBENCH_NAME.3dsx")"
+    echo "sha256=$(sha256sum "$DIST_DIR/$JSBENCH_NAME.3dsx" | cut -d' ' -f1)"
+    echo "quickjs_commit=$QUICKJS_COMMIT"
+    echo "elf_size=$(tail -1 "$work/size.txt" | awk '{print "text=" $1 " data=" $2 " bss=" $3}')"
+    echo "image=$IMAGE_REF"
+  } >"$DIST_DIR/jsbench-info.txt"
+  log "wrote $DIST_DIR/$JSBENCH_NAME.3dsx ($(grep "^size_bytes" "$DIST_DIR/jsbench-info.txt"), $(grep "^sha256" "$DIST_DIR/jsbench-info.txt"))"
+}
+
 case "${1:-all}" in
   fetch) fetch ;;
   build) build ;;
   host) host ;;
+  jsbench) jsbench ;;
   all) fetch; build; host ;;
-  *) die "usage: $0 [fetch|build|host]" ;;
+  *) die "usage: $0 [fetch|build|host|jsbench]" ;;
 esac

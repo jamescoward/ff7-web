@@ -23,6 +23,14 @@ add('runner/test/conformance/replay.js', readFileSync(join(root, 'runner/test/co
 const fixDir = join(root, 'runner/test/conformance');
 const fixtures = readdirSync(fixDir).filter((f) => f.endsWith('.json')).sort()
   .map((name) => ({ name, text: readFileSync(join(fixDir, name), 'utf8') }));
+// Test hook (jsbench-host.test.mjs): plant one wrong expected value, to prove
+// the replay inside the engine can fail. Never set in a real build.
+if (process.env.JSBENCH_PLANT === '1') {
+  const f = fixtures.find((x) => x.name === 'mode.json');
+  const j = JSON.parse(f.text);
+  j.cases[0].steps[0].expect = { planted: true };
+  f.text = JSON.stringify(j);
+}
 add('ports/3ds/jsengine/fixtures.js', `export default ${JSON.stringify(fixtures)};\n`);
 add('ports/3ds/jsengine/bench.js', readFileSync(join(here, 'bench.js'), 'utf8'));
 

@@ -29,6 +29,16 @@ node --test ports/3ds/host/test/gen-addresses.test.mjs    # header generator (Ti
 node --test ports/3ds/host/test/presets.test.mjs          # preset parser, built with the host cc (Tier 1)
 ```
 
+## JS engine experiment (#359)
+
+`ports/3ds/build.sh jsbench` builds `dist/ff7-3ds-jsbench.3dsx`: QuickJS with `semantic/` and the conformance fixtures embedded as sources. It replays the fixtures and times a few per-frame calls, to decide whether the port can run the JS unchanged or needs a C port. It needs no disc. Host results and what the device run must show are in `notes/359-js-engine.md`.
+
+```sh
+ports/3ds/build.sh fetch && ports/3ds/build.sh jsbench      # the .3dsx
+ports/3ds/jsengine/run-host.sh                               # the same program on the build host
+node --test ports/3ds/jsengine/test/jsbench-host.test.mjs    # Tier 1; needs the fetch
+```
+
 ## Licences
 
 | Component | Licence | Notes |
@@ -38,6 +48,8 @@ node --test ports/3ds/host/test/presets.test.mjs          # preset parser, built
 | libctru 2.7.0 | zlib | headers used by `frontend/3ds/`; linked into the spike app |
 | `libretro.h` (from the pinned core's `deps/libretro-common`) | MIT | header only, read from the fetched checkout, not copied here |
 | `host/` (spike app, generator, test) | GPL-2.0-or-later | original project code |
+| QuickJS (pinned commit in `pins.env`) | MIT | fetched at build time for `jsbench` only; compiled unpatched, linked into `ff7-3ds-jsbench.3dsx`; not vendored |
+| `jsengine/` (benchmark, embedder, test) | GPL-2.0-or-later | original project code |
 | devkitPro container image | the packages' own licences | pulled at build time, never redistributed here |
 
 The output stays GPL-2.0 compatible. No game data or BIOS is used or produced.

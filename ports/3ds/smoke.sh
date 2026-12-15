@@ -53,10 +53,18 @@ die() { log "error: $*"; exit 2; }
 
 XVFB_PID=""
 EMU_PID=""
+# Stops one process this script started: TERM, then KILL after 3 s (the
+# emulator's window can ignore TERM while it is busy).
+stop_pid() {
+  local pid="$1"
+  kill "$pid" 2>/dev/null || return 0
+  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  kill -9 "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
 stop_run() {
-  # Only the processes this script started.
-  [ -z "$EMU_PID" ] || { kill "$EMU_PID" 2>/dev/null || true; wait "$EMU_PID" 2>/dev/null || true; EMU_PID=""; }
-  [ -z "$XVFB_PID" ] || { kill "$XVFB_PID" 2>/dev/null || true; wait "$XVFB_PID" 2>/dev/null || true; XVFB_PID=""; }
+  [ -z "$EMU_PID" ] || { stop_pid "$EMU_PID"; EMU_PID=""; }
+  [ -z "$XVFB_PID" ] || { stop_pid "$XVFB_PID"; XVFB_PID=""; }
 }
 trap stop_run EXIT
 

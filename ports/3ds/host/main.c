@@ -471,6 +471,64 @@ static void srm_io(const char *disc, bool save)
   }
 }
 
+/* ---- test pattern (#358, only in the -DSPIKE_TEST_PATTERN build) -------- */
+
+#ifdef SPIKE_TEST_PATTERN
+/* A synthetic picture sent through video_cb, the same blit the core's picture
+ * takes, so an emulator run (ports/3ds/smoke.sh) can check channel order and
+ * orientation without any game data. The default build has none of this.
+ * The layout is mirrored in ports/3ds/smoke/check.mjs (expectedPattern). */
+#define PATTERN_XRGB APP_DIR "/pattern-xrgb8888"   /* if this file exists: XRGB8888 frames */
+#define PAT_W 320
+#define PAT_H 240
+#define PAT_STRIDE 352   /* pixels per source row: wider than PAT_W, to exercise pitch */
+
+static void run_test_pattern(void)
+{
+  /* Eight 40-pixel bars: red, green, blue, white, yellow, cyan, magenta, and
+   * a grey with only the top bit of each RGB565 field set (0x8410). */
+  static const u8 BARS[8][3] = {
+    { 31, 0, 0 }, { 0, 63, 0 }, { 0, 0, 31 }, { 31, 63, 31 },
+    { 31, 63, 0 }, { 0, 63, 31 }, { 31, 0, 31 }, { 16, 32, 16 },
+  };
+  static union { u32 xrgb[PAT_STRIDE * PAT_H]; u16 rgb565[PAT_STRIDE * PAT_H]; } frame;
+  struct stat st;
+  bool xrgb = stat(PATTERN_XRGB, &st) == 0;
+  unsigned x, y;
+
+  pixel_format = xrgb ? RETRO_PIXEL_FORMAT_XRGB8888 : RETRO_PIXEL_FORMAT_RGB565;
+  for (y = 0; y < PAT_H; y++) {
+    for (x = 0; x < PAT_STRIDE; x++) {
+      unsigned r = 31, g = 0, b = 31;   /* row padding: magenta, must never show */
+      if (x < PAT_W) {
+        const u8 *c = BARS[x / 40];
+        r = c[0]; g = c[1]; b = c[2];
+        /* Orientation marks: black square near the top-left corner, white
+         * square near the bottom-right corner. */
+        if (x >= 4 && x < 20 && y >= 4 && y < 20) r = g = b = 0;
+        if (x >= 300 && x < 316 && y >= 220 && y < 236) { r = 31; g = 63; b = 31; }
+      }
+      if (xrgb)
+        frame.xrgb[y * PAT_STRIDE + x] = ((u32)((r << 3) | (r >> 2)) << 16) | ((u32)((g << 2) | (g >> 4)) << 8) | ((b << 3) | (b >> 2));
+      else
+        frame.rgb565[y * PAT_STRIDE + x] = (u16)((r << 11) | (g << 5) | b);
+    }
+  }
+
+  consoleClear();
+  printf("FF7 3DS speed spike (#321)\n\nTest pattern (#358)\n%s %d x %d\n\nSTART: quit\n",
+         xrgb ? "XRGB8888" : "RGB565", PAT_W, PAT_H);
+  while (aptMainLoop()) {
+    video_cb(&frame, PAT_W, PAT_H, PAT_STRIDE * (xrgb ? 4 : 2));
+    gfxFlushBuffers();
+    gfxSwapBuffers();
+    gspWaitForVBlank();
+    hidScanInput();
+    if (hidKeysDown() & KEY_START) break;
+  }
+}
+#endif
+
 /* ---- main --------------------------------------------------------------- */
 
 static void probe_svc_access(void)
@@ -519,6 +577,10 @@ int main(void)
   load_presets();
   audio_init();
 
+#ifdef SPIKE_TEST_PATTERN
+  run_test_pattern();
+  goto out_gfx;
+#endif
   disc = pick_disc();
   if (!disc) goto out_gfx;
 

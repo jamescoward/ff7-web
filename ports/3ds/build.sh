@@ -6,6 +6,7 @@
 #   ports/3ds/build.sh fetch   # network: clone the pinned upstream, pull the image
 #   ports/3ds/build.sh build   # offline (container runs with --network none)
 #   ports/3ds/build.sh host    # offline: the spike host app (#321), needs node
+#   ports/3ds/build.sh host-pattern   # offline: its test-pattern variant (#358)
 #   ports/3ds/build.sh jsbench # offline: the JS engine experiment (#359), needs node
 #   ports/3ds/build.sh         # fetch, build, host
 #
@@ -16,6 +17,7 @@
 # Environment overrides:
 #   PORT3DS_SRC_DIR   upstream checkout (default ports/3ds/.src)
 #   PORT3DS_DIST_DIR  output directory (default ports/3ds/dist)
+#   PORT3DS_HOST_SRC  host app sources (default ports/3ds/host; smoke.sh plants faults in a copy)
 #   JOBS              parallel make jobs (default: nproc)
 #   DOCKER            container CLI (default docker)
 set -euo pipefail
@@ -36,7 +38,8 @@ PCSX_DIR="$SRC_DIR/pcsx_rearmed"
 IMAGE_REF="$DEVKITARM_IMAGE@$DEVKITARM_IMAGE_DIGEST"
 ARCHIVE_NAME=pcsx_rearmed_libretro_ctr.a
 HOST_NAME=ff7-3ds-spike
-HOST_SRC="$PORT_DIR/host"
+HOST_SRC="${PORT3DS_HOST_SRC:-$PORT_DIR/host}"
+PATTERN_NAME="$HOST_NAME-pattern"
 QJS_DIR="$SRC_DIR/quickjs"
 JSBENCH_SRC="$PORT_DIR/jsengine"
 JSBENCH_NAME=ff7-3ds-jsbench
@@ -157,7 +160,10 @@ build() {
 # The spike host app (#321): a minimal libretro frontend linked against the
 # archive above, packed as a .3dsx for the Homebrew Launcher. The game facts
 # it shows come from semantic/addresses.json through a generated header.
-host() {
+#   host_app <output name> <work dir name> <info file> [extra compiler flag]
+# `host` passes no extra flag, so its command line and output are those of #321.
+host_app() {
+  local name="$1" workname="$2" info="$3" extra="${4:-}"
   [ -f "$DIST_DIR/$ARCHIVE_NAME" ] || die "$ARCHIVE_NAME missing; run: ports/3ds/build.sh build"
   [ -f "$PCSX_DIR/deps/libretro-common/include/libretro.h" ] || die "libretro.h missing; run: ports/3ds/build.sh fetch"
   command -v node >/dev/null || die "node not found; it generates the address header from semantic/addresses.json"
@@ -166,12 +172,12 @@ host() {
   check_toolchain
 
   local work epoch
-  work="$DIST_DIR/host-build"
+  work="$DIST_DIR/$workname"
   rm -rf "$work"
   mkdir -p "$work/gen"
-  node "$HOST_SRC/gen-addresses.mjs" "$work/gen/semantic_addresses.h"
+  node "$PORT_DIR/host/gen-addresses.mjs" "$work/gen/semantic_addresses.h"   # always the repository's generator
   epoch="$(git -C "$PCSX_DIR" log -1 --format=%ct HEAD)"
-  log "building $HOST_NAME.3dsx (SOURCE_DATE_EPOCH=$epoch)"
+  log "building $name.3dsx (SOURCE_DATE_EPOCH=$epoch${extra:+, $extra})"
   # Same flags as the core's platform=ctr build (Makefile.libretro): ARMv6K,
   # hard-float VFP, soft TLS. Libraries: the core archive, libctru, libm.
   "$DOCKER" run --rm --network none \
@@ -179,36 +185,44 @@ host() {
     -e SOURCE_DATE_EPOCH="$epoch" \
     -v "$HOST_SRC:/host:ro" \
     -v "$PCSX_DIR/deps/libretro-common/include:/libretro:ro" \
-    -v "$DIST_DIR:/dist" -w /dist/host-build \
+    -v "$DIST_DIR:/dist" -w "/dist/$workname" \
     "$IMAGE_REF" \
     bash -c 'set -e
       B="$DEVKITARM/bin/arm-none-eabi"
       ARCH="-march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -mtp=soft -marm"
       "$B-gcc" $ARCH -O2 -g -Wall -Wextra -Wno-unused-parameter -Werror=implicit-function-declaration \
         -ffunction-sections -fdata-sections -D__3DS__ -ffile-prefix-map=/host=host \
-        -I"$DEVKITPRO/libctru/include" -I/libretro -Igen -c /host/main.c -o main.o
+        -I"$DEVKITPRO/libctru/include" -I/libretro -Igen $3 -c /host/main.c -o main.o
       "$B-gcc" $ARCH -O2 -g -Wall -Wextra -Werror=implicit-function-declaration \
         -ffunction-sections -fdata-sections -ffile-prefix-map=/host=host \
         -c /host/presets.c -o presets.o
       "$B-gcc" -specs=3dsx.specs $ARCH -g -Wl,--gc-sections -Wl,-Map,"$1.map" \
         main.o presets.o /dist/"$2" -L"$DEVKITPRO/libctru/lib" -lctru -lm -o "$1.elf"
       "$DEVKITPRO/tools/bin/3dsxtool" "$1.elf" "/dist/$1.3dsx"' \
-    host "$HOST_NAME" "$ARCHIVE_NAME"
+    host "$name" "$ARCHIVE_NAME" "$extra"
 
-  [ -f "$DIST_DIR/$HOST_NAME.3dsx" ] || die "host build finished but $HOST_NAME.3dsx is missing"
+  [ -f "$DIST_DIR/$name.3dsx" ] || die "host build finished but $name.3dsx is missing"
   local size sha
-  size="$(stat -c %s "$DIST_DIR/$HOST_NAME.3dsx")"
-  sha="$(sha256sum "$DIST_DIR/$HOST_NAME.3dsx" | cut -d' ' -f1)"
+  size="$(stat -c %s "$DIST_DIR/$name.3dsx")"
+  sha="$(sha256sum "$DIST_DIR/$name.3dsx" | cut -d' ' -f1)"
   {
-    echo "app=$HOST_NAME.3dsx"
+    echo "app=$name.3dsx"
+    [ -z "$extra" ] || echo "extra_flag=$extra"
     echo "size_bytes=$size"
     echo "sha256=$sha"
     echo "core_archive_sha256=$(sha256sum "$DIST_DIR/$ARCHIVE_NAME" | cut -d' ' -f1)"
     echo "addresses_json_sha256=$(sha256sum "$REPO_DIR/semantic/addresses.json" | cut -d' ' -f1)"
     echo "image=$IMAGE_REF"
-  } >"$DIST_DIR/host-info.txt"
-  log "wrote $DIST_DIR/$HOST_NAME.3dsx ($size bytes, sha256 $sha)"
+  } >"$DIST_DIR/$info"
+  log "wrote $DIST_DIR/$name.3dsx ($size bytes, sha256 $sha)"
 }
+
+host() { host_app "$HOST_NAME" host-build host-info.txt; }
+
+# The same app with a synthetic picture in place of the core's (#358): colour
+# bars and orientation marks through the same blit, for ports/3ds/smoke.sh.
+# Not for the device run, and not part of `all`.
+host_pattern() { host_app "$PATTERN_NAME" host-pattern-build host-pattern-info.txt -DSPIKE_TEST_PATTERN; }
 
 # The JS engine experiment (#359): QuickJS plus semantic/ and the conformance
 # fixtures, embedded as sources, packed as a .3dsx that needs no disc.
@@ -274,7 +288,8 @@ case "${1:-all}" in
   fetch) fetch ;;
   build) build ;;
   host) host ;;
+  host-pattern) host_pattern ;;
   jsbench) jsbench ;;
   all) fetch; build; host ;;
-  *) die "usage: $0 [fetch|build|host|jsbench]" ;;
+  *) die "usage: $0 [fetch|build|host|host-pattern|jsbench]" ;;
 esac

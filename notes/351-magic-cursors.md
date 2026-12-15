@@ -39,3 +39,22 @@ What this shows:
 ## Attempt 1, step 2: acceptance (`save-boot-41a`, `41b`)
 - **41a:** the category reads 0, Down 1, Up 0. In the list, column, row and offset read 0; Right, Right read column 1, 2; Left, Left 1, 0; nine Downs read row 1–6, then offset 1–3 with the row at 6. Nothing is cast: party HP and Cloud's MP unchanged; a rerun matches.
 - **41b:** in the list (column 0, row 0, offset 0), Circle picks the first spell, the target reads 0, the menu planner's move 0 → 1 is checked on the target candidate, and Circle casts: party slot 1's HP rises, Cloud's MP falls, slots 0 and 2 keep their HP; a rerun matches.
+
+### Attempt 1, step 2 results: `ea4e9eb`, tier2 check 152549475024 (153 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 41a magic-cursors | ovl_wait 61, w_k1 1, w_c2 1, w_row6 1, w_off3 1, match 1 |
+| 41b magic-cast-target | ovl_wait 61, w_t 1, cast_wait 1, hp_d 1, mp_d -1, match 1 |
+
+40a–40e report the same metrics as on `98dc3f4`, field for field.
+
+What this shows:
+- **All five candidates are confirmed** on the first attempt: every value was read on the first frame checked after its press (each wait metric is 1). The category moves to 1 and back; the spell column reaches 2 and back to 0; six Downs read row 1–6, then three more read offset 1–3 with the row held at 6. Nothing is cast in 41a, and its rerun matches.
+- **41b:** the target reads 0 after Circle picks the first spell, the planner's move reaches 1, and one Circle casts on party slot 1: its HP rose one frame after the press, Cloud's MP fell, and slots 0 and 2 kept their HP. A rerun matches.
+- Entries added (confirmed): `magicCategoryCursor` (0x801D2A87, s8), `magicTargetCursor` (0x801D2A99, s8), `magicSpellColumn` (0x801D2AAA, s8), `magicSpellRow` (0x801D2AAB, s8), `magicSpellOffset` (0x801D2AA2, s16); `MAGIC_SPELL_PAGE_ROWS` 7 and `MAGIC_SPELL_COLUMNS` 3. The reader is `magicCursors()` (`semantic/layer.js`), with conformance fixtures in `runner/test/conformance/menus.json`.
+
+## Limits and follow-ups
+- One save: Cloud's two materia, a party of three. Which spell sits in which grid cell (the order of spells in the list) is not read; a native Magic panel (#352) must get it from the list's layout or confirm by reading HP/MP after the cast.
+- Categories 1 and 2 were only moved onto, never opened.
+- Wrapping is not tested: no move went past an edge (the planner moves use `wraps: false`).
+- The offset search's second page-7 match is unexplained, as in #216 and #244.

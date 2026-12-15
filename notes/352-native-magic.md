@@ -20,4 +20,18 @@ All load #351's save (`disc1-md1stin-magic-party`) and open the Magic screen as 
 - `save-boot-42d-magic-list-read`: `enabledMagic[0..3]` of party slot 0 with the list open; hypothesis 0, 1, 2, 255.
 
 ## Results
-_Pending the first Tier 2 run._
+### Attempt 1: `0cfa1a5`-era push, tier2 check 153013336925 (157 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 42a page-track | ovl_wait 61; z_n 0, o_n 0; menu_ovl 2 |
+| 42b cast 0 on 1 | ovl_wait 61, w_t 1, cast_wait 1, hp_d 1, mp_d -1, match 1 |
+| 42c cast 1 on 2 | ovl_wait 61, w_s 1, w_t 1, cast_wait 1, hp_d 1, mp_d -1, match 1 |
+| 42d list read | e0 0, e1 1, e2 2, e3 255 |
+
+What this shows:
+- **The issue's Tier 2 acceptance holds:** the plans the panel builds (`magicSpellPlan`, `magicTargetPlan`) cast entry 0 on slot 1 (42b) and, with a column move checked on row, offset and column, entry 1 on slot 2 (42c). Each press was seen on the first frame checked.
+- **The menu's spell list is `enabledMagic`** of the member, as far as read: with the list open, entries 0-3 of party slot 0 read 0, 1, 2, 0xFF, as #253 read in battle, and entry 1 (the cell one Right of the first) cast a healing spell (42c). A source-free hypothesis made good on two cells, not on every cell.
+- **No page byte** in the overlay window follows 0,1,0,1,2 or 1,2,1,2,3 over category, list, category, list, target. The screen was still open at the end (menu_ovl 2), so Cross from the list did not close it.
+
+### Attempt 2: the page model, by cursor responses (42e, 42f)
+As the Equip panel does (#121, #216: no page variable there either), the panel tracks the page itself: the screen opens on the category page; its own Circle and Cross move the page; any input from another source makes the page unknown and disables spell and member taps until the screen is reopened. 42e checks the moves the model uses: after a cast, a Down moves the target (still the target page); Cross then Down moves the spell row (the list page); Cross then Down moves the category (the category page). 42f opens the screen for party slot 1: partyPick reads 1 there and slot 1's `enabledMagic` is empty (Barret holds no materia), so the panel shows the picked member's list.

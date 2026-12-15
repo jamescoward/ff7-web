@@ -92,7 +92,7 @@ for (const name of BROWSERS) {
         for (const [k, v] of Object.entries(tk)) assert.notEqual(v, '', `${k} resolves`);
         for (const k of [...TEXT_TOKENS, DISABLED_TOKEN, ...BACKGROUND_TOKENS]) assert.ok(parseColor(tk[k]), `${k} is an opaque colour: ${tk[k]}`);
         const looks = await panelLooks(page, THEMED_PANELS);
-        assert.equal(looks.length, 6);
+        assert.equal(looks.length, THEMED_PANELS.length);
         for (const l of looks) {
           assert.equal(l.themed, true, l.id);
           assert.match(l.bgImage, /linear-gradient/, `${l.id}: gradient fill`);

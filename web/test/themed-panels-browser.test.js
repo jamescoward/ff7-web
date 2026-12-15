@@ -13,7 +13,7 @@ import { test } from 'node:test';
 import { WEB, loadPlaywright } from './helpers.js';
 
 // The panels' own browser suites (menu-theme's THEMED_PANELS: main menu,
-// battle, Item, Equip, Materia, Save).
+// battle, Item, Equip, Materia, Save, Magic).
 export const PANEL_SUITES = [
   'menu-panel-browser.test.js',
   'battle-panel-browser.test.js',
@@ -24,6 +24,7 @@ export const PANEL_SUITES = [
   'native-equip-party-browser.test.js',
   'native-materia-browser.test.js',
   'native-save-browser.test.js',
+  'native-magic-browser.test.js',
 ];
 
 test('panel suites pass with menu-theme on', { timeout: 20 * 60 * 1000 }, async (t) => {

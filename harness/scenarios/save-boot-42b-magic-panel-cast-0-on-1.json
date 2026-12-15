@@ -97,6 +97,31 @@
       "addr": "0x8009d96c",
       "type": "u8",
       "description": "g_ActiveCharacters[0].enabledMagic[3].id (battleMagicId0 entry 3; confirmed in battle, #253). Hypothesis (#352): the Magic screen's list entry 3 for party slot 0; 0xFF = none."
+    },
+    "f0": {
+      "addr": "0x8009dd94",
+      "type": "u8",
+      "description": "g_ActiveCharacters[1].enabledMagic[0].id (battleMagicId1 entry 0; hypothesis: slot 0's layout at + 0x440). Party slot 1 (Barret) has no materia in the save, so every entry should read 0xFF."
+    },
+    "f1": {
+      "addr": "0x8009dd9c",
+      "type": "u8",
+      "description": "g_ActiveCharacters[1].enabledMagic[1].id (battleMagicId1 entry 1; hypothesis: slot 0's layout at + 0x440). Party slot 1 (Barret) has no materia in the save, so every entry should read 0xFF."
+    },
+    "f2": {
+      "addr": "0x8009dda4",
+      "type": "u8",
+      "description": "g_ActiveCharacters[1].enabledMagic[2].id (battleMagicId1 entry 2; hypothesis: slot 0's layout at + 0x440). Party slot 1 (Barret) has no materia in the save, so every entry should read 0xFF."
+    },
+    "f3": {
+      "addr": "0x8009ddac",
+      "type": "u8",
+      "description": "g_ActiveCharacters[1].enabledMagic[3].id (battleMagicId1 entry 3; hypothesis: slot 0's layout at + 0x440). Party slot 1 (Barret) has no materia in the save, so every entry should read 0xFF."
+    },
+    "pick": {
+      "addr": "0x8009a0e5",
+      "type": "u8",
+      "description": "partyPick (s8 as u8; confirmed #215 on the party pick and the Equip screen): the party slot whose screen opens."
     }
   },
   "name": "save-boot-42b-magic-panel-cast-0-on-1",

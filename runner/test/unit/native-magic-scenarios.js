@@ -13,6 +13,9 @@
 // 42c: the same for list entry 1 on party slot 2 (a column move).
 // 42d (hypothesis read): the member's spell list in the menu (the battle
 //   list, g_ActiveCharacters[0].enabledMagic, may hold the menu's list too).
+// 42e: the panel's page model, by cursor responses after a cast and after
+//   each Cross (attempt 2: 42a found no page byte).
+// 42f: the screen opened for party slot 1: partyPick and slot 1's list.
 // Original project code, GPL-2.0-or-later.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -45,10 +48,15 @@ export const PAGE_VALUES = Object.freeze({ zero: Object.freeze([0, 1, 0, 1, 2]),
 export const CAST_B = Object.freeze({ index: 0, slot: 1 });
 /** 42c: list entry 1 (one Right) on party slot 2. */
 export const CAST_C = Object.freeze({ index: 1, slot: 2 });
+/** 42e: the party slot the first spell is cast on before the page checks. */
+export const CAST_E = Object.freeze({ index: 0, slot: 1 });
+/** 42f: the party slot the Magic screen is opened for (Barret, no materia). */
+export const PICK_F = 1;
 /** enabledMagic entries read in 42c (list indexes 0-3; #253 read 0, 1, 2, 0xFF in battle with these materia). */
 export const LIST_READS = Object.freeze([0, 1, 2, 3]);
 
 const magicId = entry('battleMagicId0');
+const magicId1 = entry('battleMagicId1');
 const memory = {
   ...MEMORY,
   ...Object.fromEntries(LIST_READS.map((n) => [`e${n}`, {
@@ -56,6 +64,12 @@ const memory = {
     type: 'u8',
     description: `g_ActiveCharacters[0].enabledMagic[${n}].id (battleMagicId0 entry ${n}; confirmed in battle, #253). Hypothesis (#352): the Magic screen's list entry ${n} for party slot 0; 0xFF = none.`,
   }])),
+  ...Object.fromEntries(LIST_READS.map((n) => [`f${n}`, {
+    addr: hex(magicId1.address + n * magicId1.stride),
+    type: 'u8',
+    description: `g_ActiveCharacters[1].enabledMagic[${n}].id (battleMagicId1 entry ${n}; hypothesis: slot 0's layout at + 0x440). Party slot 1 (Barret) has no materia in the save, so every entry should read 0xFF.`,
+  }])),
+  pick: { addr: hex(entry('partyPick').address), type: 'u8', description: 'partyPick (s8 as u8; confirmed #215 on the party pick and the Equip screen): the party slot whose screen opens.' },
 };
 
 const PRESS = (button) => ({ buttons: [button], frames: 4 });
@@ -158,7 +172,70 @@ export function nativeMagicScenarios() {
     ],
     metrics: ['load_done', 'ovl_wait', ...LIST_READS.map((n) => `e${n}`)],
   };
-  return [phase, cast('b', CAST_B), cast('c', CAST_C), list];
+  // 42e: the page model by cursor responses (no page byte, 42a). After a
+  // cast, a Down moves the target (still the target page); Cross, then Down
+  // moves the spell row (the list page); Cross, then Down moves the category
+  // (the category page).
+  const pages = {
+    ...base,
+    name: 'save-boot-42e-magic-pages-after-cast',
+    description: `#352 (acceptance, the panel's page model): which page each press leaves. ${opening} Circle (the list), 60 frames; Circle (picks entry 0, the target page), 60 frames; the target reads 0; the panel's magicTargetPlan(0, ${CAST_E.slot}) (w_t); mark; Circle (cast); wait until hp${CAST_E.slot} differs from ${SAVE_HP[CAST_E.slot]} (cast_wait), 60 frames. Then Down: the target reads ${CAST_E.slot + 1} (w_tt: the cast leaves the target page open). Cross, 60 frames; Down: the spell row reads 1 and the target stays ${CAST_E.slot + 1} (w_l: Cross from the target page opens the list). Cross, 60 frames; Down: the category reads 1 (w_k: Cross from the list opens the category page); Up: 0. Each wait is at most 30 frames. Checks: slot ${CAST_E.slot}'s HP increased, Cloud's MP decreased since the mark; the menu still shows overlay ${OVERLAY_MAGIC}; partyPick reads 0 (the member the screen was opened for); a rerun matches. Only frame counts and signs leave the run.`,
+    input: [
+      ...openMagic,
+      PRESS('circle'), { wait: { frames: 60 } },
+      PRESS('circle'), { wait: { frames: 60 } },
+      until('tgt', 0, undefined, 1),
+      ...scriptFromPlan(magicTargetPlan(0, CAST_E.slot), 'tgt', 'w_t'),
+      { wait: { frames: 10 } },
+      { mark: 'before-cast' },
+      PRESS('circle'),
+      { wait: { until: { mem: `hp${CAST_E.slot}`, differs: SAVE_HP[CAST_E.slot] }, timeout: 120 }, metric: 'cast_wait' },
+      { wait: { frames: 60 } },
+      PRESS('down'), until('tgt', CAST_E.slot + 1, 'w_tt'), { wait: { frames: 10 } },
+      PRESS('cross'), { wait: { frames: 60 } },
+      PRESS('down'), until('s_row', 1, 'w_l'), until('tgt', CAST_E.slot + 1, undefined, 1), { wait: { frames: 10 } },
+      PRESS('cross'), { wait: { frames: 60 } },
+      PRESS('down'), until('cat', 1, 'w_k'), { wait: { frames: 10 } },
+      PRESS('up'), until('cat', 0), { wait: { frames: 30 } },
+    ],
+    assert: [
+      { change: { mem: `hp${CAST_E.slot}`, is: 'increased', since: 'before-cast' } },
+      { change: { mem: 'mp0', is: 'decreased', since: 'before-cast' } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_MAGIC } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { expect: { mem: 'pick', equals: 0 } },
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'ovl_wait', 'w_t', 'cast_wait', 'w_tt', 'w_l', 'w_k', 'match'],
+  };
+
+  // 42f: the screen opened for party slot 1 (Barret, no materia).
+  const other = {
+    ...base,
+    name: 'save-boot-42f-magic-screen-slot1',
+    description: `#352 (acceptance, the member): the Magic screen opened for party slot ${PICK_F}. As 41a to the main menu on Magic (the planned move); Circle (the party pick), 60 frames; Down, wait until partyPick reads ${PICK_F} (w_p); 10 frames; Circle every 60 frames until menu_ovl reads ${OVERLAY_MAGIC} (ovl_wait), 120 frames. Checks: partyPick still reads ${PICK_F} on the Magic screen; g_ActiveCharacters[1].enabledMagic[0-3] (f0-f3) read 0xFF (Barret holds no materia; reported raw: f0, f3); slot 0's entries e0 and e1 read 0 and 1 (Cloud's list is not the one shown, but is unchanged); HP and MP unchanged. Only frame counts and small ids leave the run.`,
+    input: [
+      ...OPEN_MENU,
+      ...scriptFromPlan(menuPanelPlan(0, MAGIC_ROW), 'row0', undefined),
+      { wait: { frames: 60 } },
+      { mark: 'before-open' },
+      PRESS('circle'), { wait: { frames: 60 } },
+      PRESS('down'), until('pick', PICK_F, 'w_p'), { wait: { frames: 10 } },
+      { wait: { until: { mem: 'menu_ovl', equals: OVERLAY_MAGIC }, timeout: 600, press: { buttons: ['circle'], every: 60, hold: 4 } }, metric: 'ovl_wait' },
+      { wait: { frames: 120 } },
+    ],
+    assert: [
+      { expect: { mem: 'pick', equals: PICK_F } },
+      ...LIST_READS.map((n) => ({ expect: { mem: `f${n}`, equals: 0xff } })),
+      { expect: { mem: 'e0', equals: 0 } },
+      { expect: { mem: 'e1', equals: 1 } },
+      { change: { mem: 'mp0', is: 'unchanged', since: 'before-open' } },
+      { change: { mem: 'hp1', is: 'unchanged', since: 'before-open' } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_MAGIC } },
+    ],
+    metrics: ['load_done', 'w_p', 'ovl_wait', 'pick', 'f0', 'f3'],
+  };
+  return [phase, cast('b', CAST_B), cast('c', CAST_C), list, pages, other];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -16,6 +16,7 @@ import { createMenuPointer } from './menu-pointer.js';
 import { createMenuTheme, MENU_THEME_FLAG, THEMED_PANELS } from './menu-theme.js';
 import { createNamingConfirm, NAMING_FLAG } from './naming-confirm.js';
 import { createItemScreen, ITEM_FLAG } from './native-item.js';
+import { createMagicScreen, MAGIC_FLAG } from './native-magic.js';
 import { createSaveScreen, SAVE_FLAG } from './native-save.js';
 import { createEquipScreen, EQUIP_FLAG } from './native-equip.js';
 import { createMateriaScreen, MATERIA_FLAG } from './native-materia.js';
@@ -194,6 +195,18 @@ labs.registerFlag(ITEM_FLAG, {
     'Does each row match the game\'s own list (same order, same counts)?',
     'Tap Hide: the picture shows until Item is closed and opened again.',
     'The classic pad still works while the panel is up (portrait and landscape).',
+  ],
+});
+labs.registerFlag(MAGIC_FLAG, {
+  label: 'Native Magic screen',
+  description: 'When the game\'s Magic screen is open, a native panel covers the picture: the spells of the member it was opened for (spell numbers, no names) and the party\'s HP and MP. Tap a spell, then a party member: the cursors move there one step at a time, Circle is pressed, and the panel reads MP to confirm the cast. Back presses Cross; Hide shows the picture again.',
+  pr: 373,
+  checklist: [
+    'Main menu, Magic, Cloud (with Restore materia): the panel covers the picture; leave Magic: the picture comes back.',
+    'Do the spell buttons match the game\'s own spell list (same places, same count)?',
+    'Tap the first spell, then a hurt party member: is it cast on that member, and does the panel say "Cast"?',
+    'Tap the second spell: does the game\'s cursor land on it before the target page opens?',
+    'Hide shows the picture until Magic closes; the classic pad still works while the panel is up (portrait and landscape).',
   ],
 });
 labs.registerFlag(SAVE_FLAG, {
@@ -393,6 +406,7 @@ document.querySelector('.screen').append(namingRoot);
 const namingConfirm = createNamingConfirm({ root: namingRoot, mixer, labs });
 const battlePanel = createBattlePanel({ root: $('battle-panel'), mixer, labs });
 const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names: gameNames.names });
+const magicScreen = createMagicScreen({ root: $('native-magic'), mixer, labs, names: gameNames.names });
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
 const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
@@ -496,6 +510,7 @@ const backendReady = createWorkerBackend({
     namingConfirm.setGate(gate);
     battlePanel.setGate(gate);
     itemScreen.setGate(gate);
+    magicScreen.setGate(gate);
     equipScreen.setGate(gate);
     materiaScreen.setGate(gate);
     saveScreen.setGate(gate);
@@ -522,6 +537,7 @@ const backendReady = createWorkerBackend({
   namingConfirm.setBackend(b);
   battlePanel.setBackend(b);
   itemScreen.setBackend(b);
+  magicScreen.setBackend(b);
   equipScreen.setBackend(b);
   materiaScreen.setBackend(b);
   saveScreen.setBackend(b);
@@ -663,6 +679,7 @@ window.ff7web = {
   menuPointer,
   namingConfirm,
   itemScreen,
+  magicScreen,
   equipScreen,
   materiaScreen,
   saveScreen,

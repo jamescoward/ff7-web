@@ -649,6 +649,20 @@ body {
 .nm-slots, .nm-list, .nm-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .nm-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 
+/* Native Magic screen (#352), Labs flag `native-magic` (off by default):
+   the same panel as the native Item screen (.native-item; nmg- classes mirror
+   its ni- ones): one button per spell in three columns, as the game's grid
+   (the game's cursor outlined, the chosen spell highlighted), three party
+   rows, then Back and Hide; the panel scrolls, the page does not
+   (js/native-magic.js, <html data-native-magic-on>). */
+.nmg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.nmg-title { font-weight: 600; }
+.nmg-msg { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nmg-spells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.nmg-party { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.nmg-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.nmg-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+
 /* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):
    the same panel as the native Item screen (.native-item; ns- classes mirror
    its ni- ones): 15 file buttons in three columns (used files marked, the

@@ -46,8 +46,8 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Header generator tests
-        run: node --test ports/3ds/host/test/gen-addresses.test.mjs
+      - name: Host-side tests (header generator, and any later ones)
+        run: node --test 'ports/3ds/host/test/*.test.mjs'
       - name: Fetch pinned core and toolchain image
         # Anonymous Docker Hub pulls can answer 429; retry a few times.
         run: |

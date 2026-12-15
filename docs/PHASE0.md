@@ -39,6 +39,7 @@ Battle command panel with cropped scene; native menu screens starting with Mater
 Ports to other devices run alongside M3–M4 without displacing them. Rules: `docs/ARCHITECTURE_SURVEY.md` §8.
 
 **P1 — New 3DS (owner, 2026-12-02).** Native homebrew frontend for the New 3DS / New 2DS XL, in `ports/3ds/`: the pinned PCSX ReARMed libretro core, the game on the top screen, touch panels on the bottom screen, FF7 knowledge from `semantic/`. Groundwork that needs no device: #317, #318, #319, #320. Then a device spike, #321: a minimal host app and the owner's speed measurement.
+The spike is widened before the owner's run so one device session answers more (#357: option presets, audio, thresholds; #358: an emulator smoke test), and #359 tests whether `semantic/` can run unchanged in a small JS engine on the device. After a "go": a frontend skeleton (#361), the bottom-screen design (#362) and memory card exchange with the iPhone build (#363). The gaps behind these, and the order of work, are in `notes/3ds-port-plan.md`.
 *Stop condition:* the core cannot run FF7 at full speed with headroom for the semantic layer on a New 3DS (#321) → report the numbers and stop the port; the groundwork in `semantic/` stays useful to the web build.
 
 ### Longer-term acceptance target

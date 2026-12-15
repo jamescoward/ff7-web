@@ -176,8 +176,11 @@ host() {
       "$B-gcc" $ARCH -O2 -g -Wall -Wextra -Wno-unused-parameter -Werror=implicit-function-declaration \
         -ffunction-sections -fdata-sections -D__3DS__ -ffile-prefix-map=/host=host \
         -I"$DEVKITPRO/libctru/include" -I/libretro -Igen -c /host/main.c -o main.o
+      "$B-gcc" $ARCH -O2 -g -Wall -Wextra -Werror=implicit-function-declaration \
+        -ffunction-sections -fdata-sections -ffile-prefix-map=/host=host \
+        -c /host/presets.c -o presets.o
       "$B-gcc" -specs=3dsx.specs $ARCH -g -Wl,--gc-sections -Wl,-Map,"$1.map" \
-        main.o /dist/"$2" -L"$DEVKITPRO/libctru/lib" -lctru -lm -o "$1.elf"
+        main.o presets.o /dist/"$2" -L"$DEVKITPRO/libctru/lib" -lctru -lm -o "$1.elf"
       "$DEVKITPRO/tools/bin/3dsxtool" "$1.elf" "/dist/$1.3dsx"' \
     host "$HOST_NAME" "$ARCHIVE_NAME"
 

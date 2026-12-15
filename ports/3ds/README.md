@@ -21,11 +21,12 @@ ports/3ds/build.sh build    # offline: the build container runs with --network n
 
 ## Spike host app (#321)
 
-`ports/3ds/build.sh host` builds `dist/ff7-3ds-spike.3dsx`, a minimal libretro frontend (`host/main.c`) linked against the archive above, in the same pinned image with `--network none`. It shows the picture on the top screen, maps the physical pad, and prints fps, emulation and blit time, CPU time left per frame and `gameState` on the bottom screen. It also logs those figures to `sdmc:/ff7-3ds/spike-log.csv`. Its addresses come from `semantic/addresses.json` through a header generated at build time (`host/gen-addresses.mjs`; needs `node`). Two builds give the same SHA-256 (`dist/host-info.txt`). The run checklist and the open questions are in `notes/321-3ds-spike-app.md`.
+`ports/3ds/build.sh host` builds `dist/ff7-3ds-spike.3dsx`, a minimal libretro frontend (`host/main.c`) linked against the archive above, in the same pinned image with `--network none`. It shows the picture on the top screen, maps the physical pad, and prints fps, emulation and blit time, CPU time left per frame and `gameState` on the bottom screen. It also logs those figures to `sdmc:/ff7-3ds/spike-log.csv`. Since #357 it can switch between core option presets (`host/presets.c`; `sdmc:/ff7-3ds/presets.txt` or a built-in list) and turn ndsp audio output on and off while running, and each log line names the active setting. Its addresses come from `semantic/addresses.json` through a header generated at build time (`host/gen-addresses.mjs`; needs `node`). Two builds give the same SHA-256 (`dist/host-info.txt`). The run checklist and the open questions are in `notes/321-3ds-spike-app.md`.
 
 ```sh
 ports/3ds/build.sh host                                   # after fetch + build
 node --test ports/3ds/host/test/gen-addresses.test.mjs    # header generator (Tier 1)
+node --test ports/3ds/host/test/presets.test.mjs          # preset parser, built with the host cc (Tier 1)
 ```
 
 ## Licences

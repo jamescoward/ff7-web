@@ -1,0 +1,77 @@
+# 3DS port build check (#342; port track P1, docs/PHASE0.md).
+#
+# Runs only on PRs (and pushes to main) that touch the port, the core pin or
+# the address table the spike app's header is generated from. It cross-builds
+# the pinned core and the spike app with ports/3ds/build.sh (devkitARM image
+# pinned by digest) and checks that the core archive's SHA-256 equals
+# ports/3ds/expected-sha256.txt, so the build stays reproducible.
+#
+# Read-only token, no secrets. No game data or BIOS is involved, and nothing
+# runs on a device: this is a build check only.
+
+name: ports-3ds
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ports/3ds/**'
+      - 'core/pins.env'
+      - 'semantic/addresses.json'
+      - '.github/workflows/ports-3ds.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ports/3ds/**'
+      - 'core/pins.env'
+      - 'semantic/addresses.json'
+      - '.github/workflows/ports-3ds.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ports-3ds-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Host-side tests (header generator, and any later ones)
+        run: node --test 'ports/3ds/host/test/*.test.mjs'
+      - name: Fetch pinned core and toolchain image
+        # Anonymous Docker Hub pulls can answer 429; retry a few times.
+        run: |
+          for attempt in 1 2 3 4; do
+            ports/3ds/build.sh fetch && exit 0
+            echo "fetch failed (attempt $attempt); waiting"
+            sleep $((attempt * 30))
+          done
+          exit 1
+      - name: Build core archive (offline container)
+        run: ports/3ds/build.sh build
+      - name: Archive matches the recorded SHA-256
+        working-directory: ports/3ds/dist
+        run: grep -v '^#' ../expected-sha256.txt | sha256sum --check --strict -
+      - name: Build spike app (offline container)
+        run: ports/3ds/build.sh host
+      - name: Build provenance
+        if: always()
+        run: cat ports/3ds/dist/build-info.txt ports/3ds/dist/host-info.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ports-3ds-build-info
+          path: |
+            ports/3ds/dist/build-info.txt
+            ports/3ds/dist/host-info.txt
+          if-no-files-found: warn

@@ -1034,6 +1034,56 @@
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
+        "name": "magicCategoryCursor",
+        "address": 2149395079,
+        "type": "s8",
+        "meaning": "Magic screen category cursor: the row of the category MenuTable at 0x801D2A7C (0 is the row the screen opens on; three rows). Overlay variable: meaningless unless menuOverlay names the Magic overlay",
+        "source": "no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0. Tier 2 (#351): 0 when the Magic screen opens; Down, Down, Up, Up read 1, 2, 1, 0, also onto rows the save has no materia for (save-boot-40a); Down, Up read 1, 0 (41a); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-41a-magic-cursors.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "magicTargetCursor",
+        "address": 2149395097,
+        "type": "s8",
+        "meaning": "Magic screen target cursor: the party slot a spell goes to (the row of the target MenuTable at 0x801D2A8E). Meaningful only while choosing a target; no page variable is read, so callers track it",
+        "source": "no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0. Tier 2 (#351): 0 after Circle picks the first spell; Down, Down, Up, Up read 1, 2, 1, 0 with three members (save-boot-40e); the planned move 0 to 1, then Circle, raises partyHp1 and lowers Cloud's MP with slots 0 and 2 unchanged (41b); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-41b-magic-cast-target.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "magicSpellColumn",
+        "address": 2149395114,
+        "type": "s8",
+        "meaning": "Magic screen spell cursor, the column (0-2) of the spell grid (+0x0A of the spell MenuTable at 0x801D2AA0). Meaningful only while the spell list is open",
+        "source": "no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0. Tier 2 (#351): 0 when the list opens; Right, Right, Left, Left read 1, 2, 1, 0 and stay 0 over Down, Up (save-boot-40b, 41a); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-41a-magic-cursors.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "magicSpellRow",
+        "address": 2149395115,
+        "type": "s8",
+        "meaning": "Magic screen spell cursor, the row on the visible page (0-6; the row of the spell MenuTable at 0x801D2AA0). The grid row under the cursor is magicSpellRow + magicSpellOffset",
+        "source": "no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0. Tier 2 (#351): 0 when the list opens; Down, Up read 1, 0 (save-boot-40b); six Downs read 1 to 6, and it stays 6 while the list scrolls (41a); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-41a-magic-cursors.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "magicSpellOffset",
+        "address": 2149395106,
+        "type": "s16",
+        "meaning": "Magic screen spell list scroll: the grid row on the top visible row (rowOffset of the spell MenuTable). Typed s16 as MenuTable rowOffset; only its low byte was tracked and read (values 0-4)",
+        "source": "no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0. The 7-row offset search found two matches; this is the first, the one at +0x02 of the spell table (the second is unexplained, as in #216 and #244). Tier 2 (#351): 0 when the list opens; after d Downs it reads max(0, d - 6) for d up to 10 (save-boot-40c), and Downs 7 to 9 read 1 to 3 with the row at 6 (41a); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-41a-magic-cursors.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
         "name": "menuOverlay",
         "address": 2147888596,
         "type": "u32",
@@ -1258,6 +1308,8 @@
     "to": 18
   },
   "FIELD_SCRIPT_ENTITIES": 48,
+  "MAGIC_SPELL_COLUMNS": 3,
+  "MAGIC_SPELL_PAGE_ROWS": 7,
   "MENU_COLOR_BYTES": 12,
   "MENU_COLOR_CORNERS": [
     "topLeft",

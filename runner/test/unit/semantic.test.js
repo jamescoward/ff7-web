@@ -112,7 +112,9 @@ describe('address table', () => {
       // #287
       'menuColors', 'savemapMenuColors',
       // #328
-      'windowEntity', 'fieldScriptPc', 'fieldScripts'];
+      'windowEntity', 'fieldScriptPc', 'fieldScripts',
+      // #351
+      'magicCategoryCursor', 'magicTargetCursor', 'magicSpellColumn', 'magicSpellRow', 'magicSpellOffset'];
     const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
     const tier2 = (file) => {
       const doc = JSON.parse(readFileSync(path.join(root, file), 'utf8'));

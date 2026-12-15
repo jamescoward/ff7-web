@@ -436,6 +436,140 @@
       ]
     },
     {
+      "id": "magic-cursors",
+      "kind": "layer",
+      "call": "magicCursors",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x80062dd4",
+              "02000000"
+            ],
+            [
+              "0x801d2a87",
+              "02"
+            ],
+            [
+              "0x801d2aaa",
+              "01"
+            ],
+            [
+              "0x801d2aab",
+              "06"
+            ],
+            [
+              "0x801d2aa2",
+              "0300"
+            ],
+            [
+              "0x801d2a99",
+              "01"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "category": 2,
+              "spellColumn": 1,
+              "spellRow": 6,
+              "spellOffset": 3,
+              "target": 1
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "magic-cursors-out-of-range",
+      "kind": "layer",
+      "call": "magicCursors",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x80062dd4",
+              "02000000"
+            ],
+            [
+              "0x801d2a87",
+              "03"
+            ],
+            [
+              "0x801d2aaa",
+              "03"
+            ],
+            [
+              "0x801d2aab",
+              "07"
+            ],
+            [
+              "0x801d2aa2",
+              "ffff"
+            ],
+            [
+              "0x801d2a99",
+              "ff"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "category": null,
+              "spellColumn": null,
+              "spellRow": null,
+              "spellOffset": null,
+              "target": null
+            },
+            "confirmed": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "magic-cursors-not-magic",
+      "kind": "layer",
+      "call": "magicCursors",
+      "args": [],
+      "steps": [
+        {
+          "frame": null,
+          "mem": [
+            [
+              "0x8009c560",
+              "0500"
+            ],
+            [
+              "0x80062dd4",
+              "03000000"
+            ]
+          ],
+          "expect": {
+            "value": {
+              "category": null,
+              "spellColumn": null,
+              "spellRow": null,
+              "spellOffset": null,
+              "target": null
+            },
+            "confirmed": true,
+            "reason": "not the Magic screen"
+          }
+        }
+      ]
+    },
+    {
       "id": "party-pick",
       "kind": "layer",
       "call": "partyPick",

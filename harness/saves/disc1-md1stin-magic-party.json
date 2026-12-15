@@ -1,0 +1,65 @@
+{
+  "$schema": "../schema/save.schema.json",
+  "format": 1,
+  "label": "ff7-web md1stin magic",
+  "slot": 1,
+  "field": {
+    "id": 116,
+    "x": 32767,
+    "y": 0,
+    "triangle": 12,
+    "direction": 0
+  },
+  "party": [
+    0,
+    1,
+    2
+  ],
+  "progress": 6,
+  "characters": [
+    {
+      "record": 0,
+      "hp": 200,
+      "maxHp": 600,
+      "mp": 300,
+      "maxMp": 300,
+      "limit": 0
+    },
+    {
+      "record": 1,
+      "hp": 100,
+      "maxHp": 500,
+      "mp": 20,
+      "maxMp": 20,
+      "limit": 0
+    },
+    {
+      "record": 2,
+      "hp": 100,
+      "maxHp": 400,
+      "mp": 20,
+      "maxMp": 20,
+      "limit": 0
+    }
+  ],
+  "equipment": [
+    {
+      "record": 0,
+      "weapon": 0,
+      "armor": 0,
+      "accessory": 255,
+      "materia": [
+        {
+          "slot": 0,
+          "id": 53,
+          "ap": 40000
+        },
+        {
+          "slot": 1,
+          "id": 49,
+          "ap": 0
+        }
+      ]
+    }
+  ]
+}

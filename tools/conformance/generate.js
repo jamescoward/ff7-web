@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   ADDRESS_TABLE, TYPES, FIELD_GATEWAYS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_COMMAND,
-  BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE,
+  BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MENU_OVERLAY_SAVE,
 } from '../../semantic/addresses.js';
 import { GATEWAY_UNUSED } from '../../semantic/nearby.js';
 import { SAVE_SCREEN } from '../../semantic/save-screen.js';
@@ -205,6 +205,9 @@ export function groups() {
     one('materia-cursors', 'materiaCursors', [...inMenu(MENU_OVERLAY_MATERIA), put('materiaSlotRow', 1), put('materiaSlotColumn', 5), put('materiaListRow', 9), put('materiaListOffset', 40)]),
     one('materia-cursors-out-of-range', 'materiaCursors', [...inMenu(MENU_OVERLAY_MATERIA), put('materiaSlotRow', 2), put('materiaSlotColumn', 8), put('materiaListRow', 10)]),
     one('materia-cursors-not-materia', 'materiaCursors', inMenu(MENU_OVERLAY_SAVE)),
+    one('magic-cursors', 'magicCursors', [...inMenu(MENU_OVERLAY_MAGIC), put('magicCategoryCursor', 2), put('magicSpellColumn', 1), put('magicSpellRow', 6), put('magicSpellOffset', 3), put('magicTargetCursor', 1)]),
+    one('magic-cursors-out-of-range', 'magicCursors', [...inMenu(MENU_OVERLAY_MAGIC), put('magicCategoryCursor', 3), put('magicSpellColumn', 3), put('magicSpellRow', 7), put('magicSpellOffset', -1), put('magicTargetCursor', -1)]),
+    one('magic-cursors-not-magic', 'magicCursors', inMenu(MENU_OVERLAY_MATERIA)),
     one('party-pick', 'partyPick', [put('gameState', 5), put('partyPick', 2)]),
     one('party-pick-out-of-range', 'partyPick', [put('gameState', 5), put('partyPick', -1)]),
     one('party-pick-not-in-menu', 'partyPick', [put('gameState', 1), put('partyPick', 1)]),

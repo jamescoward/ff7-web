@@ -1,0 +1,6 @@
+# SHA-256 of ports/3ds/dist/pcsx_rearmed_libretro_ctr.a for the current pins
+# (core/pins.env commit + ports/3ds/pins.env toolchain). CI compares the built
+# archive with this (#342). Update it only together with a pin change, and say
+# why in the PR; a mismatch with unchanged pins means the build stopped being
+# reproducible.
+7a7c3d4fb19270668a2b48c1b1c2ef06423c60fa90eb69e460941b6b1b72b3f7  pcsx_rearmed_libretro_ctr.a

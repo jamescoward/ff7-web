@@ -7,8 +7,11 @@
  * also appends one CSV line a second to sdmc:/ff7-3ds/spike-log.csv, so the
  * owner can report numbers without copying them off the screen.
  *
- * It is a speed probe, not a frontend: no touch UI, no audio output, no save
- * states. Game facts (addresses, value labels) come only from
+ * It is a speed probe, not a frontend: no touch UI and no save states. Since
+ * #357 it can switch between core option presets (presets.c; from
+ * sdmc:/ff7-3ds/presets.txt or the built-in list) and turn audio output
+ * (ndsp) on and off while running, so one device run compares several
+ * settings. Game facts (addresses, value labels) come only from
  * semantic/addresses.json through the generated semantic_addresses.h.
  * The disc image is chosen at run time from the SD card; nothing from the
  * game is built in.
@@ -27,6 +30,7 @@
 #include <sys/stat.h>
 
 #include "libretro.h"
+#include "presets.h"
 #include "semantic_addresses.h"
 
 #define APP_DIR      "sdmc:/ff7-3ds"
@@ -35,6 +39,7 @@
 #define CORE_LOG     APP_DIR "/core.log"
 #define SPIKE_CSV    APP_DIR "/spike-log.csv"
 #define FORCE_INTERP APP_DIR "/interpreter"   /* if this file exists: no dynarec */
+#define PRESETS_FILE APP_DIR "/presets.txt"   /* optional; see presets.h for the format */
 
 #define TOP_W 400
 #define TOP_H 240
@@ -61,6 +66,29 @@ static u64 blit_ticks_frame;
 static int clear_frames = 2;
 static unsigned last_w, last_h;
 static char luma_info[48] = "no";
+
+/* Core option presets (#357). */
+static preset_set_t presets;
+static int preset_idx;
+static bool options_dirty;
+static char presets_source[96] = "built-in";
+/* The core's own option list (key and default), copied from SET_VARIABLES:
+ * a key the active preset doesn't set must go back to its default when the
+ * preset changes, because the core keeps the old value on "no answer". */
+#define CORE_OPT_MAX 128
+static struct { char key[PRESET_KEY_LEN]; char def[PRESET_VALUE_LEN]; } core_opts[CORE_OPT_MAX];
+static int core_opt_count;
+
+/* Audio output through ndsp (#357). */
+#define AUDIO_BUFS   8
+#define AUDIO_FRAMES 2048
+static ndspWaveBuf audio_wbuf[AUDIO_BUFS];
+static s16 *audio_mem;
+static bool audio_ok, audio_on;
+static const char *audio_why = "";
+static int audio_next;
+static u64 audio_ticks_frame;
+static u32 audio_dropped;
 
 static const struct { u32 key; unsigned id; } PAD_MAP[] = {
   /* Same positions as the PS1 pad: 3DS B/A/Y/X sit where Cross/Circle/Square/Triangle do. */
@@ -90,6 +118,33 @@ static void log_cb(enum retro_log_level level, const char *fmt, ...)
   fflush(core_log);
 }
 
+/* SET_VARIABLES entries are "key" and "Description; default|other|...". The
+ * strings are the core's temporaries, so copy what is needed. */
+static void capture_core_options(const struct retro_variable *vars)
+{
+  core_opt_count = 0;
+  for (; vars && vars->key && core_opt_count < CORE_OPT_MAX; vars++) {
+    const char *def = vars->value ? strstr(vars->value, "; ") : NULL;
+    size_t n;
+    if (!def || strlen(vars->key) >= PRESET_KEY_LEN) continue;
+    def += 2;
+    n = strcspn(def, "|");
+    if (n == 0 || n >= PRESET_VALUE_LEN) continue;
+    strcpy(core_opts[core_opt_count].key, vars->key);
+    memcpy(core_opts[core_opt_count].def, def, n);
+    core_opts[core_opt_count].def[n] = '\0';
+    core_opt_count++;
+  }
+}
+
+static const char *core_option_default(const char *key)
+{
+  int i;
+  for (i = 0; i < core_opt_count; i++)
+    if (strcmp(core_opts[i].key, key) == 0) return core_opts[i].def;
+  return NULL;
+}
+
 static bool environment_cb(unsigned cmd, void *data)
 {
   switch (cmd) {
@@ -112,8 +167,22 @@ static bool environment_cb(unsigned cmd, void *data)
     *(bool *)data = true;
     return true;
   case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-    *(bool *)data = false;
+    *(bool *)data = options_dirty;
+    options_dirty = false;
     return true;
+  case RETRO_ENVIRONMENT_SET_VARIABLES:
+    capture_core_options(data);
+    return true;
+  case RETRO_ENVIRONMENT_GET_VARIABLE: {
+    struct retro_variable *var = data;
+    const char *v;
+    if (!var || !var->key) return false;
+    v = preset_value(&presets, preset_idx, var->key);
+    /* Not set by this preset but set by another: answer the core's default. */
+    if (!v && presets_mention(&presets, var->key)) v = core_option_default(var->key);
+    var->value = v;
+    return v != NULL;
+  }
   case RETRO_ENVIRONMENT_SET_MESSAGE: {
     const struct retro_message *m = data;
     if (m && m->msg) log_cb(RETRO_LOG_INFO, "message: %s\n", m->msg);
@@ -121,12 +190,11 @@ static bool environment_cb(unsigned cmd, void *data)
   }
   case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
   case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
-  case RETRO_ENVIRONMENT_SET_VARIABLES:
   case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
     return true;
   default:
-    /* Everything else (core options included) is unsupported: the core
-     * then uses its defaults. */
+    /* Everything else is unsupported. That includes the newer core options
+     * interfaces, so the core falls back to SET_VARIABLES / GET_VARIABLE. */
     return false;
   }
 }
@@ -178,8 +246,71 @@ static void video_cb(const void *data, unsigned w, unsigned h, size_t pitch)
   blit_ticks_frame += svcGetSystemTick() - t0;
 }
 
+/* ---- audio (ndsp, one stereo PCM16 channel) ----------------------------- */
+
+static void audio_init(void)
+{
+  float mix[12] = { 1.0f, 1.0f };
+  int i;
+  /* ndsp needs the DSP firmware dump (sdmc:/3ds/dspfirm.cdc). */
+  if (R_FAILED(ndspInit())) { audio_why = "ndspInit failed (no dspfirm.cdc?)"; return; }
+  audio_mem = linearAlloc(AUDIO_BUFS * AUDIO_FRAMES * 2 * sizeof(s16));
+  if (!audio_mem) { ndspExit(); audio_why = "no linear memory"; return; }
+  ndspSetOutputMode(NDSP_OUTPUT_STEREO);
+  ndspChnReset(0);
+  ndspChnSetInterp(0, NDSP_INTERP_LINEAR);
+  ndspChnSetRate(0, 44100.0f);
+  ndspChnSetFormat(0, NDSP_FORMAT_STEREO_PCM16);
+  ndspChnSetMix(0, mix);
+  memset(audio_wbuf, 0, sizeof(audio_wbuf));
+  for (i = 0; i < AUDIO_BUFS; i++) audio_wbuf[i].data_pcm16 = audio_mem + i * AUDIO_FRAMES * 2;
+  audio_ok = true;
+}
+
+static void audio_exit(void)
+{
+  if (!audio_ok) return;
+  ndspChnWaveBufClear(0);
+  ndspExit();
+  linearFree(audio_mem);
+  audio_ok = false;
+}
+
+static void audio_set(bool on)
+{
+  if (!audio_ok) return;
+  if (!on) ndspChnWaveBufClear(0);
+  audio_on = on;
+}
+
 static void audio_cb(int16_t left, int16_t right) { (void)left; (void)right; }
-static size_t audio_batch_cb(const int16_t *data, size_t frames) { (void)data; return frames; }
+
+/* Queues the core's samples. When every buffer is still queued (the core is
+ * ahead of real time, as when unthrottled), the rest is dropped and counted. */
+static size_t audio_batch_cb(const int16_t *data, size_t frames)
+{
+  size_t left = frames;
+  u64 t0;
+  if (!audio_on) return frames;
+  t0 = svcGetSystemTick();
+  while (left > 0) {
+    ndspWaveBuf *w = &audio_wbuf[audio_next];
+    size_t n = left < AUDIO_FRAMES ? left : AUDIO_FRAMES;
+    if (w->status == NDSP_WBUF_QUEUED || w->status == NDSP_WBUF_PLAYING) {
+      audio_dropped += (u32)left;
+      break;
+    }
+    memcpy(w->data_pcm16, data, n * 2 * sizeof(s16));
+    w->nsamples = (u32)n;
+    DSP_FlushDataCache(w->data_pcm16, (u32)(n * 2 * sizeof(s16)));
+    ndspChnWaveBufAdd(0, w);
+    audio_next = (audio_next + 1) % AUDIO_BUFS;
+    data += n * 2;
+    left -= n;
+  }
+  audio_ticks_frame += svcGetSystemTick() - t0;
+  return frames;
+}
 static void input_poll_cb(void) {}
 
 static int16_t input_state_cb(unsigned port, unsigned device, unsigned index, unsigned id)
@@ -216,6 +347,39 @@ static const char *sem_label(unsigned index, int32_t value)
   return "?";
 }
 
+/* ---- presets ------------------------------------------------------------ */
+
+static void load_presets(void)
+{
+  static char text[8192];
+  char err[48];
+  FILE *f = fopen(PRESETS_FILE, "rb");
+  if (f) {
+    size_t n = fread(text, 1, sizeof(text), f);
+    int line;
+    fclose(f);
+    line = presets_parse(text, n, &presets, err, sizeof(err));
+    if (line == 0) {
+      snprintf(presets_source, sizeof(presets_source), "presets.txt");
+      return;
+    }
+    snprintf(presets_source, sizeof(presets_source), "built-in (file: line %d %s)", line, err);
+  }
+  presets_parse(PRESETS_BUILTIN, strlen(PRESETS_BUILTIN), &presets, err, sizeof(err));
+}
+
+/* Preset keys the core doesn't offer: they do nothing, so say so in the log. */
+static void log_unknown_keys(FILE *out)
+{
+  int p, i;
+  if (!out || core_opt_count == 0) return;
+  for (p = 0; p < presets.count; p++)
+    for (i = 0; i < presets.presets[p].count; i++)
+      if (!core_option_default(presets.presets[p].kv[i].key))
+        fprintf(out, "# preset %s: option %s is not offered by this core (ignored)\n",
+                presets.presets[p].name, presets.presets[p].kv[i].key);
+}
+
 /* ---- disc picker -------------------------------------------------------- */
 
 static bool has_disc_ext(const char *name)
@@ -244,7 +408,7 @@ static char *pick_disc(void)
     if (ent->d_name[0] != '.' && has_disc_ext(ent->d_name)) names[count++] = strdup(ent->d_name);
   if (d) closedir(d);
   qsort(names, count, sizeof(names[0]), cmp_names);
-  shown = count < 20 ? count : 20;   /* one screen of names */
+  shown = count < 16 ? count : 16;   /* one screen of names */
 
   while (aptMainLoop()) {
     u32 down;
@@ -256,6 +420,8 @@ static char *pick_disc(void)
         printf("Optional BIOS: %s/\n\nSTART: quit\n", SYSTEM_DIR);
       } else {
         printf("Pick a disc image (D-pad, A),\nSTART: quit\n\n");
+        printf("Boot preset (L/R): %s\x1b[K\n(%d from %.30s)\n\n", presets.presets[preset_idx].name,
+               presets.count, presets_source);
         for (i = 0; i < shown; i++) printf("%c %.36s\n", i == sel ? '>' : ' ', names[i]);
       }
       redraw = false;
@@ -267,6 +433,8 @@ static char *pick_disc(void)
     down = hidKeysDown();
     if (down & KEY_START) break;
     if (count == 0) continue;
+    if (down & KEY_R) { preset_idx = (preset_idx + 1) % presets.count; redraw = true; }
+    if (down & KEY_L) { preset_idx = (preset_idx + presets.count - 1) % presets.count; redraw = true; }
     if (down & KEY_DOWN) { sel = (sel + 1) % shown; redraw = true; }
     if (down & KEY_UP) { sel = (sel + shown - 1) % shown; redraw = true; }
     if (down & KEY_A) {
@@ -389,9 +557,10 @@ int main(void)
   bool is_new = false;
   char *disc;
   FILE *csv;
-  u64 start, win_start, run_ticks = 0, run_max = 0, blit_ticks = 0;
-  u32 frames = 0, win_frames = 0;
+  u64 start, win_start, run_ticks = 0, run_max = 0, blit_ticks = 0, audio_ticks = 0, budget_ticks;
+  u32 frames = 0, win_frames = 0, win_over = 0;
   double budget_ms;
+  char desc[200];
 
   APT_CheckNew3DS(&is_new);
   osSetSpeedupEnable(true);   /* New 3DS: 804 MHz and the L2 cache */
@@ -405,6 +574,8 @@ int main(void)
   mkdir(SAVE_DIR, 0777);
   core_log = fopen(CORE_LOG, "w");
   probe_svc_access();
+  load_presets();
+  audio_init();
 
 #ifdef SPIKE_TEST_PATTERN
   run_test_pattern();
@@ -441,12 +612,20 @@ int main(void)
   retro_get_system_av_info(&av);
   srm_io(disc, false);
   budget_ms = 1000.0 / (av.timing.fps > 0 ? av.timing.fps : 59.94);
+  budget_ticks = (u64)(budget_ms * SYSCLOCK_ARM11 / 1000.0);
+  if (audio_ok && av.timing.sample_rate > 0) ndspChnSetRate(0, (float)av.timing.sample_rate);
+  log_unknown_keys(core_log);
 
   csv = fopen(SPIKE_CSV, "a");
   if (csv) {
     fprintf(csv, "# %s %s, disc %s, new3ds=%d, svc=%s, exe sha1 expected %s\n",
             sys.library_name, sys.library_version, disc, is_new, luma_info, SEM_EXE_SHA1);
-    fprintf(csv, "t_s,frames,fps,run_avg_ms,run_max_ms,blit_avg_ms,budget_ms,left_ms,left_pct,throttled,width,height,gameState,prevGameState,movieFrame\n");
+    fprintf(csv, "# presets from %s; audio %s%s; core options seen: %d\n", presets_source,
+            audio_ok ? "available" : "unavailable: ", audio_why, core_opt_count);
+    log_unknown_keys(csv);
+    preset_describe(&presets, preset_idx, desc, sizeof(desc));
+    fprintf(csv, "# boot preset %s: %s\n", presets.presets[preset_idx].name, desc);
+    fprintf(csv, "t_s,frames,fps,run_avg_ms,run_max_ms,blit_avg_ms,budget_ms,left_ms,left_pct,throttled,width,height,gameState,prevGameState,movieFrame,audio,audio_avg_ms,audio_dropped,over_budget,preset\n");
     fflush(csv);
   }
 
@@ -459,15 +638,46 @@ int main(void)
     hidScanInput();
     held = hidKeysHeld();
     if ((held & (KEY_START | KEY_SELECT | KEY_L | KEY_R)) == (KEY_START | KEY_SELECT | KEY_L | KEY_R)) break;
-    if (hidKeysDown() & KEY_TOUCH) throttled = !throttled;
+    if (hidKeysDown() & KEY_TOUCH) {
+      /* Bottom screen thirds: speed | next preset | audio. */
+      touchPosition tp;
+      bool changed = false;
+      hidTouchRead(&tp);
+      if (tp.px < 107) {
+        throttled = !throttled;
+      } else if (tp.px < 214) {
+        preset_idx = (preset_idx + 1) % presets.count;
+        options_dirty = true;   /* the core re-reads its options in the next retro_run */
+        changed = true;
+      } else if (audio_ok) {
+        audio_set(!audio_on);
+        changed = true;
+      }
+      if (changed) {
+        /* Start a fresh window, so no log line mixes two settings. */
+        if (csv) {
+          preset_describe(&presets, preset_idx, desc, sizeof(desc));
+          fprintf(csv, "# t=%.1f preset %s: %s; audio %d\n",
+                  (double)(svcGetSystemTick() - start) / SYSCLOCK_ARM11,
+                  presets.presets[preset_idx].name, desc, audio_on);
+        }
+        win_start = svcGetSystemTick();
+        win_frames = win_over = 0;
+        run_ticks = blit_ticks = audio_ticks = run_max = 0;
+        audio_dropped = 0;
+      }
+    }
     pad_bits = held;
 
-    blit_ticks_frame = 0;
+    blit_ticks_frame = audio_ticks_frame = 0;
     t0 = svcGetSystemTick();
     retro_run();
-    t = svcGetSystemTick() - t0 - blit_ticks_frame;   /* emulation only */
+    t = svcGetSystemTick() - t0;
+    if (t > budget_ticks) win_over++;   /* this frame, all in, missed its budget */
+    t -= blit_ticks_frame + audio_ticks_frame;   /* emulation only */
     run_ticks += t;
     blit_ticks += blit_ticks_frame;
+    audio_ticks += audio_ticks_frame;
     if (t > run_max) run_max = t;
     frames++;
     win_frames++;
@@ -481,7 +691,8 @@ int main(void)
       double secs = (double)(now - win_start) / SYSCLOCK_ARM11;
       double fps = win_frames / secs;
       double run_avg = ticks_ms(run_ticks) / win_frames, blit_avg = ticks_ms(blit_ticks) / win_frames;
-      double left = budget_ms - run_avg - blit_avg;
+      double audio_avg = ticks_ms(audio_ticks) / win_frames;
+      double left = budget_ms - run_avg - blit_avg - audio_avg;
       int32_t gs = 0, prev = 0, movie = 0;
       bool ok_gs = sem_read(SEM_GAME_STATE_INDEX, &gs);
       bool ok_prev = sem_read(SEM_PREV_GAME_STATE_INDEX, &prev);
@@ -494,26 +705,35 @@ int main(void)
       printf("fps        %6.2f  (target %.2f)\x1b[K\n", fps, av.timing.fps);
       printf("emulation  %6.2f ms avg, %.2f max\x1b[K\n", run_avg, ticks_ms(run_max));
       printf("blit       %6.2f ms avg\x1b[K\n", blit_avg);
+      printf("audio      %6.2f ms avg, %s\x1b[K\n", audio_avg,
+             !audio_ok ? "unavailable" : audio_on ? "ON" : "off");
       printf("CPU left   %6.2f ms of %.2f (%.0f%%)\x1b[K\n", left, budget_ms, 100.0 * left / budget_ms);
+      printf("over budget %u of %u frames\x1b[K\n", (unsigned)win_over, (unsigned)win_frames);
       printf("picture    %u x %u\x1b[K\n\n", last_w, last_h);
       printf("gameState  %d %s\x1b[K\n", (int)gs, ok_gs ? sem_label(SEM_GAME_STATE_INDEX, gs) : "(no RAM)");
       printf("previous   %d %s\x1b[K\n", (int)prev, ok_prev ? sem_label(SEM_PREV_GAME_STATE_INDEX, prev) : "(no RAM)");
       printf("movieFrame %ld\x1b[K\n\n", (long)movie);
-      printf("speed: %s (tap screen)\x1b[K\n", throttled ? "vsync" : "UNTHROTTLED");
+      preset_describe(&presets, preset_idx, desc, sizeof(desc));
+      printf("preset %d/%d: %s\x1b[K\n%.78s\x1b[K\n\n", preset_idx + 1, presets.count,
+             presets.presets[preset_idx].name, desc);
+      printf("speed: %s\x1b[K\n", throttled ? "vsync" : "UNTHROTTLED");
+      printf("tap: left speed | mid preset | right audio\x1b[K\n");
       printf("quit: L+R+START+SELECT\x1b[K\n");
       printf("log: %s\x1b[K\n", SPIKE_CSV);
       (void)ok_movie;
 
       if (csv) {
-        fprintf(csv, "%.1f,%lu,%.2f,%.3f,%.3f,%.3f,%.3f,%.3f,%.1f,%d,%u,%u,%ld,%ld,%ld\n",
+        fprintf(csv, "%.1f,%lu,%.2f,%.3f,%.3f,%.3f,%.3f,%.3f,%.1f,%d,%u,%u,%ld,%ld,%ld,%d,%.3f,%lu,%u,%s\n",
                 (double)(now - start) / SYSCLOCK_ARM11, (unsigned long)frames, fps, run_avg,
                 ticks_ms(run_max), blit_avg, budget_ms, left, 100.0 * left / budget_ms, throttled,
-                last_w, last_h, (long)gs, (long)prev, (long)movie);
+                last_w, last_h, (long)gs, (long)prev, (long)movie, audio_on, audio_avg,
+                (unsigned long)audio_dropped, (unsigned)win_over, presets.presets[preset_idx].name);
         fflush(csv);
       }
       win_start = now;
-      win_frames = 0;
-      run_ticks = blit_ticks = run_max = 0;
+      win_frames = win_over = 0;
+      run_ticks = blit_ticks = audio_ticks = run_max = 0;
+      audio_dropped = 0;
     }
   }
 
@@ -524,6 +744,7 @@ int main(void)
 out_disc:
   free(disc);
 out_gfx:
+  audio_exit();
   if (core_log) fclose(core_log);
   gfxExit();
   return 0;

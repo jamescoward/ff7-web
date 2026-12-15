@@ -4,6 +4,9 @@
 // synthetic: values chosen here and placed at the shipped address table's
 // addresses (nothing from a RAM dump, save state, snapshot or Tier 2 result).
 // The expected outputs are what today's JS returns (runner/test/conformance/replay.js).
+// It also writes the stateful fixtures (#360: the plan executor, the naming
+// plan and the tap gates) to runner/test/conformance/stateful/<group>.json;
+// their cases are in tools/conformance/stateful.js.
 //
 //   node tools/conformance/generate.js           write every fixture file
 //   node tools/conformance/generate.js --check   exit 1 if any file is missing or differs
@@ -11,7 +14,7 @@
 // The format is described in runner/test/conformance/README.md.
 // Original project code, GPL-2.0-or-later.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,9 +25,12 @@ import {
 import { GATEWAY_UNUSED } from '../../semantic/nearby.js';
 import { SAVE_SCREEN } from '../../semantic/save-screen.js';
 import { replayCase } from '../../runner/test/conformance/replay.js';
+import { buildStateful } from './stateful.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const OUT_DIR = path.resolve(HERE, '../../runner/test/conformance');
+/** The subdirectory of OUT_DIR the stateful fixtures (#360) go in. */
+export const STATEFUL_DIR = 'stateful';
 
 const ENTRIES = new Map(ADDRESS_TABLE.entries.map((e) => [e.name, e]));
 const SETTERS = { u8: 'setUint8', s8: 'setInt8', u16: 'setUint16', s16: 'setInt16', u32: 'setUint32', s32: 'setInt32' };
@@ -241,7 +247,9 @@ export async function build() {
 async function main() {
   const check = process.argv.includes('--check');
   const files = await build();
+  for (const [name, text] of Object.entries(buildStateful())) files[`${STATEFUL_DIR}/${name}`] = text;
   let stale = 0;
+  if (!check) mkdirSync(path.join(OUT_DIR, STATEFUL_DIR), { recursive: true });
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(OUT_DIR, name);
     if (check) {

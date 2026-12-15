@@ -1,3 +1,5 @@
 # 3DS cross-build (ports/3ds/build.sh)
 /.src/
 /dist/
+# Emulator fetched by ports/3ds/smoke.sh
+/.emu/

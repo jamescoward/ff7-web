@@ -23,7 +23,7 @@ import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
 import { decodeWindowColors } from './window-colors.js';
 import { sha1HexSync } from './sha1.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -745,6 +745,39 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
         column: inRange(r.values.materiaSlotColumn, RECORD_WEAPON_MATERIA_SLOTS - 1),
         listRow: inRange(r.values.materiaListRow, 9),
         listOffset: inRange(r.values.materiaListOffset, 0x7fff),
+      };
+      return { value, confirmed: r.confirmed };
+    },
+
+    /**
+     * #351: the Magic screen's cursors. { value: { category, spellColumn,
+     * spellRow, spellOffset, target } }. category: the category row (0-2);
+     * spellColumn (0-2) and spellRow (0-6) point at grid row spellRow +
+     * spellOffset while the spell list is open; target: the party slot
+     * (0-2) while choosing a target. No variable says which of these is
+     * active, so callers track it. The variables live in the Magic overlay,
+     * so they are read only in a confirmed menu mode while a confirmed
+     * menuOverlay names the Magic overlay. Each field is null unless that
+     * chain and its own entry are confirmed, or when out of range.
+     */
+    async magicCursors() {
+      const none = { category: null, spellColumn: null, spellRow: null, spellOffset: null, target: null };
+      const g = await read(['gameState']);
+      if (!g.values) return fail(g);
+      if (!(g.confirmed && g.values.gameState === MENU_GAME_STATE)) return { value: none, confirmed: g.confirmed, reason: 'not in menu' };
+      const o = await read(['menuOverlay']);
+      if (!o.values) return fail(o);
+      if (!o.confirmed) return { value: none, confirmed: false };
+      if (o.values.menuOverlay !== MENU_OVERLAY_MAGIC) return { value: none, confirmed: true, reason: 'not the Magic screen' };
+      const r = await read(['magicCategoryCursor', 'magicSpellColumn', 'magicSpellRow', 'magicSpellOffset', 'magicTargetCursor']);
+      if (!r.values) return fail(r);
+      const inRange = (v, hi) => (r.confirmed && Number.isInteger(v) && v >= 0 && v <= hi ? v : null);
+      const value = {
+        category: inRange(r.values.magicCategoryCursor, 2),
+        spellColumn: inRange(r.values.magicSpellColumn, MAGIC_SPELL_COLUMNS - 1),
+        spellRow: inRange(r.values.magicSpellRow, MAGIC_SPELL_PAGE_ROWS - 1),
+        spellOffset: inRange(r.values.magicSpellOffset, 0x7fff),
+        target: inRange(r.values.magicTargetCursor, 2),
       };
       return { value, confirmed: r.confirmed };
     },

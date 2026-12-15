@@ -59,7 +59,7 @@ describe('conformance fixtures (#318)', () => {
     const calls = new Set(FILES.flatMap((f) => load(f).cases.map((c) => c.call)));
     for (const call of ['mode', 'naming', 'party', 'partyHp', 'partyStatus', 'partyGauges', 'inventory', 'materia', 'equipment',
       'decodeItem', 'decodeMateria', 'battleInput', 'battleList', 'battleListEntries', 'menuCursor', 'itemScreen', 'saveScreen',
-      'equipCursors', 'materiaCursors', 'windowColors', 'decodeWindowColors']) {
+      'equipCursors', 'materiaCursors', 'magicCursors', 'windowColors', 'decodeWindowColors']) {
       assert.ok(calls.has(call), `no case for ${call}`);
     }
   });

@@ -615,6 +615,63 @@ const MATERIA_MENU_ENTRIES = [
   },
 ];
 
+// The Magic screen's cursors (#351). The Magic menu overlay is not
+// decompiled in Xeeynamo/ff7-decomp@33ce78c, so they were found by track
+// checks over the overlay window and confirmed by plain reads. Overlay
+// variables: read them only while menuOverlay names the Magic overlay.
+const MAGIC_MENU_SOURCE = 'no source (the Magic menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#351): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed the pad steps (save-boot-40a to 40e); three consecutive MenuTables as include/game.h MenuTable (size 0x12, rowOffset at +0x02, row at +0x0B; the column at +0x0A is observed, not sourced): category at 0x801D2A7C, target at 0x801D2A8E, spell list at 0x801D2AA0';
+/** Rows on one page of the Magic screen's spell list (#351 save-boot-40c: only the 7-row offset hypothesis matched). */
+export const MAGIC_SPELL_PAGE_ROWS = 7;
+/** Columns of the Magic screen's spell grid (#351 save-boot-40b, 41a: Right, Right read column 2). */
+export const MAGIC_SPELL_COLUMNS = 3;
+const MAGIC_MENU_ENTRIES = [
+  {
+    name: 'magicCategoryCursor',
+    address: 0x801d2a87,
+    type: 's8',
+    meaning: 'Magic screen category cursor: the row of the category MenuTable at 0x801D2A7C (0 is the row the screen opens on; three rows). Overlay variable: meaningless unless menuOverlay names the Magic overlay',
+    source: `${MAGIC_MENU_SOURCE}. Tier 2 (#351): 0 when the Magic screen opens; Down, Down, Up, Up read 1, 2, 1, 0, also onto rows the save has no materia for (save-boot-40a); Down, Up read 1, 0 (41a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-41a-magic-cursors'),
+  },
+  {
+    name: 'magicTargetCursor',
+    address: 0x801d2a99,
+    type: 's8',
+    meaning: 'Magic screen target cursor: the party slot a spell goes to (the row of the target MenuTable at 0x801D2A8E). Meaningful only while choosing a target; no page variable is read, so callers track it',
+    source: `${MAGIC_MENU_SOURCE}. Tier 2 (#351): 0 after Circle picks the first spell; Down, Down, Up, Up read 1, 2, 1, 0 with three members (save-boot-40e); the planned move 0 to 1, then Circle, raises partyHp1 and lowers Cloud's MP with slots 0 and 2 unchanged (41b); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-41b-magic-cast-target'),
+  },
+  {
+    name: 'magicSpellColumn',
+    address: 0x801d2aaa,
+    type: 's8',
+    meaning: 'Magic screen spell cursor, the column (0-2) of the spell grid (+0x0A of the spell MenuTable at 0x801D2AA0). Meaningful only while the spell list is open',
+    source: `${MAGIC_MENU_SOURCE}. Tier 2 (#351): 0 when the list opens; Right, Right, Left, Left read 1, 2, 1, 0 and stay 0 over Down, Up (save-boot-40b, 41a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-41a-magic-cursors'),
+  },
+  {
+    name: 'magicSpellRow',
+    address: 0x801d2aab,
+    type: 's8',
+    meaning: 'Magic screen spell cursor, the row on the visible page (0-6; the row of the spell MenuTable at 0x801D2AA0). The grid row under the cursor is magicSpellRow + magicSpellOffset',
+    source: `${MAGIC_MENU_SOURCE}. Tier 2 (#351): 0 when the list opens; Down, Up read 1, 0 (save-boot-40b); six Downs read 1 to 6, and it stays 6 while the list scrolls (41a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-41a-magic-cursors'),
+  },
+  {
+    name: 'magicSpellOffset',
+    address: 0x801d2aa2,
+    type: 's16',
+    meaning: 'Magic screen spell list scroll: the grid row on the top visible row (rowOffset of the spell MenuTable)',
+    source: `${MAGIC_MENU_SOURCE}. Tier 2 (#351): 0 when the list opens; after d Downs it reads max(0, d - 6) for d up to 10 (save-boot-40c), and Downs 7 to 9 read 1 to 3 with the row at 6 (41a); a rerun matches`,
+    status: 'confirmed',
+    scenario: SC('save-boot-41a-magic-cursors'),
+  },
+];
+
 /**
  * menuOverlay value for the Save screen (#257): enum YamadaOvl, YAMA_SAVEMENU
  * = 10 ("ids 1 to 10 follow the order of the main menu entries"; Save is
@@ -1038,6 +1095,7 @@ export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   ...ITEM_MENU_ENTRIES,
   ...EQUIP_MENU_ENTRIES,
   ...MATERIA_MENU_ENTRIES,
+  ...MAGIC_MENU_ENTRIES,
   ...MENU_OVERLAY_ENTRIES,
   ...SAVE_MENU_ENTRIES,
   ...FIELD_ENTRIES,

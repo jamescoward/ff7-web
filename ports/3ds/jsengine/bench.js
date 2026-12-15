@@ -1,5 +1,6 @@
 // jsbench entry (#359): semantic/ as shipped, inside an embedded JS engine.
-// 1. Replays the conformance fixtures (runner/test/conformance, #318) with
+// 1. Replays the conformance fixtures (runner/test/conformance, #318 and
+//    the stateful ones of #360) with
 //    the project's own replay code, so the only thing that differs from the
 //    Node unit test is the engine (and, on the device, the CPU).
 // 2. Times mode(), the debug overlay's sample and one plan-executor step on
@@ -9,6 +10,7 @@
 // Original project code, GPL-2.0-or-later.
 import FIXTURES from './fixtures.js';
 import { replayCase, makeMemory } from '../../../runner/test/conformance/replay.js';
+import { replayStatefulCase, expectedStateful } from '../../../runner/test/conformance/replay-stateful.js';
 import { ADDRESS_TABLE } from '../../../semantic/addresses.js';
 import { createSemantic } from '../../../semantic/layer.js';
 import { createPlanExecutor, planCursorMove } from '../../../semantic/planner.js';
@@ -23,14 +25,20 @@ const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && 
 async function conformance() {
   let cases = 0, failed = 0;
   const t0 = now();
-  for (const { name, text } of FIXTURES) {
+  for (const { name, text, stateful } of FIXTURES) {
     const file = JSON.parse(text);
     let bad = 0;
     for (const c of file.cases) {
       cases++;
-      const want = c.kind === 'pure' ? c.expect : c.steps.map((s) => s.expect);
-      let got;
-      try { got = await replayCase(c); } catch (e) { got = { threw: String(e) }; }
+      let want, got;
+      if (stateful) {
+        // #360: plan executor, naming plan, tap gates (synchronous).
+        want = expectedStateful(c);
+        try { got = replayStatefulCase(c); } catch (e) { got = { threw: String(e) }; }
+      } else {
+        want = c.kind === 'pure' ? c.expect : c.steps.map((s) => s.expect);
+        try { got = await replayCase(c); } catch (e) { got = { threw: String(e) }; }
+      }
       if (canon(got) !== canon(want)) {
         bad++;
         print(`MISMATCH ${name} ${c.id}`);

@@ -3,7 +3,7 @@
 Measured 2026-12-15 in a cloud session. Host results only; **nothing here has run on a 3DS**.
 
 ## Short answer so far
-- **It runs, unchanged.** QuickJS loads every `semantic/*.js` module as shipped (ES modules, async readers) and reproduces all 100 conformance fixtures (#318) on the build host. No change to `semantic/` was needed.
+- **It runs, unchanged.** QuickJS loads every `semantic/*.js` module as shipped (ES modules, async readers) and reproduces all 182 conformance fixtures on the build host: the 100 of #318 and the 82 stateful ones of #360 (plan executor, naming plan, tap gates). No change to `semantic/` was needed.
 - **It cross-builds.** The same program builds with the pinned devkitARM as `ff7-3ds-jsbench.3dsx`, reproducibly.
 - **Whether it is fast enough is not known.** That needs the device (below). The host numbers suggest the per-frame cost could be a real share of the frame on an ARM11, so don't assume it is free.
 
@@ -22,16 +22,16 @@ It needs no disc, no core and no BIOS, and reads no game data: the owner only st
 ## Host numbers (x86-64 cloud VM, one run; not the device)
 | | |
 |---|---|
-| Fixtures | 100/100 in 17 ms |
-| Parse and link all 25 modules (359 KB of JS including fixtures; `semantic/` alone is 265 KB) | 7 ms |
-| `mode()` | about 14 µs a call |
-| Overlay sample (6 readers, 14 reads) | about 62 µs a call |
-| Plan executor step | about 3 µs a call |
+| Fixtures | 182/182 in about 32 ms (100/100 in 17 ms before #360's were added) |
+| Parse and link all 26 modules (691 KB of JS including fixtures; `semantic/` alone is 265 KB) | 7 to 9 ms |
+| `mode()` | 8 to 14 µs a call (two runs) |
+| Overlay sample (6 readers, 14 reads) | 36 to 62 µs a call |
+| Plan executor step | 1.5 to 3 µs a call |
 | Engine heap after the run | 1.3 MiB allocated, 0.75 MiB in use |
 
 | Build | Size | SHA-256 |
 |---|---|---|
-| `ff7-3ds-jsbench.3dsx` | 1,361,172 bytes (ELF text 1,345,548, of which 358,906 are the embedded JS) | `5e8db262c49b28c0a8120920dec28baa8883b74cd7476ba283eb3398f66441a3` (three builds, the same) |
+| `ff7-3ds-jsbench.3dsx` | 1,693,788 bytes (ELF text 1,678,156, of which 691,458 are the embedded JS and fixtures) | `4be506fd08196c29e2407f5042953db5246fa01d1701a5b209da71e6fa054efc` (with #360's fixtures; it was 1,361,172 bytes, `5e8db262…41a3`, before) |
 
 ## What the device run must show (Tier 3, rides on #321's run)
 Copy `ff7-3ds-jsbench.3dsx` to `sdmc:/3ds/`, start it, wait for "result", press START, and send `sdmc:/ff7-3ds/jsbench.txt`. One minute, no disc.
@@ -46,4 +46,3 @@ A guess, to be replaced by the measurement: an 804 MHz ARM11 running an interpre
 ## Not verified
 - Anything on a 3DS: that the `.3dsx` starts, the timings, the memory use, the load time.
 - QuickJS's behaviour under the three newlib shims (the time zone reads as UTC; nothing in `semantic/` uses dates).
-- The stateful fixtures of #360 are not in the embedded set yet (that PR was open when this was written); adding them is a one-line change in `gen-embed.mjs` and `bench.js` once both are merged.

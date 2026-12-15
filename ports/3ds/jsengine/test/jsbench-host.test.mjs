@@ -19,7 +19,11 @@ test('QuickJS replays every conformance fixture from the unchanged semantic/ sou
   const r = run();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const dir = join(root, 'runner/test/conformance');
-  const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  const files = [
+    ...readdirSync(dir).filter((f) => f.endsWith('.json')).sort(),
+    ...readdirSync(join(dir, 'stateful')).filter((f) => f.endsWith('.json')).sort().map((f) => `stateful/${f}`),
+  ];
+  assert.ok(files.some((f) => f.startsWith('stateful/')));
   let total = 0;
   for (const f of files) {
     const n = JSON.parse(readFileSync(join(dir, f), 'utf8')).cases.length;

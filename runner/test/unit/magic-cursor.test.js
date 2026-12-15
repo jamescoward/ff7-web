@@ -9,7 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { MENU_OVERLAY_MAGIC } from '../../../semantic/addresses.js';
+import { planCursorMove } from '../../../semantic/planner.js';
 import {
+  CANDIDATES, SAVE_HP1, SPELL_DOWNS, SPELL_PAGE, TARGET_SLOT,
   COLUMN_VALUES, INDEX_VALUES, MAGIC_ROW, OVERLAY_MAGIC, OVERLAY_RANGE, PAGE_SIZES, PARTY, ROW_VALUES, SAVE, SCROLL_DOWNS, SPELL_STEPS, UP_DOWN,
   magicCursorScenarios, offsetAfter,
 } from './magic-cursor-scenarios.js';
@@ -102,5 +104,43 @@ describe('#351 magic cursor scenarios', () => {
     }
     const cloud = save.equipment.find((e) => e.record === 0);
     assert.deepEqual(cloud.materia.map((m) => m.id), [53, 49]);
+  });
+
+  test('the candidates sit as three consecutive MenuTables (0x12 bytes; rowOffset +0x02, column +0x0A, row +0x0B)', () => {
+    const catTable = CANDIDATES.category - 0x0b;
+    const tgtTable = CANDIDATES.target - 0x0b;
+    const spellTable = CANDIDATES.spellRow - 0x0b;
+    assert.equal(tgtTable - catTable, 0x12);
+    assert.equal(spellTable - tgtTable, 0x12);
+    assert.equal(CANDIDATES.spellColumn, spellTable + 0x0a);
+    assert.equal(CANDIDATES.spellOffset, spellTable + 0x02);
+  });
+
+  test('41a: the Downs cover the page (rows 1-6) and then scroll (offset 1-3)', () => {
+    const [, , , , , cursors] = magicCursorScenarios();
+    assert.equal(SPELL_PAGE, PAGE_SIZES[2]);
+    const waits = cursors.input.filter((x) => x.wait?.until && ['s_row', 's_off'].includes(x.wait.until.mem) && x.wait.timeout > 1).map((x) => [x.wait.until.mem, x.wait.until.equals]);
+    const expected = [];
+    for (let k = 1; k <= SPELL_DOWNS; k++) expected.push(k < SPELL_PAGE ? ['s_row', k] : ['s_off', k - (SPELL_PAGE - 1)]);
+    assert.deepEqual(waits, expected);
+    // Nothing is cast in 41a: one Circle (opens the list) after the overlay wait.
+    assert.equal(cursors.input.filter((x) => x.buttons?.[0] === 'circle').length, 1);
+  });
+
+  test('41b: the target move is the planner output, then one Circle casts on the target slot', () => {
+    const [, , , , , , cast] = magicCursorScenarios();
+    const plan = planCursorMove({ from: 0, to: TARGET_SLOT, rows: PARTY.length });
+    const tgtWaits = cast.input.filter((x) => x.wait?.until?.mem === 'tgt' && x.wait.timeout > 1).map((x) => x.wait.until.equals);
+    assert.deepEqual(tgtWaits, plan.steps.map((st) => st.expect));
+    const after = cast.input.slice(cast.input.findIndex((x) => x.mark === 'before-cast'));
+    assert.deepEqual(after.filter((x) => x.buttons).map((x) => x.buttons[0]), ['circle']);
+    const save = JSON.parse(readFileSync(path.join(SAVES, `${SAVE}.json`), 'utf8'));
+    assert.equal(save.characters.find((c) => c.record === save.party[TARGET_SLOT]).hp, SAVE_HP1);
+  });
+
+  test('no HP or MP value leaves the run: they are read only by change checks and waits', () => {
+    for (const s of magicCursorScenarios()) {
+      for (const m of ['hp0', 'hp1', 'hp2', 'mp0']) assert.ok(!s.metrics.includes(m), `${s.name} ${m}`);
+    }
   });
 });

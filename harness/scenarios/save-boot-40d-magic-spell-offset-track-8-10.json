@@ -32,6 +32,51 @@
       "addr": "0x80062dd4",
       "type": "u32",
       "description": "menuOverlay (confirmed; 2 = the Magic screen, #348)."
+    },
+    "cat": {
+      "addr": "0x801d2a87",
+      "type": "u8",
+      "description": "Magic screen category cursor (candidate, #351 40a): row of the MenuTable at 0x801D2A7C. In the Magic overlay; meaningful only while menuOverlay reads 2."
+    },
+    "tgt": {
+      "addr": "0x801d2a99",
+      "type": "u8",
+      "description": "Magic screen target cursor (candidate, #351 40e): row of the MenuTable at 0x801D2A8E, the party slot."
+    },
+    "s_col": {
+      "addr": "0x801d2aaa",
+      "type": "u8",
+      "description": "Magic screen spell cursor column (candidate, #351 40b): +0x0A of the MenuTable at 0x801D2AA0."
+    },
+    "s_row": {
+      "addr": "0x801d2aab",
+      "type": "u8",
+      "description": "Magic screen spell cursor row on the page (candidate, #351 40b): +0x0B of the MenuTable at 0x801D2AA0."
+    },
+    "s_off": {
+      "addr": "0x801d2aa2",
+      "type": "u8",
+      "description": "Magic screen spell list offset (candidate, #351 40c): rowOffset (+0x02) of the MenuTable at 0x801D2AA0, the list row on the top visible row."
+    },
+    "hp0": {
+      "addr": "0x8009d85c",
+      "type": "u16",
+      "description": "partyHp0 (confirmed #78): Cloud, 200 in the save."
+    },
+    "hp1": {
+      "addr": "0x8009dc9c",
+      "type": "u16",
+      "description": "partyHp1 (confirmed #101): Barret, 100 in the save."
+    },
+    "hp2": {
+      "addr": "0x8009e0dc",
+      "type": "u16",
+      "description": "partyHp2 (confirmed #101): Tifa, 100 in the save."
+    },
+    "mp0": {
+      "addr": "0x8009d860",
+      "type": "u16",
+      "description": "partyMp0 (s16 as u16; confirmed #130): Cloud's current MP, 300 in the save."
     }
   },
   "name": "save-boot-40d-magic-spell-offset-track-8-10",

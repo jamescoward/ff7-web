@@ -16,4 +16,26 @@ Each opens the Magic screen as #348's 39a does (planned move to row 1, Circle ev
 - `40e-magic-target-track`: a second Circle picks the first spell (#348), then Down, Down, Up, Up; target 0, 1, 2, 1, 0 (starts on party slot 0). No Circle follows, so nothing is cast. The target cursor may live outside the overlay window; then this search misses.
 
 ## Results
-(pending: Tier 2 on the PR)
+### Attempt 1, step 1: `98dc3f4`, tier2 check 152540028623 (151 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 40a category-track | ovl_wait 61; k_n 1, k_a1 0x801D2A87 |
+| 40b spell-track | column: c_n 1, c_a1 0x801D2AAA; row: r_n 1, r_a1 0x801D2AAB; index: i_n 0 |
+| 40c offset 5–7 | page 5: 0; page 6: 0; page 7: o7_n 2, first 0x801D2AA2 |
+| 40d offset 8–10 | 0 matches each |
+| 40e target-track | t_n 1, t_a1 0x801D2A99 |
+
+What this shows:
+- **One candidate each, laid out as three consecutive MenuTables** (#135, #216, #244: 0x12 bytes, rowOffset at +0x02, column at +0x0A, row at +0x0B):
+  - category: the row of the table at 0x801D2A7C;
+  - target: the row of the next table, 0x801D2A8E;
+  - spell list: the table after that, 0x801D2AA0, with the column at +0x0A, the row at +0x0B and the page-7 offset match at +0x02 (its rowOffset).
+- **The spell list is a grid with separate row and column bytes**, not one index (the index search found nothing).
+- **The spell list shows 7 rows**, scrolls by one at the bottom, and has at least 11 rows with this save's two materia: only the page-7 hypothesis matched. That fits every spell having a fixed place (a hypothesis, not read).
+- **The category cursor moves onto categories** this save has no materia for (Down, Down reached 2).
+- **The target cursor starts on party slot 0** and moves Down, Down, Up, Up over slots 0, 1, 2, 1, 0.
+- As in #216's 17c and #244's 24c, the offset search's second match is not reported.
+
+## Attempt 1, step 2: acceptance (`save-boot-41a`, `41b`)
+- **41a:** the category reads 0, Down 1, Up 0. In the list, column, row and offset read 0; Right, Right read column 1, 2; Left, Left 1, 0; nine Downs read row 1–6, then offset 1–3 with the row at 6. Nothing is cast: party HP and Cloud's MP unchanged; a rerun matches.
+- **41b:** in the list (column 0, row 0, offset 0), Circle picks the first spell, the target reads 0, the menu planner's move 0 → 1 is checked on the target candidate, and Circle casts: party slot 1's HP rises, Cloud's MP falls, slots 0 and 2 keep their HP; a rerun matches.

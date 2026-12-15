@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ADDRESS_TABLE } from '../../../semantic/addresses.js';
 import { menuPanelPlan } from '../../../semantic/menu-panel.js';
+import { planCursorMove } from '../../../semantic/planner.js';
 import { MENUS } from '../../../semantic/menus.js';
 import { SCENARIO_DIR, scriptFromPlan, serialise } from './planner-scenarios.js';
 
@@ -79,12 +80,39 @@ export const offsetAfter = (d, page) => Math.max(0, d - (page - 1));
  * (the caster, Cloud) and reads 0, 1, 2, 1, 0. Uses UP_DOWN.
  */
 
+/**
+ * Candidates from attempt 1 (tier2 on 98dc3f4, check 152540028623, notes/351-magic-cursors.md):
+ * the only byte each search found (the 7-row offset search found two; the
+ * first is used). They sit as three consecutive MenuTables (#135, #216, #244:
+ * 0x12 bytes, rowOffset at +0x02, column at +0x0A, row at +0x0B): the
+ * category table at 0x801D2A7C, the target table at 0x801D2A8E and the spell
+ * table at 0x801D2AA0.
+ */
+export const CANDIDATES = Object.freeze({ category: 0x801d2a87, target: 0x801d2a99, spellColumn: 0x801d2aaa, spellRow: 0x801d2aab, spellOffset: 0x801d2aa2 });
+/** The spell list shows 7 rows (40c: only the 7-row offset hypothesis matched). */
+export const SPELL_PAGE = 7;
+/** 41a: Downs in the spell list: rows 1-6, then the offset 1-3 with the row at 6. */
+export const SPELL_DOWNS = 9;
+/** 41b: the party slot the spell is cast on (Barret, below maximum HP). */
+export const TARGET_SLOT = 1;
+/** HP of party slot 1 in the save. */
+export const SAVE_HP1 = 100;
+
 const MEMORY = {
   game_state: { addr: '0x8009c560', type: 'u16', description: 'g_GameState (s16 as u16; confirmed #76): field 1, menu 5.' },
   map_cur: { addr: '0x8009a05c', type: 'u16', description: 'g_FieldCurrentMap (s16 as u16; confirmed #77): the field ID.' },
   loading: { addr: '0x800965e8', type: 'u16', description: 'g_IsFieldLoading (s16 as u16; confirmed #77): 2 in a settled field (the field-loaded segment waits on it).' },
   row0: { addr: '0x8009a0d3', type: 'u8', description: 'menuCursor (confirmed #78): the main-menu cursor, row 0 = Item.' },
   menu_ovl: { addr: hex(entry('menuOverlay').address), type: 'u32', description: `menuOverlay (confirmed; ${OVERLAY_MAGIC} = the Magic screen, #348).` },
+  cat: { addr: hex(CANDIDATES.category), type: 'u8', description: 'Magic screen category cursor (candidate, #351 40a): row of the MenuTable at 0x801D2A7C. In the Magic overlay; meaningful only while menuOverlay reads 2.' },
+  tgt: { addr: hex(CANDIDATES.target), type: 'u8', description: 'Magic screen target cursor (candidate, #351 40e): row of the MenuTable at 0x801D2A8E, the party slot.' },
+  s_col: { addr: hex(CANDIDATES.spellColumn), type: 'u8', description: 'Magic screen spell cursor column (candidate, #351 40b): +0x0A of the MenuTable at 0x801D2AA0.' },
+  s_row: { addr: hex(CANDIDATES.spellRow), type: 'u8', description: 'Magic screen spell cursor row on the page (candidate, #351 40b): +0x0B of the MenuTable at 0x801D2AA0.' },
+  s_off: { addr: hex(CANDIDATES.spellOffset), type: 'u8', description: 'Magic screen spell list offset (candidate, #351 40c): rowOffset (+0x02) of the MenuTable at 0x801D2AA0, the list row on the top visible row.' },
+  hp0: { addr: hex(entry('partyHp0').address), type: 'u16', description: 'partyHp0 (confirmed #78): Cloud, 200 in the save.' },
+  hp1: { addr: hex(entry('partyHp1').address), type: 'u16', description: `partyHp1 (confirmed #101): Barret, ${SAVE_HP1} in the save.` },
+  hp2: { addr: hex(entry('partyHp2').address), type: 'u16', description: 'partyHp2 (confirmed #101): Tifa, 100 in the save.' },
+  mp0: { addr: hex(entry('partyMp0').address), type: 'u16', description: "partyMp0 (s16 as u16; confirmed #130): Cloud's current MP, 300 in the save." },
 };
 
 /** Load the save and open the field menu, as save-boot-22a does. */
@@ -175,7 +203,80 @@ export function magicCursorScenarios() {
     ],
     metrics: ['load_done', 'ovl_wait', 't_n', 't_a1', 't_a2', 't_a3'],
   };
-  return [category, spell, scroll('c', PAGE_SIZES.slice(0, 3)), scroll('d', PAGE_SIZES.slice(3)), target];
+  // Acceptance (step 2): each candidate reads the expected index after known
+  // presses, checked with plain waits on the candidate address.
+  const until = (mem, equals, metric, timeout = SETTLE) => ({ wait: { until: { mem, equals }, timeout }, ...(metric ? { metric } : {}) });
+  /** Frames after a value is seen before the next press, as the menu planner's gap. */
+  const GAP = { wait: { frames: 10 } };
+  const listSteps = [];
+  for (let k = 1; k <= SPELL_DOWNS; k++) {
+    listSteps.push(PRESS('down'));
+    if (k < SPELL_PAGE) listSteps.push(until('s_row', k, k === SPELL_PAGE - 1 ? 'w_row6' : undefined));
+    else listSteps.push(until('s_off', k - (SPELL_PAGE - 1), k === SPELL_DOWNS ? 'w_off3' : undefined));
+    listSteps.push(GAP);
+  }
+  const cursors = {
+    ...base,
+    name: 'save-boot-41a-magic-cursors',
+    description: `#351 (acceptance): the category ${hex(CANDIDATES.category)}, spell column ${hex(CANDIDATES.spellColumn)}, spell row ${hex(CANDIDATES.spellRow)} and spell offset ${hex(CANDIDATES.spellOffset)} candidates follow the pad. ${opening} The category reads 0; Down (1, w_k1), Up (0). Circle (the spell list); column, row and offset read 0; Right, Right (column 2, w_c2), Left, Left (0); then Down ${SPELL_DOWNS} times: the row reads 1 to ${SPELL_PAGE - 1} (w_row6), then the offset reads 1 to ${SPELL_DOWNS - SPELL_PAGE + 1} (w_off3) while the row stays ${SPELL_PAGE - 1}. Each step is a 4-frame press, a wait of at most ${SETTLE} frames for the value, then 10 frames. Checks: the column reads 0 and the category 0 at the end; HP and MP of the party unchanged (nothing cast); still on overlay ${OVERLAY_MAGIC} in the menu; a rerun matches. Only frame counts and 1/0 leave.`,
+    input: [
+      ...openMagic,
+      { mark: 'before' },
+      until('cat', 0, undefined, 1),
+      PRESS('down'), until('cat', 1, 'w_k1'), GAP,
+      PRESS('up'), until('cat', 0), GAP,
+      PRESS('circle'), { wait: { frames: 60 } },
+      until('s_col', 0, undefined, 1), until('s_row', 0, undefined, 1), until('s_off', 0, undefined, 1),
+      PRESS('right'), until('s_col', 1), GAP,
+      PRESS('right'), until('s_col', 2, 'w_c2'), GAP,
+      PRESS('left'), until('s_col', 1), GAP,
+      PRESS('left'), until('s_col', 0), GAP,
+      ...listSteps,
+      { wait: { until: { mem: 's_row', equals: SPELL_PAGE - 1 }, timeout: 1 } },
+      { wait: { frames: SETTLE } },
+    ],
+    assert: [
+      { expect: { mem: 's_col', equals: 0 } },
+      { expect: { mem: 'cat', equals: 0 } },
+      { change: { mem: 'hp0', is: 'unchanged', since: 'before' } },
+      { change: { mem: 'hp1', is: 'unchanged', since: 'before' } },
+      { change: { mem: 'mp0', is: 'unchanged', since: 'before' } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_MAGIC } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'ovl_wait', 'w_k1', 'w_c2', 'w_row6', 'w_off3', 'match'],
+  };
+
+  const toTarget = planCursorMove({ from: 0, to: TARGET_SLOT, rows: PARTY.length });
+  const cast = {
+    ...base,
+    name: 'save-boot-41b-magic-cast-target',
+    description: `#351 (acceptance): a planned target move casts the first spell on party slot ${TARGET_SLOT}. As 41a to the open spell list; the spell column and row read 0 (the first spell); Circle picks it (#348), 60 frames; the target ${hex(CANDIDATES.target)} reads 0; the menu planner's move 0 to ${TARGET_SLOT} (semantic/planner.js, no wrap; checked on the candidate after each press, w_t); mark; Circle; wait until hp1 differs from ${SAVE_HP1} (cast_wait, at most 120 frames), then 120 frames. Checks: slot ${TARGET_SLOT}'s HP increased and Cloud's MP decreased since the mark (hp_d, mp_d: signs only); Cloud's and Tifa's HP unchanged; still on overlay ${OVERLAY_MAGIC} in the menu; a rerun matches. No HP or MP value leaves the run.`,
+    input: [
+      ...openList,
+      until('s_col', 0, undefined, 1), until('s_row', 0, undefined, 1), until('s_off', 0, undefined, 1),
+      PRESS('circle'), { wait: { frames: 60 } },
+      until('tgt', 0, undefined, 1),
+      ...scriptFromPlan(toTarget, 'tgt', 'w_t'),
+      { wait: { frames: 10 } },
+      { mark: 'before-cast' },
+      PRESS('circle'),
+      { wait: { until: { mem: 'hp1', differs: SAVE_HP1 }, timeout: 120 }, metric: 'cast_wait' },
+      { wait: { frames: 120 } },
+    ],
+    assert: [
+      { change: { mem: 'hp1', is: 'increased', since: 'before-cast' }, metric: 'hp_d' },
+      { change: { mem: 'mp0', is: 'decreased', since: 'before-cast' }, metric: 'mp_d' },
+      { change: { mem: 'hp0', is: 'unchanged', since: 'before-cast' } },
+      { change: { mem: 'hp2', is: 'unchanged', since: 'before-cast' } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_MAGIC } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'ovl_wait', 'w_t', 'cast_wait', 'hp_d', 'mp_d', 'match'],
+  };
+  return [category, spell, scroll('c', PAGE_SIZES.slice(0, 3)), scroll('d', PAGE_SIZES.slice(3)), target, cursors, cast];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

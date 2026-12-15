@@ -2,6 +2,7 @@
 //
 //   node check.mjs no-disc <screenshot.png> <console-font.bin>
 //   node check.mjs pattern <screenshot.png> <console-font.bin> rgb565|xrgb8888
+//   node check.mjs text <screenshot.png> <console-font.bin>      (prints the bottom screen)
 //
 // The screenshot is the emulator's default layout at native size: 400x480,
 // top screen at (0,0) 400x240, bottom screen at (40,240) 320x240. The bottom
@@ -271,8 +272,13 @@ export function checkScreenshot(mode, png, font, format) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [mode, shot, fontPath, format] = process.argv.slice(2);
   if (!mode || !shot || !fontPath) {
-    console.error('usage: check.mjs no-disc|pattern <screenshot.png> <console-font.bin> [rgb565|xrgb8888]');
+    console.error('usage: check.mjs no-disc|pattern|text <screenshot.png> <console-font.bin> [rgb565|xrgb8888]');
     process.exit(2);
+  }
+  if (mode === 'text') {   // print the bottom screen as text, for diagnosis
+    const img = decodePng(readFileSync(shot));
+    console.log(readConsole(crop(img, BOTTOM), readFileSync(fontPath)).join('\n').trimEnd());
+    process.exit(0);
   }
   let result;
   try {

@@ -175,7 +175,7 @@ host_app() {
   work="$DIST_DIR/$workname"
   rm -rf "$work"
   mkdir -p "$work/gen"
-  node "$HOST_SRC/gen-addresses.mjs" "$work/gen/semantic_addresses.h"
+  node "$PORT_DIR/host/gen-addresses.mjs" "$work/gen/semantic_addresses.h"   # always the repository's generator
   epoch="$(git -C "$PCSX_DIR" log -1 --format=%ct HEAD)"
   log "building $name.3dsx (SOURCE_DATE_EPOCH=$epoch${extra:+, $extra})"
   # Same flags as the core's platform=ctr build (Makefile.libretro): ARMv6K,

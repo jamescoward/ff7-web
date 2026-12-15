@@ -20,6 +20,7 @@ for (const f of readdirSync(join(root, 'semantic')).sort()) {
   if (f.endsWith('.js') && f !== 'sync-web.js') add(`semantic/${f}`, readFileSync(join(root, 'semantic', f), 'utf8'));
 }
 add('runner/test/conformance/replay.js', readFileSync(join(root, 'runner/test/conformance/replay.js'), 'utf8'));
+add('runner/test/conformance/replay-stateful.js', readFileSync(join(root, 'runner/test/conformance/replay-stateful.js'), 'utf8'));
 const fixDir = join(root, 'runner/test/conformance');
 const fixtures = readdirSync(fixDir).filter((f) => f.endsWith('.json')).sort()
   .map((name) => ({ name, text: readFileSync(join(fixDir, name), 'utf8') }));
@@ -30,6 +31,11 @@ if (process.env.JSBENCH_PLANT === '1') {
   const j = JSON.parse(f.text);
   j.cases[0].steps[0].expect = { planted: true };
   f.text = JSON.stringify(j);
+}
+// The stateful fixtures (#360): plan executor, naming plan, tap gates.
+const statefulDir = join(fixDir, 'stateful');
+for (const name of readdirSync(statefulDir).filter((f) => f.endsWith('.json')).sort()) {
+  fixtures.push({ name: `stateful/${name}`, stateful: true, text: readFileSync(join(statefulDir, name), 'utf8') });
 }
 add('ports/3ds/jsengine/fixtures.js', `export default ${JSON.stringify(fixtures)};\n`);
 add('ports/3ds/jsengine/bench.js', readFileSync(join(here, 'bench.js'), 'utf8'));

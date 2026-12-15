@@ -98,7 +98,7 @@ export const TARGET_SLOT = 1;
 /** HP of party slot 1 in the save. */
 export const SAVE_HP1 = 100;
 
-const MEMORY = {
+export const MEMORY = {
   game_state: { addr: '0x8009c560', type: 'u16', description: 'g_GameState (s16 as u16; confirmed #76): field 1, menu 5.' },
   map_cur: { addr: '0x8009a05c', type: 'u16', description: 'g_FieldCurrentMap (s16 as u16; confirmed #77): the field ID.' },
   loading: { addr: '0x800965e8', type: 'u16', description: 'g_IsFieldLoading (s16 as u16; confirmed #77): 2 in a settled field (the field-loaded segment waits on it).' },
@@ -116,7 +116,7 @@ const MEMORY = {
 };
 
 /** Load the save and open the field menu, as save-boot-22a does. */
-const OPEN_MENU = [
+export const OPEN_MENU = [
   { wait: { until: { mem: 'game_state', equals: 1 }, timeout: 3600, press: { buttons: ['circle'], every: 30, hold: 4 } } },
   { segment: 'field-loaded' },
   { wait: { until: { mem: 'map_cur', equals: 116 }, timeout: 1 } },

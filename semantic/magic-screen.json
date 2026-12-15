@@ -1,0 +1,32 @@
+{
+  "_about": "Generated from semantic/magic-screen.js by tools/semantic-json/export.js (#317); do not edit. See magic-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "magicSpellCursor",
+    "magicSpellEntries",
+    "magicSpellIndex",
+    "magicSpellLabel",
+    "magicSpellPlan",
+    "magicSpellStep",
+    "magicTargetPlan"
+  ],
+  "MAGIC_GRID": {
+    "columns": 3,
+    "pageRows": 7,
+    "rows": 18,
+    "entries": 54
+  },
+  "MAGIC_SCREEN_ACTIONS": {
+    "select": {
+      "id": "select",
+      "button": "circle",
+      "label": "Choose"
+    },
+    "back": {
+      "id": "back",
+      "button": "cross",
+      "label": "Back"
+    }
+  },
+  "MAGIC_SPELL_NONE": 255,
+  "MAGIC_TARGET_ROWS": 3
+}

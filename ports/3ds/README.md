@@ -1,6 +1,7 @@
 # ports/3ds: New 3DS port groundwork
 
 Port track P1 (`docs/PHASE0.md`, `docs/ARCHITECTURE_SURVEY.md` §8). The spike app (#321) builds, but nothing here has run on a device yet.
+The plan after the spike, and the open gaps, are in `notes/3ds-port-plan.md`.
 
 ## Cross-build of the core (#320)
 

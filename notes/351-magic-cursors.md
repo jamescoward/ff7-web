@@ -11,7 +11,7 @@ Xeeynamo/ff7-decomp @ `33ce78c` (reference only) has no Magic menu overlay: `src
 ## Attempt 1, step 1: search scenarios (`runner/test/unit/magic-cursor-scenarios.js`)
 Each opens the Magic screen as #348's 39a does (planned move to row 1, Circle every 60 frames until `menuOverlay` reads 2, 120 frames). Each press is 4 frames, then 30 frames before the mark. Every search is `mayMiss`: each rests on a hypothesis.
 - `40a-magic-category-track`: Down, Down, Up, Up; category 0, 1, 2, 1, 0 (three categories, and the cursor moves onto one with no materia for it).
-- `40b-magic-spell-track`: Circle opens the spell list (#348), then Right, Right, Left, Left, Down, Up. Three hypotheses for a three-column grid opening on its first entry: column 0, 1, 2, 1, 0, 0, 0; row 0, 0, 0, 0, 0, 1, 0 (weak); one index row × 3 + column 0, 1, 2, 1, 0, 3, 0.
+- `40b-magic-spell-track`: Circle opens the spell list (#348), then Right, Right, Left, Left, Down, Up (a single Down and Up for the row, not the Down, Down, Up, Up the issue names; 41a's six Downs cover the row further). Three hypotheses for a three-column grid opening on its first entry: column 0, 1, 2, 1, 0, 0, 0; row 0, 0, 0, 0, 0, 1, 0 (weak); one index row × 3 + column 0, 1, 2, 1, 0, 3, 0.
 - `40c`/`40d-magic-spell-offset-track-*`: in the list, marks after 0, 4, 5, …, 10 Downs; offset max(0, d − (P − 1)) for P = 5–7 (40c) and 8–10 (40d). Assumes the list has at least 11 rows (as when every spell has a fixed place); a short list does not scroll.
 - `40e-magic-target-track`: a second Circle picks the first spell (#348), then Down, Down, Up, Up; target 0, 1, 2, 1, 0 (starts on party slot 0). No Circle follows, so nothing is cast. The target cursor may live outside the overlay window; then this search misses.
 
@@ -37,7 +37,7 @@ What this shows:
 - As in #216's 17c and #244's 24c, the offset search's second match is not reported.
 
 ## Attempt 1, step 2: acceptance (`save-boot-41a`, `41b`)
-- **41a:** the category reads 0, Down 1, Up 0. In the list, column, row and offset read 0; Right, Right read column 1, 2; Left, Left 1, 0; nine Downs read row 1–6, then offset 1–3 with the row at 6. Nothing is cast: party HP and Cloud's MP unchanged; a rerun matches.
+- **41a:** the category reads 0, Down 1, Up 0. In the list, column, row and offset read 0; Right, Right read column 1, 2; Left, Left 1, 0; nine Downs read row 1–6, then offset 1–3 with the row at 6. Nothing is cast: Cloud's and Barret's HP and Cloud's MP unchanged (Tifa's HP is not checked in 41a); a rerun matches.
 - **41b:** in the list (column 0, row 0, offset 0), Circle picks the first spell, the target reads 0, the menu planner's move 0 → 1 is checked on the target candidate, and Circle casts: party slot 1's HP rises, Cloud's MP falls, slots 0 and 2 keep their HP; a rerun matches.
 
 ### Attempt 1, step 2 results: `ea4e9eb`, tier2 check 152549475024 (153 pass, 0 fail)
@@ -53,7 +53,11 @@ What this shows:
 - **41b:** the target reads 0 after Circle picks the first spell, the planner's move reaches 1, and one Circle casts on party slot 1: its HP rose one frame after the press, Cloud's MP fell, and slots 0 and 2 kept their HP. A rerun matches.
 - Entries added (confirmed): `magicCategoryCursor` (0x801D2A87, s8), `magicTargetCursor` (0x801D2A99, s8), `magicSpellColumn` (0x801D2AAA, s8), `magicSpellRow` (0x801D2AAB, s8), `magicSpellOffset` (0x801D2AA2, s16); `MAGIC_SPELL_PAGE_ROWS` 7 and `MAGIC_SPELL_COLUMNS` 3. The reader is `magicCursors()` (`semantic/layer.js`), with conformance fixtures in `runner/test/conformance/menus.json`.
 
+### Determinism run: `86e1589`, tier2 check 152560070155 (153 pass, 0 fail)
+All seven scenarios (40a–40e, 41a, 41b) report metrics **identical** to `ea4e9eb`, field for field, and 41a's and 41b's reruns match within the run. So the cursors and the targeted cast are deterministic over two runs (acceptance 3).
+
 ## Limits and follow-ups
+- `magicSpellOffset` is typed s16 (a MenuTable rowOffset), but only its low byte was tracked and read (values 0–4).
 - One save: Cloud's two materia, a party of three. Which spell sits in which grid cell (the order of spells in the list) is not read; a native Magic panel (#352) must get it from the list's layout or confirm by reading HP/MP after the cast.
 - Categories 1 and 2 were only moved onto, never opened.
 - Wrapping is not tested: no move went past an edge (the planner moves use `wraps: false`).

@@ -31,7 +31,7 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', open = true }
   await page.evaluate(() => window.ff7web.ready);
   await page.evaluate((open0) => {
     const sim = {
-      open: open0, member: 0, prev: 0, failRead: false, unconfirmedMp: false, memberUnread: false,
+      open: open0, member: 0, prev: 0, failRead: false, unconfirmedMp: false, memberUnread: false, equipUnconfirmed: false,
       ids: [0, 1, 2],
       hp: [314, 220, 180], maxHp: [450, 500, 400], mp: [54, 12, 30], maxMp: [60, 20, 40], limit: [100, 50, 200],
       weapon: [0, 1, 2], armor: [3, 4, 5],
@@ -53,10 +53,10 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', open = true }
         return { value: { open: true, member: sim.memberUnread ? null : sim.member }, confirmed: true };
       },
       party: async () => ({ value: sim.ids.slice(), confirmed: true }),
-      partyStatus: async (s) => ({ value: { hp: sim.hp[s], maxHp: sim.maxHp[s], mp: sim.unconfirmedMp ? null : sim.mp[s], maxMp: sim.unconfirmedMp ? null : sim.maxMp[s], limit: sim.limit[s], atb: null }, confirmed: true }),
-      equipment: async (s) => ({
+      partyStatus: async (s) => (sim.ids[s] === null ? { value: null, confirmed: true, reason: 'empty slot' } : { value: { hp: sim.hp[s], maxHp: sim.maxHp[s], mp: sim.unconfirmedMp ? null : sim.mp[s], maxMp: sim.unconfirmedMp ? null : sim.maxMp[s], limit: sim.limit[s], atb: null }, confirmed: true }),
+      equipment: async (s) => (sim.ids[s] === null ? { value: null, confirmed: true, reason: 'empty slot' } : {
         value: { record: sim.ids[s], weapon: sim.weapon[s], armor: sim.armor[s], accessory: null, weaponMateria: [{ id: 53, ap: 40000 }, null], armorMateria: [null] },
-        confirmed: true,
+        confirmed: !sim.equipUnconfirmed,
       }),
     });
     screen.setGate({ active: true });
@@ -114,6 +114,17 @@ for (const name of BROWSERS) {
         await page.evaluate(() => { window.sim.unconfirmedMp = true; });
         await until(async () => !(await keys(page)).includes('mp'), { timeout: 3000, what: 'MP left out' });
         assert.ok((await keys(page)).includes('hp'));
+        // An unconfirmed equipment read is left out as a whole.
+        await page.evaluate(() => { window.sim.equipUnconfirmed = true; });
+        await until(async () => !(await keys(page)).includes('weapon'), { timeout: 3000, what: 'equipment left out' });
+        assert.deepEqual(await keys(page), ['hp', 'limit']);
+        await page.evaluate(() => { window.sim.equipUnconfirmed = false; window.sim.unconfirmedMp = false; });
+        // An empty party slot read back: the heading with no values.
+        await page.evaluate(() => { window.sim.ids[0] = null; });
+        await until(async () => (await keys(page)).length === 0, { timeout: 3000, what: 'empty slot: no values' });
+        assert.equal(await title(page), 'Status: slot 1');
+        await page.evaluate(() => { window.sim.ids[0] = 0; });
+        await until(async () => (await keys(page)).length === 8, { timeout: 3000, what: 'values back' });
         // An unread member: the panel stays up with no values.
         await page.evaluate(() => { window.sim.memberUnread = true; });
         await until(async () => (await keys(page)).length === 0, { timeout: 3000, what: 'no values' });

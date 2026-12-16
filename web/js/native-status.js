@@ -119,7 +119,8 @@ export function createStatusScreen({ root, mixer, labs, timers = globalThis, hz 
   }
 
   const value = async (f) => {
-    try { const r = await f(); return r?.value ?? null; } catch { return null; }
+    // Only a confirmed read counts; an unconfirmed or failed one is left out.
+    try { const r = await f(); return r?.confirmed === true ? (r.value ?? null) : null; } catch { return null; }
   };
 
   async function tick() {

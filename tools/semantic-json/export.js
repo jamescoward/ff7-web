@@ -29,6 +29,7 @@ import * as gameText from '../../semantic/game-text.js';
 import * as inventory from '../../semantic/inventory.js';
 import * as itemScreen from '../../semantic/item-screen.js';
 import * as layer from '../../semantic/layer.js';
+import * as magicScreen from '../../semantic/magic-screen.js';
 import * as materiaScreen from '../../semantic/materia-screen.js';
 import * as menus from '../../semantic/menus.js';
 import * as nearby from '../../semantic/nearby.js';
@@ -54,6 +55,7 @@ export const MODULES = Object.freeze({
   inventory,
   'item-screen': itemScreen,
   layer,
+  'magic-screen': magicScreen,
   'materia-screen': materiaScreen,
   menus,
   nearby,

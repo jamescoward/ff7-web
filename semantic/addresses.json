@@ -146,7 +146,7 @@
         "name": "partyPick",
         "address": 2148114661,
         "type": "s8",
-        "meaning": "main-menu party pick: the party slot (0-2) highlighted after Circle on a main-menu row that asks for a member (Equip), and the member whose Equip screen then opens (the row of g_PartyMenuTables[1]). Only the party pick and the Equip screen are checked; elsewhere it may hold a stale value",
+        "meaning": "main-menu party pick: the party slot (0-2) highlighted after Circle on a main-menu row that asks for a member (Equip), and the member whose Equip screen then opens (the row of g_PartyMenuTables[1]). Checked on the party pick, the Equip screen and the Magic screen (#352: after Circle on Magic, Down reads 1 and it still reads 1 once the Magic screen opens, save-boot-42f); elsewhere it may hold a stale value",
         "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.main.us.txt (g_PartyMenuTables at 0x8009A0C8) and include/game.h (MenuTable, size 0x12, row at +0x0B): table 1's row. Tier 2 (#215, notes/215-party-pick.md): from a generated save with party Cloud, Barret, Tifa, after the planned move to Equip and Circle, Down 0, 1 or 2 times reads 0, 1 or 2 (save-boot-16a to 16d); Circle then opens the Equip screen (menuOverlay 4) for that slot's member, and Circle, Circle changes only that member's weapon; it still reads the slot on the Equip screen; table 2's row stays 0; a rerun matches",
         "status": "confirmed",
         "scenario": "harness/scenarios/save-boot-16c-party-pick-slot1.json",
@@ -687,7 +687,7 @@
         "stride": 8,
         "count": 54,
         "meaning": "the spell id at each Magic list entry of party slot 0 (g_ActiveCharacters[0].enabledMagic[n].id; slots follow attack ids; 0xFF = none)",
-        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/battle/battle3.c (BattleMenuWidgetSubReset: table24 3 columns, 3 rows a page, 0x12 rows; BattleMenuWidgetInit: the widget at +0x12, 3 rows a page), src/battle/battle_private.h (BattleMenuSlot, BattleMenuWidget), include/game.h (MenuTable); include/game.h (ActiveCharacterData +0x108, MagicRecord 8 bytes). Tier 2 (#253): with materia 53 at AP 40000 (lists-battle) entries 0, 1, 2 read 0, 1, 2 and entry 3 reads 0xFF; Circle on entry 3 does nothing (attempt 1), and Circle, Circle on entry 0 casts spell 0: MP falls and HP rises (save-boot-29b, two runs)",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/battle/battle3.c (BattleMenuWidgetSubReset: table24 3 columns, 3 rows a page, 0x12 rows; BattleMenuWidgetInit: the widget at +0x12, 3 rows a page), src/battle/battle_private.h (BattleMenuSlot, BattleMenuWidget), include/game.h (MenuTable); include/game.h (ActiveCharacterData +0x108, MagicRecord 8 bytes). Tier 2 (#253): with materia 53 at AP 40000 (lists-battle) entries 0, 1, 2 read 0, 1, 2 and entry 3 reads 0xFF; Circle on entry 3 does nothing (attempt 1), and Circle, Circle on entry 0 casts spell 0: MP falls and HP rises (save-boot-29b, two runs). The field menu's Magic screen shows the same list (#352): with its list open, entries 0-3 read 0, 1, 2, 0xFF (save-boot-42d, two runs), and list entries 0 and 1 (one Right) each cast a healing spell (42b, 42c)",
         "status": "confirmed",
         "scenario": "harness/scenarios/save-boot-29b-battle-magic-cast.json",
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"

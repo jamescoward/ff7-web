@@ -783,6 +783,41 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
     },
 
     /**
+     * #352: the Magic screen for a native panel. { value: { open, member,
+     * category, spellRow, spellOffset, spellColumn, target } }: open is true
+     * while a confirmed menu mode shows the Magic overlay (#348); member is
+     * the confirmed party pick (the slot the screen was opened for; read on
+     * the Magic screen by save-boot-42f), and the cursors are
+     * magicCursors()'s. No page variable is read (#352 save-boot-42a), so
+     * callers track the page (semantic/magic-screen.js magicPageAfter).
+     */
+    async magicScreen() {
+      const none = { open: false, member: null, category: null, spellRow: null, spellOffset: null, spellColumn: null, target: null };
+      const c = await api.magicCursors();
+      if (!c.value) return c;
+      if (c.reason || c.confirmed !== true) return { value: none, confirmed: c.confirmed === true, ...(c.reason ? { reason: c.reason } : {}) };
+      const p = await api.partyPick();
+      const member = p.value !== null && p.value !== undefined && p.confirmed === true ? p.value : null;
+      return { value: { open: true, member, ...c.value }, confirmed: true };
+    },
+
+    /**
+     * #352: the spell ids of the Magic screen's list for party slot `member`
+     * (g_ActiveCharacters[member].enabledMagic, list entry n = entry n; 0xFF =
+     * none). { value: ids[] | null, confirmed }: null and confirmed false
+     * unless that slot's entry is confirmed.
+     */
+    async magicSpells(member) {
+      if (!(Number.isInteger(member) && member >= 0 && member <= 2)) return { value: null, confirmed: false, reason: 'out of range' };
+      const name = `battleMagicId${member}`;
+      const e = entries.get(name);
+      if (!e || e.status !== 'confirmed') return { value: null, confirmed: false };
+      const r = await readStrided(name);
+      if (!r.values) return fail(r);
+      return { value: r.values, confirmed: true };
+    },
+
+    /**
      * #215: the main menu's party pick, the party slot (0-2) whose screen a
      * member row (Equip) opens. { value: slot | null }. Read only in a
      * confirmed menu mode; it is checked in the party pick and on the Equip

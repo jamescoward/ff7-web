@@ -36,6 +36,22 @@ What this shows:
 - `save-boot-43e-status-l1-wrap`: one L1 from slot 0; reports the candidate raw (2 = wraps, 0 = stays).
 - `save-boot-43f-status-open-slot2`: pick party slot 2 on the main menu (Down until `partyPick` reads 2), Circle; checks the candidate reads 2 (the screen opens on the picked member).
 
+### Attempt 2: `5860d3a`, tier2 check 153174062170 (165 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 43a status-screen-open | row_wait 1, ovl_wait 61, menu_ovl 5, menu_prev 0, pick 0, game_state 5, match 1, load_done 371 |
+| 43b status-switch-shoulder | ovl_wait 61, menu_ovl 5, pick 0, r_n 1, r_a1 0x801D1E1C, r_a2 0, game_state 5 |
+| 43c status-switch-updown | ovl_wait 61, menu_ovl 5, pick 0, d_n 0, game_state 5 |
+| 43d status-r1-next | ovl_wait 61, stat 1, pick 0, menu_ovl 5, match 1 |
+| 43e status-l1-wrap | ovl_wait 61, stat 2, pick 0, menu_ovl 5 |
+| 43f status-open-slot2 | pick_wait 31, ovl_wait 1, stat 2, pick 2, menu_ovl 5 |
+
+What this shows:
+- **Deterministic over two runs:** 43a, 43b and 43c report identical metrics to attempt 1, field for field, and 43a's and 43d's reruns match.
+- **One R1 moves to the next member** (43d: the candidate reads 1 after one R1 from slot 0; a rerun matches). **L1 from the first member wraps to the last** (43e: 2).
+- **The screen opens on the picked member** (43f: with `partyPick` 2, one Circle asks for overlay 5 a frame later and the candidate reads 2).
+- So **0x801D1E1C is the Status screen's member index** (party slot, 0-2) for this save, read while `menuOverlay` is 5. It is not yet an address-table entry: the contract allowed `semantic/` only for the overlay value. Adding it (`statusMember`, scenario 43d) belongs to the panel issue (#354), which needs it to show the member the game is on. Not read: a party of fewer than three (does R1 skip empty slots?), and whether the screen's pages (the decomp names none) move with another button.
+
 ## What a read-only Status panel can use today (confirmed in `semantic/`)
 Per party slot (from `semantic/addresses.js`, all `confirmed`):
 - who: `partySlot0-2` (character id);
@@ -43,5 +59,7 @@ Per party slot (from `semantic/addresses.js`, all `confirmed`):
 - limit bar (outside battle): `characterLimit[record]`;
 - equipment: `characterWeapon`, `characterArmor`, `characterAccessory` (per record; names via `semantic/game-names.js` from the player's own disc);
 - materia: `characterWeaponMateria`, `characterArmorMateria` (8 slots each, per record).
+
+The member shown: the candidate 0x801D1E1C above (confirmed by 43d-43f, not yet in the table).
 
 Not confirmed, so **follow-ups, not guessed**: level and experience, the base stats (Strength, Dexterity, Vitality, Magic, Spirit, Luck), the derived stats (Attack, Defense, Magic attack and defense, evade percentages), the limit level and learned limits, status effects, and element and status attack/defence (the Status screen's second and third pages). Each needs a character-record offset confirmed in Tier 2 (a save with author-chosen values, as #130 did for HP and MP).

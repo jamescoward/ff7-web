@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { ADDRESS_TABLE, EXE_USA_SHA1, MENU_OVERLAY_EQUIP, MENU_OVERLAY_ITEM, MENU_OVERLAY_MAGIC, MENU_OVERLAY_MATERIA, MENU_OVERLAY_STATUS } from '../../../semantic/addresses.js';
+import { ADDRESS_TABLE, EXE_USA_SHA1, MENU_OVERLAY_EQUIP, MENU_OVERLAY_ITEM, MENU_OVERLAY_MAGIC, MENU_OVERLAY_LIMIT, MENU_OVERLAY_MATERIA, MENU_OVERLAY_STATUS } from '../../../semantic/addresses.js';
 import { EQUIP_SCREEN_ACTIONS } from '../../../semantic/controls.js';
 import {
   EQUIP_FIRST_WEAPON_PRESSES, EQUIP_SETTLE_FRAMES, EQUIP_STEP_FRAMES, equipMemberLabel, equipMemberSlot,
@@ -37,14 +37,14 @@ describe('equipScreen reader', () => {
     assert.deepEqual(await setup().s.equipScreen(), { value: { open: true }, confirmed: true });
   });
 
-  test('menu mode with the Item, Magic, Materia or Status overlay, or the main menu: closed, confirmed', async () => {
-    for (const overlay of [MENU_OVERLAY_ITEM, MENU_OVERLAY_MAGIC, MENU_OVERLAY_MATERIA, MENU_OVERLAY_STATUS, 0]) {
+  test('menu mode with the Item, Magic, Materia, Status or Limit overlay, or the main menu: closed, confirmed', async () => {
+    for (const overlay of [MENU_OVERLAY_ITEM, MENU_OVERLAY_MAGIC, MENU_OVERLAY_MATERIA, MENU_OVERLAY_STATUS, MENU_OVERLAY_LIMIT, 0]) {
       assert.deepEqual(await setup({ overlay }).s.equipScreen(), { value: { open: false }, confirmed: true }, `overlay ${overlay}`);
     }
   });
 
   test('an unconfirmed overlay value: closed, unconfirmed', async () => {
-    // 6 (Order, YAMA_CHNGMENU in the decomp's enum YamadaOvl) has no Tier 2 reading yet; 3 was the example until #241 confirmed it, 2 until #348 and 5 until #353 did.
+    // 6 (YAMA_CHNGMENU in the decomp's enum YamadaOvl) has no Tier 2 reading: the Order row asks for no overlay (#355); 3 was the example until #241 confirmed it, 2 until #348 and 5 until #353 did.
     assert.deepEqual(await setup({ overlay: 6 }).s.equipScreen(), { value: { open: false }, confirmed: false });
   });
 

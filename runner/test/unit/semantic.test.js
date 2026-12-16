@@ -89,6 +89,8 @@ describe('address table', () => {
       'battleCommandRow1', 'battleCommandRow2',
       // #117
       'inventorySlot', 'materiaSlot', 'characterWeapon', 'characterArmor', 'characterAccessory', 'characterWeaponMateria', 'characterArmorMateria',
+      // #355
+      'characterRow',
       // #112
       'fieldModelCount', 'fieldDir', 'fieldSolidRange', 'fieldTriggers',
       // #135

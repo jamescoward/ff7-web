@@ -12,7 +12,7 @@ Follows #353 (`notes/353-status-screen.md`), which found the Status screen (`men
 Level and experience, base and derived stats, limit level and learned limits, status effects, and the screen's other pages. The reason for each is in `notes/353-status-screen.md`. Character names are left out too: there is no name kind for characters in the `game-names` tables, so the heading shows the character id.
 
 ## Hypotheses still open
-- With an empty party slot, do R1 and L1 skip it? (The reviewer of #353 suggested this.) The panel copes either way: it shows whatever slot is read back, and an empty slot shows the heading with no values.
+- With an empty party slot, do R1 and L1 skip it? (The reviewer of #353 suggested this.) The panel copes either way: it shows whatever slot is read back, and an empty slot shows the heading with no values (browser test). Only confirmed reads are shown: a read with `confirmed: false` is left out as a whole (browser test).
 - Prev/Next with the pad's own L1/R1: the panel follows the game either way, because it reads the member back.
 
 ## Tests

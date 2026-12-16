@@ -21,7 +21,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ADDRESS_TABLE } from '../../../semantic/addresses.js';
+import { ADDRESS_TABLE, MENU_OVERLAY_STATUS } from '../../../semantic/addresses.js';
 import { menuPanelPlan } from '../../../semantic/menu-panel.js';
 import { MENUS } from '../../../semantic/menus.js';
 import { SCENARIO_DIR, scriptFromPlan, serialise } from './planner-scenarios.js';
@@ -44,8 +44,8 @@ export const SAVE = 'disc1-md1stin-magic-party';
 export const PARTY = Object.freeze([0, 1, 2]);
 /** Main-menu row of Status (MENUS.main.labels). */
 export const STATUS_ROW = MENUS.main.labels.indexOf('Status');
-/** menuOverlay value expected for the Status screen: enum YamadaOvl, main-menu order (a source claim until 43a reads it). */
-export const OVERLAY_STATUS = 5;
+/** menuOverlay value for the Status screen: enum YamadaOvl, main-menu order; confirmed by save-boot-43a (#353). */
+export const OVERLAY_STATUS = MENU_OVERLAY_STATUS;
 /** The opening wait stops on any overlay id in this range, so a different id is read, not timed out. */
 export const OVERLAY_ANY = Object.freeze([1, 16]);
 /** The `overlay` track window (runner/format2.js TRACK_WINDOWS): 0x801D0000 to the end of RAM. */
@@ -59,6 +59,14 @@ export const OVERLAY_RANGE = Object.freeze({ from: 0x801d0000, bytes: 0x30000 })
  */
 export const SWITCH_VALUES = Object.freeze([0, 1, 2, 1]);
 export const PROBES = Object.freeze({ shoulder: ['r1', 'r1', 'l1'], updown: ['down', 'down', 'up'] });
+/**
+ * Attempt 1 (tier2 on 68dbbce, check 153165281822): the R1, R1, L1 search
+ * (43b) found one byte, 0x801D1E1C; the Down, Down, Up search (43c) found
+ * none, and partyPick stayed 0 in both. 43d-43f read the candidate directly.
+ */
+export const MEMBER_CANDIDATE = 0x801d1e1c;
+/** 43f: the party slot picked before the Status screen opens (Tifa). */
+export const PICK_SLOT = 2;
 
 export const MEMORY = {
   game_state: { addr: '0x8009c560', type: 'u16', description: 'g_GameState (s16 as u16; confirmed #76): field 1, menu 5.' },
@@ -68,10 +76,11 @@ export const MEMORY = {
   menu_ovl: {
     addr: hex(entry('menuOverlay').address),
     type: 'u32',
-    description: `menuOverlay (confirmed for 0, 1, 2, 3, 4 and 10): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for; ${OVERLAY_STATUS} = Status is a source claim (enum YamadaOvl, YAMA_STATMENU). ${DECOMP} src/main/1F6B4.c`,
+    description: `menuOverlay (confirmed for 0, 1, 2, 3, 4 and 10; and ${OVERLAY_STATUS} = Status, #353 save-boot-43a; enum YamadaOvl, YAMA_STATMENU): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. ${DECOMP} src/main/1F6B4.c`,
   },
   menu_prev: { addr: '0x80062dd0', type: 'u32', description: `D_80062DD0 (hypothesis): the overlay id before it. ${DECOMP} src/main/1F6B4.c` },
   pick: { addr: hex(entry('partyPick').address), type: 'u8', description: 'partyPick (confirmed #215): the main-menu party pick, the row of g_PartyMenuTables[1]; whether the Status screen updates it is what 43b and 43c read.' },
+  stat: { addr: hex(MEMBER_CANDIDATE), type: 'u8', description: 'Status screen member index (candidate, #353 43b): the only byte whose value followed R1, R1, L1 as 0, 1, 2, 1. In the Status overlay; meaningful only while menuOverlay reads 5.' },
   slot0: { addr: hex(entry('partySlot0').address), type: 'u8', description: 'partySlot0 (confirmed #78): Cloud (0) in the save.' },
   slot1: { addr: hex(entry('partySlot1').address), type: 'u8', description: 'partySlot1 (confirmed #101): Barret (1) in the save.' },
   slot2: { addr: hex(entry('partySlot2').address), type: 'u8', description: 'partySlot2 (confirmed #101): Tifa (2) in the save.' },
@@ -152,7 +161,69 @@ export function statusScenarios() {
       metrics: ['load_done', 'ovl_wait', 'menu_ovl', 'pick', `${short}_n`, `${short}_a1`, `${short}_a2`, 'game_state'],
     };
   };
-  return [open, probe('b', 'shoulder', 'r'), probe('c', 'updown', 'd')];
+  // Attempt 2: plain reads of the candidate. 43d: one R1 moves it to 1 (the
+  // acceptance's "one press"). 43e: L1 from slot 0, to see whether it wraps
+  // to 2 or stays at 0 (reported raw). 43f: pick party slot 2 on the main
+  // menu (partyPick, confirmed #215), then Circle: the screen should open on
+  // that member, so the candidate reads 2.
+  const press = (b) => [PRESS(b), { wait: { frames: SETTLE } }];
+  const r1 = {
+    ...base,
+    name: 'save-boot-43d-status-r1-next',
+    description: `#353 (acceptance 2): one R1 on the Status screen moves to the next member. As 43a to the open screen (Cloud, party slot 0), mark m0, then R1 and ${SETTLE} frames. Checks: the candidate member index (stat, ${hex(MEMBER_CANDIDATE)}) reads 1; menu_ovl still ${OVERLAY_STATUS}; still in the menu in field 116. ${sampleNote.replace('before-open', 'm0')} Reports stat and partyPick (pick). A rerun matches (match).`,
+    input: [...openStatus(undefined), { mark: 'm0' }, ...press('r1')],
+    assert: [
+      { expect: { mem: 'stat', equals: 1 } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_STATUS } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { expect: { mem: 'map_cur', equals: 116 } },
+      ...unchangedSince('m0'),
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'ovl_wait', 'stat', 'pick', 'menu_ovl', 'match'],
+  };
+  const l1 = {
+    ...base,
+    name: 'save-boot-43e-status-l1-wrap',
+    description: `#353 (diagnostic): L1 from the first member. As 43a to the open screen (party slot 0), mark m0, then L1 and ${SETTLE} frames. Reports the candidate member index raw (stat: 2 if L1 wraps to the last member, 0 if it stays). Checks: stat in 0-2; menu_ovl still ${OVERLAY_STATUS}; still in the menu in field 116. ${sampleNote.replace('before-open', 'm0')}`,
+    input: [...openStatus(undefined), { mark: 'm0' }, ...press('l1')],
+    assert: [
+      { expect: { mem: 'stat', in: [0, 2] } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_STATUS } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { expect: { mem: 'map_cur', equals: 116 } },
+      ...unchangedSince('m0'),
+    ],
+    metrics: ['load_done', 'ovl_wait', 'stat', 'pick', 'menu_ovl'],
+  };
+  const picked = {
+    ...base,
+    name: `save-boot-43f-status-open-slot${PICK_SLOT}`,
+    description: `#353 (acceptance 2): the Status screen opens on the picked member. Load and open the menu as 43a, plan the main-menu cursor to ${STATUS_ROW}, wait 60 frames, mark before-open, Circle (the party pick, ovl_wait 61 in 43a) and 60 frames, then Down until partyPick reads ${PICK_SLOT} (pick_wait), Circle, and wait until menu_ovl reads ${OVERLAY_STATUS} (ovl_wait), then 120 frames. Checks: the candidate member index (stat) reads ${PICK_SLOT}; partyPick reads ${PICK_SLOT}; still in the menu in field 116. ${sampleNote} Reports stat and pick.`,
+    input: [
+      ...OPEN_MENU,
+      ...scriptFromPlan(menuPanelPlan(0, STATUS_ROW), 'row0', undefined),
+      { wait: { frames: 60 } },
+      { mark: 'before-open' },
+      PRESS('circle'),
+      { wait: { frames: 60 } },
+      { wait: { until: { mem: 'pick', equals: PICK_SLOT }, timeout: 300, press: { buttons: ['down'], every: 30, hold: 4 } }, metric: 'pick_wait' },
+      { wait: { frames: 30 } },
+      PRESS('circle'),
+      { wait: { until: { mem: 'menu_ovl', equals: OVERLAY_STATUS }, timeout: 120 }, metric: 'ovl_wait' },
+      { wait: { frames: 120 } },
+    ],
+    assert: [
+      { expect: { mem: 'stat', equals: PICK_SLOT } },
+      { expect: { mem: 'pick', equals: PICK_SLOT } },
+      { expect: { mem: 'menu_ovl', equals: OVERLAY_STATUS } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      { expect: { mem: 'map_cur', equals: 116 } },
+      ...unchangedSince('before-open'),
+    ],
+    metrics: ['load_done', 'pick_wait', 'ovl_wait', 'stat', 'pick', 'menu_ovl'],
+  };
+  return [open, probe('b', 'shoulder', 'r'), probe('c', 'updown', 'd'), r1, l1, picked];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

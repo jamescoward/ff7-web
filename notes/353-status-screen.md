@@ -18,7 +18,23 @@ This follows #348 (`notes/348-magic-screen.md`) and #351 (`notes/351-magic-curso
 Only frame counts, overlay ids, `partyPick`, match counts, change signs and addresses leave the run.
 
 ## Results
-_Pending the first Tier 2 run._
+### Attempt 1: `68dbbce`, tier2 check 153165281822 (162 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 43a status-screen-open | row_wait 1, ovl_wait 61, menu_ovl 5, menu_prev 0, pick 0, game_state 5, match 1, load_done 371 |
+| 43b status-switch-shoulder | ovl_wait 61, menu_ovl 5, pick 0, r_n 1, r_a1 0x801D1E1C, r_a2 0, game_state 5 |
+| 43c status-switch-updown | ovl_wait 61, menu_ovl 5, pick 0, d_n 0, game_state 5 |
+
+What this shows:
+- **`menuOverlay` value 5 is the Status screen.** It is asked for at the second Circle (`ovl_wait` 61), so, as for Magic, Materia and Equip, the first Circle is the party pick. This matches the decomp's enum order (`YAMA_STATMENU`). The savemap sample is unchanged and a rerun matches.
+- **R1 and L1 move between members; Down and Up do not** (no byte followed 0, 1, 2, 1 for them). One byte, **0x801D1E1C**, followed 0, 1, 2, 1 for R1, R1, L1: a candidate member index.
+- **`partyPick` does not follow the Status screen's member** (0 after R1, R1, L1 and after Down, Down, Up).
+
+### Attempt 2: plain reads of the candidate
+`semantic/addresses.js` gains `MENU_OVERLAY_STATUS = 5`, `values[5] = 'status'` and `confirmedValues[5]` = save-boot-43a (synced to `web/js/semantic/`; `addresses.json` regenerated). `semantic-equip-screen.test.js` used 5 as its example of an unconfirmed overlay value; it now uses 6 (Order, still unread), and 5 joins the "closed, confirmed" list, as #348 did for 2. 43a-43c keep their inputs and checks (only descriptions changed), so their metrics double as the determinism run.
+- `save-boot-43d-status-r1-next`: one R1; checks the candidate reads 1; rerun.
+- `save-boot-43e-status-l1-wrap`: one L1 from slot 0; reports the candidate raw (2 = wraps, 0 = stays).
+- `save-boot-43f-status-open-slot2`: pick party slot 2 on the main menu (Down until `partyPick` reads 2), Circle; checks the candidate reads 2 (the screen opens on the picked member).
 
 ## What a read-only Status panel can use today (confirmed in `semantic/`)
 Per party slot (from `semantic/addresses.js`, all `confirmed`):

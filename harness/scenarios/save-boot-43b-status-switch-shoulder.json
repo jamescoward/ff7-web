@@ -31,7 +31,7 @@
     "menu_ovl": {
       "addr": "0x80062dd4",
       "type": "u32",
-      "description": "menuOverlay (confirmed for 0, 1, 2, 3, 4 and 10): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for; 5 = Status is a source claim (enum YamadaOvl, YAMA_STATMENU). Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c"
+      "description": "menuOverlay (confirmed for 0, 1, 2, 3, 4 and 10; and 5 = Status, #353 save-boot-43a; enum YamadaOvl, YAMA_STATMENU): D_80062DD4, the menu overlay id SysMenuLoadMenuFileById last asked for. Xeeynamo/ff7-decomp@33ce78c (reference only, no code) src/main/1F6B4.c"
     },
     "menu_prev": {
       "addr": "0x80062dd0",
@@ -42,6 +42,11 @@
       "addr": "0x8009a0e5",
       "type": "u8",
       "description": "partyPick (confirmed #215): the main-menu party pick, the row of g_PartyMenuTables[1]; whether the Status screen updates it is what 43b and 43c read."
+    },
+    "stat": {
+      "addr": "0x801d1e1c",
+      "type": "u8",
+      "description": "Status screen member index (candidate, #353 43b): the only byte whose value followed R1, R1, L1 as 0, 1, 2, 1. In the Status overlay; meaningful only while menuOverlay reads 5."
     },
     "slot0": {
       "addr": "0x8009cbdc",

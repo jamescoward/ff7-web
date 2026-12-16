@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ADDRESS_TABLE, MENU_OVERLAY_EQUIP } from '../../../semantic/addresses.js';
-import { OVERLAY_ANY, OVERLAY_RANGE, OVERLAY_STATUS, PARTY, PROBES, SAVE, STATUS_ROW, SWITCH_VALUES, statusScenarios } from './status-scenarios.js';
+import { ADDRESS_TABLE, MENU_OVERLAY_EQUIP, MENU_OVERLAY_STATUS } from '../../../semantic/addresses.js';
+import { MEMBER_CANDIDATE, OVERLAY_ANY, OVERLAY_RANGE, OVERLAY_STATUS, PARTY, PICK_SLOT, PROBES, SAVE, STATUS_ROW, SWITCH_VALUES, statusScenarios } from './status-scenarios.js';
 import { SCENARIO_DIR, serialise } from './planner-scenarios.js';
 import { loadScenario } from '../../scenario.js';
 import { descriptionProblems } from '../../savegen/index.js';
@@ -33,9 +33,9 @@ describe('#353 status scenarios', () => {
     }
   });
 
-  test('the move to Status is four planned Downs, then Circle until any overlay id is asked for', () => {
+  test('the move to Status is four planned Downs, then Circle until any overlay id is asked for (43a-43e)', () => {
     assert.equal(STATUS_ROW, 4);
-    for (const s of statusScenarios()) {
+    for (const s of statusScenarios().filter((x) => !x.name.startsWith('save-boot-43f'))) {
       const rows = s.input.filter((x) => x.wait?.until?.mem === 'row0').map((x) => x.wait.until.equals);
       assert.deepEqual(rows, [0, 1, 2, 3, 4], s.name);
       const ovl = s.input.find((x) => x.wait?.until?.mem === 'menu_ovl');
@@ -72,6 +72,39 @@ describe('#353 status scenarios', () => {
       assert.equal(t.bytes, OVERLAY_RANGE.bytes);
       assert.equal(t.mayMiss, true);
     }
+  });
+
+  test('43d checks one R1 reads 1 with a rerun; 43e reports L1 from slot 0 raw', () => {
+    const [, , , r1, l1] = statusScenarios();
+    const after = (s) => s.input.slice(s.input.findIndex((x) => x.mark === 'm0')).filter((x) => x.buttons).map((x) => x.buttons[0]);
+    assert.deepEqual(after(r1), ['r1']);
+    assert.ok(r1.assert.some((a) => a.expect?.mem === 'stat' && a.expect.equals === 1));
+    assert.ok(r1.assert.some((a) => a.sameState === 'rerun'));
+    assert.deepEqual(after(l1), ['l1']);
+    assert.ok(l1.assert.some((a) => a.expect?.mem === 'stat' && a.expect.in));
+    assert.ok(l1.metrics.includes('stat'));
+  });
+
+  test('43f picks party slot 2 with Down on partyPick, then one Circle opens Status on that member', () => {
+    const f = statusScenarios()[5];
+    assert.equal(PICK_SLOT, 2);
+    const rows = f.input.filter((x) => x.wait?.until?.mem === 'row0').map((x) => x.wait.until.equals);
+    assert.deepEqual(rows, [0, 1, 2, 3, 4]);
+    const from = f.input.findIndex((x) => x.mark === 'before-open');
+    assert.deepEqual(f.input.slice(from).filter((x) => x.buttons).map((x) => x.buttons[0]), ['circle', 'circle']);
+    const pick = f.input.find((x) => x.wait?.until?.mem === 'pick');
+    assert.equal(pick.wait.until.equals, PICK_SLOT);
+    assert.deepEqual(pick.wait.press.buttons, ['down']);
+    assert.ok(f.assert.some((a) => a.expect?.mem === 'stat' && a.expect.equals === PICK_SLOT));
+  });
+
+  test('menuOverlay 5 (Status) is confirmed by 43a; the candidate is in the overlay window', () => {
+    assert.equal(MENU_OVERLAY_STATUS, OVERLAY_STATUS);
+    const e = byName('menuOverlay');
+    assert.equal(e.values[OVERLAY_STATUS], 'status');
+    assert.equal(e.confirmedValues[OVERLAY_STATUS], 'harness/scenarios/save-boot-43a-status-screen-open.json');
+    assert.ok(MEMBER_CANDIDATE >= OVERLAY_RANGE.from && MEMBER_CANDIDATE < OVERLAY_RANGE.from + OVERLAY_RANGE.bytes);
+    assert.equal(Number(statusScenarios()[0].memory.stat.addr), MEMBER_CANDIDATE);
   });
 
   test('no HP, MP, inventory or equipment value leaves the run: they are read only by change checks', () => {

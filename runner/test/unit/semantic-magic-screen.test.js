@@ -130,3 +130,20 @@ test('magicSpellEntries: non-empty ids in list order; labels are ids', () => {
   assert.equal(magicSpellLabel({ index: 9, id: 9 }, { item: ['x'] }), 'Spell #9');
   assert.equal(magicSpellLabel({ index: 1, id: 1 }, { magic: ['a', 'b'] }), 'b');
 });
+
+test('magicPageAfter: the page model #352 42e checks; anything else is unknown', async () => {
+  const { magicPageAfter, MAGIC_OPEN_PAGE } = await import('../../../semantic/magic-screen.js');
+  assert.equal(MAGIC_OPEN_PAGE, 'category');
+  assert.equal(magicPageAfter('category', 'circle', { category: 0 }), 'list');
+  assert.equal(magicPageAfter('category', 'circle', { category: 1 }), null);
+  assert.equal(magicPageAfter('category', 'circle'), null);
+  assert.equal(magicPageAfter('list', 'circle', { filled: true }), 'target');
+  assert.equal(magicPageAfter('list', 'circle', { filled: false }), null);
+  assert.equal(magicPageAfter('target', 'circle'), 'target');
+  assert.equal(magicPageAfter('target', 'cross'), 'list');
+  assert.equal(magicPageAfter('list', 'cross'), 'category');
+  assert.equal(magicPageAfter('category', 'cross'), null);
+  assert.equal(magicPageAfter('list', 'down'), 'list');
+  assert.equal(magicPageAfter(null, 'down'), null);
+  assert.equal(magicPageAfter('list', 'start'), null);
+});

@@ -1,21 +1,27 @@
 // Native Magic screen (#352), behind the Labs flag `native-magic` (off by
-// default). While the game's Magic screen is open on a known page (semantic
-// magicScreen(): a confirmed menu mode, the Magic overlay, page 'category',
-// 'list' or 'target'), a native panel covers the picture: the spells of the
-// member the screen is for (spell ids from magicSpells(); no names) and the
-// party's HP/MP (partyStatus()).
+// default). While the game's Magic screen is open (semantic magicScreen(): a
+// confirmed menu mode and the Magic overlay), a native panel covers the
+// picture: the spells of the member the screen was opened for (spell ids
+// from magicSpells(member), the member's enabledMagic list; no names) and
+// the party's HP/MP (partyStatus()).
 //
-// A tap on a spell: on the category page with the category cursor on the
-// first row (the one #351 opened), Circle opens the list first; on the list
-// page, magicSpellPlan runs from the game's spell cursor (row, offset and
-// column all checked after every press; a mismatch stops it), then Circle
-// picks the spell (the game moves to the target page). On the target page, a
-// tap on a party slot runs magicTargetPlan from the game's target cursor,
-// then Circle casts; the panel reads the party's MP before and after and says
-// "Cast" when some MP fell, or that no change was seen. Back presses Cross.
-// Hide uncovers the picture until the Magic screen closes. Facts, buttons and
-// plans come from semantic/; this file only draws, reads and presses. Input
-// only: no game memory is written.
+// No page variable is read (#352 save-boot-42a), so, as the Equip panel does
+// (#121), the panel tracks the page: the screen opens on the category page,
+// the panel's own Circle and Cross move it (magicPageAfter, checked in Tier 2
+// by save-boot-42e), and any input from another source makes it unknown:
+// spell and member taps then stay off until the screen is reopened.
+//
+// A tap on a spell: on the category page with the category cursor on row 0,
+// Circle opens the list; on the list page, magicSpellPlan runs from the
+// game's spell cursor (row, offset and column all checked after every press;
+// a mismatch stops it), then Circle picks the spell (the target page). On the
+// target page, a tap on a party slot runs magicTargetPlan from the game's
+// target cursor, then Circle casts; the panel reads the party's MP before and
+// after and says "Cast" when some MP fell, or that no change was seen. Each
+// page change waits MAGIC_PAGE_FRAMES game frames before the next step. Back
+// presses Cross. Hide uncovers the picture until the Magic screen closes.
+// Facts, buttons and plans come from semantic/; this file only draws, reads
+// and presses. Input only: no game memory is written.
 //
 // Stop rules (as the other native panels): any executor stop releases
 // everything and sends nothing more, Circle included. Taps are ignored while
@@ -24,7 +30,7 @@
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
-import { MAGIC_SCREEN_ACTIONS, MAGIC_TARGET_ROWS, magicSpellCursor, magicSpellEntries, magicSpellLabel, magicSpellPlan, magicTargetPlan } from './semantic/magic-screen.js';
+import { MAGIC_LIST_CATEGORY, MAGIC_OPEN_PAGE, MAGIC_PAGE_FRAMES, MAGIC_SCREEN_ACTIONS, MAGIC_TARGET_ROWS, magicPageAfter, magicSpellCursor, magicSpellEntries, magicSpellIndex, magicSpellLabel, magicSpellPlan, magicTargetPlan } from './semantic/magic-screen.js';
 import { createSemantic } from './semantic/layer.js';
 import { createPlanExecutor } from './semantic/planner.js';
 import { PAD } from './pad.js';
@@ -35,10 +41,8 @@ export const MAGIC_HZ = 4;
 /** Plan loop period: about one game frame (60 Hz). */
 export const LOOP_MS = 16;
 export const PRESS_MS = 100;
-/** Polls (at MAGIC_HZ) to wait for a cast to show in memory, or for the list to open, before giving up. */
+/** Polls (at MAGIC_HZ) to wait for a cast to show in memory before saying no change was seen. */
 export const CONFIRM_POLLS = 8;
-/** The category row the panel opens the list from (the only one #351 opened). */
-export const MAGIC_CATEGORY_ROW = 0;
 const SOURCE = 'native-magic';
 
 /** Build the panel's fixed parts once: a header, the spell grid, three party rows, Back and Hide. */
@@ -77,23 +81,28 @@ const intOrNull = (v) => (Number.isInteger(v) ? v : null);
 export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz = MAGIC_HZ, semanticFor = createSemantic, names = () => null }) {
   let gateActive = false;
   let backend = null;
-  let source = null; // tests: { magicScreen(), magicSpells(), partyStatus(slot), frame }
+  let source = null; // tests: { magicScreen(), magicSpells(member), partyStatus(slot), frame }
   let semantic = null;
   let handle = null;
   let busy = false;
-  let view = null; // the last confirmed magicScreen() value with a page
-  let entries = []; // magicSpellEntries() of the last read
+  let view = null; // the last confirmed open magicScreen() value
+  let page = null; // the tracked page ('category', 'list', 'target'), or null when unknown
+  let waitUntil = null; // game frame before which a new page is not used (MAGIC_PAGE_FRAMES)
+  let armed = false; // the opening press has been released, so later input counts
+  let ours = 0; // the mask this screen holds in the mixer
+  let entries = []; // magicSpellEntries() of the member's list
   let party = [null, null, null];
   let peek = false;
   let run = null; // { exec, loop, kind, ... } while a plan runs
   let pressing = null;
   let starting = false;
-  let chosen = null; // { index, id } of the spell tapped
-  let opening = null; // { index, polls } after Circle on the category, until the list shows
-  let check = null; // { before: mp[], polls } while confirming a cast
+  let chosen = null; // { index, id } of the spell picked
+  let pendingSpell = null; // list index to plan to once the list page settles
+  let check = null; // { before: mp[], hpBefore, to, polls } while confirming a cast
   let last = null;
 
   const doc = root.ownerDocument;
+  const canWatch = typeof mixer.onChange === 'function';
   const flagOn = () => labs.isOn(MAGIC_FLAG);
   const reader = () => {
     if (source) return source;
@@ -106,26 +115,58 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
   };
   const frameNow = () => (source ? source.frame : backend?.frame);
   const shouldRun = () => flagOn() && gateActive && (source !== null || backend !== null);
-  const idle = () => run === null && pressing === null && !starting;
+  const settled = () => waitUntil === null || (Number.isInteger(frameNow()) && frameNow() >= waitUntil);
+  const idle = () => run === null && pressing === null && !starting && pendingSpell === null && settled();
   const setMsg = (text) => { const m = root.querySelector('.nmg-msg'); if (m) m.textContent = text; };
 
   function show(on) {
     root.hidden = !on;
     doc.documentElement.toggleAttribute('data-native-magic-on', on);
   }
+  function hold(mask) {
+    ours = mask;
+    mixer.set(SOURCE, mask);
+  }
   function release() {
     if (run) { timers.clearInterval(run.loop); run = null; }
     if (pressing !== null) timers.clearTimeout(pressing);
     pressing = null;
-    mixer.set(SOURCE, 0);
+    hold(0);
   }
-  function pressFor(button) {
-    mixer.set(SOURCE, PAD[button]);
-    pressing = timers.setTimeout(() => { pressing = null; mixer.set(SOURCE, 0); render(); }, PRESS_MS);
+  /** Press `button` once; the tracked page moves as magicPageAfter says. */
+  function pressFor(button, ctx) {
+    const next = magicPageAfter(page, button, ctx);
+    if (next !== page) waitUntil = Number.isInteger(frameNow()) ? frameNow() + MAGIC_PAGE_FRAMES : null;
+    page = next;
+    hold(PAD[button]);
+    pressing = timers.setTimeout(() => { pressing = null; hold(0); render(); }, PRESS_MS);
     render();
   }
-  const cursorIndex = () => (view?.page === 'list' && [view.spellRow, view.spellOffset, view.spellColumn].every(Number.isInteger)
-    ? (view.spellOffset + view.spellRow) * 3 + view.spellColumn : null);
+  /** Input from another source (after the opening press is released) makes the page unknown. */
+  function onPad(mask) {
+    if (!view || page === null) return;
+    const others = mask & ~ours;
+    if (!armed) { if (others === 0) armed = true; return; }
+    if (others !== 0) {
+      page = null;
+      pendingSpell = null;
+      setMsg('Pad used: reopen Magic to tap');
+      render();
+    }
+  }
+  function reset() {
+    release();
+    view = null;
+    page = null;
+    waitUntil = null;
+    armed = false;
+    peek = false;
+    chosen = null;
+    pendingSpell = null;
+    check = null;
+  }
+
+  const cursorIndex = () => (page === 'list' && view ? magicSpellIndex({ row: view.spellRow, offset: view.spellOffset, column: view.spellColumn }) : null);
 
   function drawSpells() {
     const box = root.querySelector('.nmg-spells');
@@ -142,12 +183,11 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
   }
 
   function render() {
-    const page = view?.page ?? null;
-    const ready = idle() && opening === null;
+    const ready = idle();
     root.dataset.page = page ?? '';
     drawSpells();
     const cur = cursorIndex();
-    const canPick = ready && (page === 'list' || (page === 'category' && view.category === MAGIC_CATEGORY_ROW));
+    const canPick = ready && (page === 'list' || (page === 'category' && view?.category === MAGIC_LIST_CATEGORY));
     for (const b of root.querySelectorAll('.nmg-spell')) {
       const index = Number(b.dataset.index);
       const e = entries.find((x) => x.index === index);
@@ -160,7 +200,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
       const slot = Number(b.dataset.slot);
       b.textContent = memberLabel(slot, party[slot]);
       b.disabled = !(ready && page === 'target' && party[slot]);
-      b.toggleAttribute('data-cursor', page === 'target' && view.target === slot);
+      b.toggleAttribute('data-cursor', page === 'target' && view?.target === slot);
     }
   }
 
@@ -179,7 +219,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
     return s;
   }
 
-  async function confirmCast() {
+  function confirmCast() {
     const c = check;
     c.polls += 1;
     const fell = party.some((m, i) => Number.isInteger(m?.mp) && Number.isInteger(c.before[i]) && m.mp < c.before[i]);
@@ -204,26 +244,28 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
       const s = await readScreen(sem);
       if (handle === null || !shouldRun()) return;
       if (!s || s.value === null || s.value === undefined) return; // a failed read changes nothing
-      const page = s.confirmed === true ? s.value.page : null;
-      if (!page) {
-        release();
-        view = null;
-        peek = false;
-        chosen = null;
-        opening = null;
-        check = null;
-        show(false);
+      if (!(s.confirmed === true && s.value.open === true)) {
+        if (view || !root.hidden) { reset(); last = null; setMsg(''); show(false); }
         return;
+      }
+      if (!view) {
+        // The screen opens on the category page (#348, #351 41a).
+        page = MAGIC_OPEN_PAGE;
+        waitUntil = null;
+        armed = (mixer.mask & ~ours) === 0;
+        last = null;
+        setMsg('');
       }
       view = s.value;
       let ids;
-      try { ids = await sem.magicSpells(); } catch { ids = null; }
-      if (ids?.confirmed === true) entries = magicSpellEntries(ids.value);
+      try { ids = Number.isInteger(view.member) ? await sem.magicSpells(view.member) : null; } catch { ids = null; }
+      entries = ids?.confirmed === true ? magicSpellEntries(ids.value) : [];
       party = await readParty(sem);
-      if (check) await confirmCast();
-      if (opening) {
-        if (page === 'list') { const o = opening; opening = null; render(); startPlan('list', o.index); }
-        else if (++opening.polls >= CONFIRM_POLLS) { opening = null; last = { ok: false, kind: 'open', error: { reason: 'list did not open' } }; setMsg('Stopped: the list did not open'); }
+      if (check) confirmCast();
+      if (pendingSpell !== null && page === 'list' && settled() && run === null && pressing === null) {
+        const index = pendingSpell;
+        pendingSpell = null;
+        startPlan('list', index);
       }
       render();
       show(!peek);
@@ -235,7 +277,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
   /** Fresh cursor for a plan of `kind`: { row, offset, column } for the list, the party slot for the target, or null. */
   async function cursorFor(kind) {
     const s = await readScreen(reader());
-    if (s?.confirmed !== true || s.value?.page !== kind) return null;
+    if (s?.confirmed !== true || s.value?.open !== true || page !== kind) return null;
     if (kind === 'list') return { row: intOrNull(s.value.spellRow), offset: intOrNull(s.value.spellOffset), column: intOrNull(s.value.spellColumn) };
     return intOrNull(s.value.target);
   }
@@ -252,7 +294,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
     r.lastFrame = frame;
     const cursor = r.kind === 'list' ? magicSpellCursor(r.plan, read) : read;
     const out = r.exec.step(frame, cursor);
-    mixer.set(SOURCE, out.mask);
+    hold(out.mask);
     if (out.state === 'running') return;
     release();
     if (out.state !== 'done') {
@@ -260,17 +302,18 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
       setMsg('Stopped: the cursor did not move as planned');
       return;
     }
+    if (page !== r.kind) return; // other input while the plan ran
     if (r.kind === 'list') {
-      chosen = entries.find((e) => e.index === r.to) ?? { index: r.to, id: null };
+      chosen = entries.find((e) => e.index === r.to) ?? null;
       last = { ok: true, kind: 'list', to: r.to };
       setMsg('Choose the target');
-      pressFor(MAGIC_SCREEN_ACTIONS.select.button);
+      pressFor(MAGIC_SCREEN_ACTIONS.select.button, { filled: chosen !== null });
       return;
     }
     // Target: read the party's MP just before the cast, then press.
     const sem = reader();
     const before = sem ? await readParty(sem) : [null, null, null];
-    if (!shouldRun() || view?.page !== 'target') return;
+    if (!shouldRun() || page !== 'target') return;
     check = { before: before.map((m) => intOrNull(m?.mp)), hpBefore: intOrNull(before[r.to]?.hp), to: r.to, polls: 0 };
     last = { ok: true, kind: 'target', to: r.to };
     setMsg('Checking…');
@@ -278,14 +321,14 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
   }
 
   async function startPlan(kind, to) {
-    if (!shouldRun() || !view || view.page !== kind || !idle()) return;
+    if (!shouldRun() || !view || page !== kind || !idle()) return;
     starting = true;
     const from = await cursorFor(kind);
     starting = false;
-    if (!shouldRun() || !view || view.page !== kind || !idle()) return;
-    if (from === null || (kind === 'list' && [from.row, from.offset, from.column].some((v) => v === null))) { last = { ok: false, kind, to, error: { reason: 'unread' } }; return; }
+    if (!shouldRun() || !view || page !== kind || !idle()) return;
+    if (from === null || (kind === 'list' && [from.row, from.offset, from.column].some((v) => v === null))) { last = { ok: false, kind, to, error: { reason: 'unread' } }; render(); return; }
     let plan;
-    try { plan = kind === 'list' ? magicSpellPlan(from, to) : magicTargetPlan(from, to); } catch { last = { ok: false, kind, to, error: { reason: 'range' } }; return; }
+    try { plan = kind === 'list' ? magicSpellPlan(from, to) : magicTargetPlan(from, to); } catch { last = { ok: false, kind, to, error: { reason: 'range' } }; render(); return; }
     last = null;
     check = null;
     run = { exec: createPlanExecutor(plan), plan, kind, to, busy: false, lastFrame: null, loop: null };
@@ -296,12 +339,12 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
 
   /** A tap on the spell at list index `index`. */
   function tapSpell(index) {
-    if (!entries.some((e) => e.index === index) || !shouldRun() || !view || !idle() || opening) return Promise.resolve();
-    if (view.page === 'category') {
-      if (view.category !== MAGIC_CATEGORY_ROW) return Promise.resolve();
-      opening = { index, polls: 0 };
+    if (!entries.some((e) => e.index === index) || !shouldRun() || !view || !idle()) return Promise.resolve();
+    if (page === 'category') {
+      if (view.category !== MAGIC_LIST_CATEGORY) return Promise.resolve();
+      pendingSpell = index;
       setMsg('');
-      pressFor(MAGIC_SCREEN_ACTIONS.select.button);
+      pressFor(MAGIC_SCREEN_ACTIONS.select.button, { category: view.category });
       return Promise.resolve();
     }
     return startPlan('list', index);
@@ -319,9 +362,9 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
       return;
     }
     const a = MAGIC_SCREEN_ACTIONS[id];
-    if (!a || !shouldRun() || !view || !idle()) return;
+    if (!a || !shouldRun() || !view || run !== null || pressing !== null || starting) return;
     check = null;
-    opening = null;
+    pendingSpell = null;
     setMsg('');
     pressFor(a.button);
   }
@@ -329,12 +372,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
   function stop() {
     if (handle !== null) timers.clearInterval(handle);
     handle = null;
-    release();
-    view = null;
-    peek = false;
-    chosen = null;
-    opening = null;
-    check = null;
+    reset();
     show(false);
   }
   function sync() {
@@ -352,6 +390,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
     else if (b.dataset.slot !== undefined) tapMember(Number(b.dataset.slot));
     else if (b.dataset.action) tapAction(b.dataset.action);
   });
+  if (canWatch) mixer.onChange(onPad);
   labs.onChange((name) => { if (name === MAGIC_FLAG) sync(); });
   show(false);
   return {
@@ -371,7 +410,8 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
     stop,
     get running() { return handle !== null; },
     get planning() { return run !== null; },
-    get page() { return view?.page ?? null; },
+    /** The tracked page ('category', 'list', 'target'), or null when closed or unknown. */
+    get page() { return page; },
     get last() { return last; },
   };
 }

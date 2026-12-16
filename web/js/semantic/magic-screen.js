@@ -39,6 +39,44 @@ export const MAGIC_SCREEN_ACTIONS = Object.freeze({
 const isInt = (v) => Number.isInteger(v);
 
 /**
+ * The screen's pages. No page variable is read (#352 save-boot-42a found no
+ * byte that follows them), so a panel tracks the page from the opening state
+ * and its own presses, as the Equip panel does (#121).
+ */
+export const MAGIC_PAGES = Object.freeze(['category', 'list', 'target']);
+/** The page the screen opens on (#348, #351 41a). */
+export const MAGIC_OPEN_PAGE = 'category';
+/** The category row whose Circle opens the spell list (the only one opened, #351). */
+export const MAGIC_LIST_CATEGORY = 0;
+/** Frames after a page-changing press before the new page's cursors are read (the scenarios' 60). */
+export const MAGIC_PAGE_FRAMES = 60;
+
+/**
+ * The page one press leaves, or null when it is not known (the panel then
+ * offers nothing until the screen is reopened). ctx: { category } (the
+ * category cursor read before the press) and { filled } (the spell entry
+ * under the cursor is not empty). From Tier 2 (#352 save-boot-42b/c/e):
+ *   category + Circle on row 0 -> list;  list + Circle on a spell -> target;
+ *   target + Circle (cast)     -> target (a Down then moves the target);
+ *   target + Cross -> list;    list + Cross -> category.
+ * Cross on the category leaves the screen (not read here: menuOverlay tells).
+ */
+export function magicPageAfter(page, button, ctx = {}) {
+  if (button === 'circle') {
+    if (page === 'category') return ctx.category === MAGIC_LIST_CATEGORY ? 'list' : null;
+    if (page === 'list') return ctx.filled === true ? 'target' : null;
+    if (page === 'target') return 'target';
+    return null;
+  }
+  if (button === 'cross') {
+    if (page === 'target') return 'list';
+    if (page === 'list') return 'category';
+    return null;
+  }
+  return MAGIC_PAGES.includes(page) && ['up', 'down', 'left', 'right'].includes(button) ? page : null;
+}
+
+/**
  * The list entry under the cursor { row, offset, column }:
  * (offset + row) × 3 + column. null when it is not a grid position.
  */

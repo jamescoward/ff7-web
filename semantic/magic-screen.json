@@ -1,6 +1,7 @@
 {
   "_about": "Generated from semantic/magic-screen.js by tools/semantic-json/export.js (#317); do not edit. See magic-screen.js for the meanings and sources.",
   "_leftOut": [
+    "magicPageAfter",
     "magicSpellCursor",
     "magicSpellEntries",
     "magicSpellIndex",
@@ -15,6 +16,14 @@
     "rows": 18,
     "entries": 54
   },
+  "MAGIC_LIST_CATEGORY": 0,
+  "MAGIC_OPEN_PAGE": "category",
+  "MAGIC_PAGES": [
+    "category",
+    "list",
+    "target"
+  ],
+  "MAGIC_PAGE_FRAMES": 60,
   "MAGIC_SCREEN_ACTIONS": {
     "select": {
       "id": "select",

@@ -18,6 +18,7 @@ after(() => server?.close());
 const DOWN = 1 << 5;
 const RIGHT = 1 << 7;
 const CROSS = 1 << 0;
+const TRIANGLE = 1 << 9;
 const CIRCLE = 1 << 8;
 
 async function openApp(browser, query, { device = 'iPhone 14 Pro', page0 = 'category', fault = null } = {}) {
@@ -70,12 +71,13 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', page0 = 'cate
     const screen = window.ff7web.magicScreen;
     screen.setSource({
       get frame() { return sim.frame; },
+      // No page is read (#352): the panel tracks it; the sim's page stays inside the sim.
       magicScreen: async () => {
         if (sim.failRead) return { value: null, confirmed: false, reason: 'read failed' };
-        if (!sim.page) return { value: { page: null, category: null, spellRow: null, spellOffset: null, spellColumn: null, target: null }, confirmed: true };
-        return { value: { page: sim.page, category: sim.category, spellRow: sim.row, spellOffset: sim.offset, spellColumn: sim.column, target: sim.target }, confirmed: true };
+        if (!sim.page) return { value: { open: false, member: null, category: null, spellRow: null, spellOffset: null, spellColumn: null, target: null }, confirmed: true };
+        return { value: { open: true, member: 0, category: sim.category, spellRow: sim.row, spellOffset: sim.offset, spellColumn: sim.column, target: sim.target }, confirmed: true };
       },
-      magicSpells: async () => ({ value: ids.slice(), confirmed: true }),
+      magicSpells: async (m) => (m === 0 ? { value: ids.slice(), confirmed: true } : { value: null, confirmed: false }),
       partyStatus: async (s) => ({ value: { hp: sim.hp[s], maxHp: sim.maxHp[s], mp: sim.mp[s], maxMp: 300, limit: null, atb: null }, confirmed: true }),
     });
     screen.setGate({ active: true });
@@ -154,31 +156,32 @@ for (const name of BROWSERS) {
 
     test('a spell past the first page scrolls the game list, every step checked', async (t) => {
       if (skip) return t.skip(skip);
-      const { context, page, errors } = await openApp(browser, '?labs=native-magic', { page0: 'list' });
+      const { context, page, errors } = await openApp(browser, '?labs=native-magic');
       try {
         await until(async () => (await page.locator('.nmg-spell').count()) === 5, { timeout: 3000, what: 'spell rows' });
-        await page.locator('.nmg-spell[data-index="9"]').click();
-        await until(async () => (await sim(page)).page === 'target', { timeout: 5000, what: 'target page' });
+        await page.locator('.nmg-spell[data-index="24"]').click();
+        await until(async () => (await sim(page)).page === 'target', { timeout: 8000, what: 'target page' });
         const s = await sim(page);
-        assert.equal(s.chosen, 9);
-        assert.deepEqual([s.row, s.offset, s.column], [3, 0, 0]);
-        assert.deepEqual(pressed(await pads(page)), [DOWN, DOWN, DOWN, CIRCLE]);
+        assert.equal(s.chosen, 24);
+        assert.deepEqual([s.row, s.offset, s.column], [6, 2, 0]);
+        assert.deepEqual(pressed(await pads(page)), [CIRCLE, ...Array(8).fill(DOWN), CIRCLE]);
+        assert.equal(await page.evaluate(() => window.ff7web.magicScreen.page), 'target');
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });
 
-    test('a cursor that does not move as planned stops the plan: no Circle', async (t) => {
+    test('a cursor that does not move as planned stops the plan: no Circle after it', async (t) => {
       if (skip) return t.skip(skip);
-      const { context, page, errors } = await openApp(browser, '?labs=native-magic', { page0: 'list', fault: 'scroll' });
+      const { context, page, errors } = await openApp(browser, '?labs=native-magic', { fault: 'scroll' });
       try {
         await until(async () => (await page.locator('.nmg-spell').count()) === 5, { timeout: 3000, what: 'spell rows' });
         // Entry 24 is grid row 8: six Downs, then a scroll the faulty game gets wrong.
         await page.locator('.nmg-spell[data-index="24"]').click();
-        await until(async () => (await page.evaluate(() => window.ff7web.magicScreen.last))?.ok === false, { timeout: 5000, what: 'plan stopped' });
+        await until(async () => (await page.evaluate(() => window.ff7web.magicScreen.last))?.ok === false, { timeout: 8000, what: 'plan stopped' });
         await page.waitForTimeout(300);
         const sent = pressed(await pads(page));
-        assert.ok(!sent.includes(CIRCLE), 'no Circle after a stop');
-        assert.ok(sent.every((m) => m === DOWN));
+        assert.equal(sent[0], CIRCLE, 'the Circle that opened the list');
+        assert.ok(sent.slice(1).every((m) => m === DOWN), 'no Circle after the stop');
         assert.equal((await sim(page)).page, 'list');
         assert.match(await msgText(page), /Stopped/);
         assert.equal(await page.evaluate(() => window.pads.at(-1)), 0, 'released');
@@ -186,14 +189,45 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('Back presses Cross; Hide uncovers the picture until the screen closes', async (t) => {
+    test('other input on the Magic screen: the page is unknown, nothing is offered until it reopens', async (t) => {
       if (skip) return t.skip(skip);
-      const { context, page, errors } = await openApp(browser, '?labs=native-magic', { page0: 'list' });
+      const { context, page, errors } = await openApp(browser, '?labs=native-magic');
       try {
-        await until(() => visible(page), { timeout: 3000, what: 'panel shown' });
+        await until(async () => !(await page.locator('.nmg-spell[data-index="0"]').isDisabled()), { timeout: 3000, what: 'spells offered on the opening page' });
+        // Triangle does nothing in the simulator: only the mixer listener sees it.
+        const tri = await page.locator('[data-btn="triangle"]').boundingBox();
+        await page.touchscreen.tap(tri.x + tri.width / 2, tri.y + tri.height / 2);
+        await until(async () => (await pads(page)).includes(TRIANGLE), { timeout: 2000, what: 'classic pad Triangle' });
+        await until(async () => (await page.evaluate(() => window.ff7web.magicScreen.page)) === null, { timeout: 2000, what: 'page unknown' });
+        await page.waitForTimeout(600);
+        assert.equal(await visible(page), true);
+        assert.equal(await page.locator('.nmg-spell[data-index="0"]').isDisabled(), true);
+        assert.match(await msgText(page), /reopen/);
+        const before = (await pads(page)).length;
+        await page.evaluate(() => window.ff7web.magicScreen.tapSpell(0));
+        await page.waitForTimeout(400);
+        assert.equal((await pads(page)).length, before, 'a tap sends nothing');
+        // Reopen: the opening page is known again.
+        await page.evaluate(() => { window.sim.page = null; });
+        await until(async () => !(await visible(page)), { timeout: 3000, what: 'closed' });
+        await page.evaluate(() => { window.sim.page = 'category'; });
+        await until(async () => !(await page.locator('.nmg-spell[data-index="0"]').isDisabled()), { timeout: 3000, what: 'offered again' });
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('Back presses Cross and moves the tracked page back; Hide uncovers the picture until the screen closes', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '?labs=native-magic');
+      try {
+        await until(async () => !(await page.locator('.nmg-spell[data-index="0"]').isDisabled()), { timeout: 3000, what: 'spells offered' });
+        await page.locator('.nmg-spell[data-index="0"]').click();
+        await until(async () => (await sim(page)).page === 'target', { timeout: 8000, what: 'target page' });
+        await until(async () => !(await page.locator('.nmg-member[data-slot="1"]').isDisabled()), { timeout: 3000, what: 'party rows on' });
         await page.locator('#native-magic .nmg-back').click();
-        await until(async () => (await sim(page)).page === 'category', { timeout: 3000, what: 'back to the category' });
-        assert.deepEqual(pressed(await pads(page)), [CROSS]);
+        await until(async () => (await sim(page)).page === 'list', { timeout: 3000, what: 'back to the list' });
+        assert.equal(await page.evaluate(() => window.ff7web.magicScreen.page), 'list');
+        assert.deepEqual(pressed(await pads(page)), [CIRCLE, CIRCLE, CROSS]);
         await page.locator('#native-magic .nmg-hide').click();
         assert.equal(await visible(page), false);
         await page.waitForTimeout(600);

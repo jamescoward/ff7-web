@@ -199,13 +199,13 @@ labs.registerFlag(ITEM_FLAG, {
 });
 labs.registerFlag(MAGIC_FLAG, {
   label: 'Native Magic screen',
-  description: 'When the game\'s Magic screen is open, a native panel covers the picture: the spells of the member it was opened for (spell numbers, no names) and the party\'s HP and MP. Tap a spell, then a party member: the cursors move there one step at a time, Circle is pressed, and the panel reads MP to confirm the cast. Back presses Cross; Hide shows the picture again.',
+  description: 'When the game\'s Magic screen is open, a native panel covers the picture: the spells of the member it was opened for (spell numbers, no names; only spells already proven castable from this screen can be tapped, the rest are greyed out) and the party\'s HP and MP. Tap a spell, then a party member: the cursors move there one step at a time, Circle is pressed, and the panel reads MP to confirm the cast. Back presses Cross; Hide shows the picture again.',
   pr: 373,
   checklist: [
     'Main menu, Magic, Cloud (with Restore materia): the panel covers the picture; leave Magic: the picture comes back.',
     'Do the spell buttons match the game\'s own spell list (same places, same count)?',
     'Tap the first spell, then a hurt party member: is it cast on that member, and does the panel say "Cast"?',
-    'Tap the second spell: does the game\'s cursor land on it before the target page opens?',
+    'Tap the second spell: does the game\'s cursor land on it before the target page opens? Use the pad on the Magic screen: are the spells greyed out until Magic is reopened?',
     'Hide shows the picture until Magic closes; the classic pad still works while the panel is up (portrait and landscape).',
   ],
 });

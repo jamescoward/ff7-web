@@ -33,9 +33,12 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', page0 = 'cate
   await page.goto(server.url + query);
   await page.evaluate(() => window.ff7web.ready);
   await page.evaluate(({ p0, fault }) => {
-    // Spells at list entries 0, 1, 2, 9 and 24 (ids = indexes); entry 0 heals 50.
+    // Spells at list entries 0, 1, 2, 9 and 24; ids 0 and 1 are the ones the
+    // panel offers (cast from the menu in Tier 2), so entry 24 holds id 1 to
+    // reach a scrolled cell. Id 0 heals 50.
     const ids = Array(54).fill(0xff);
-    for (const i of [0, 1, 2, 9, 24]) ids[i] = i;
+    for (const i of [0, 1, 2, 9]) ids[i] = i;
+    ids[24] = 1;
     const sim = {
       frame: 1000, prev: 0, page: p0, category: 0, row: 0, offset: 0, column: 0, target: 0, chosen: null,
       hp: [200, 100, 100], maxHp: [600, 500, 400], mp: [300, 0, 0], failRead: false, fault,
@@ -122,8 +125,14 @@ for (const name of BROWSERS) {
         await page.evaluate(() => { window.sim.page = 'category'; });
         await until(() => visible(page), { timeout: 3000, what: 'panel shown on the category page' });
         await until(async () => (await page.locator('.nmg-spell').count()) === 5, { timeout: 3000, what: 'five spell rows' });
-        assert.deepEqual(await page.locator('.nmg-spell').allTextContents(), ['Spell #0', 'Spell #1', 'Spell #2', 'Spell #9', 'Spell #24']);
+        assert.deepEqual(await page.locator('.nmg-spell').allTextContents(), ['Spell #0', 'Spell #1', 'Spell #2', 'Spell #9', 'Spell #1']);
         assert.equal(await page.locator('.nmg-member').count(), 3);
+        await until(async () => !(await page.locator('.nmg-spell[data-index="0"]').isDisabled()), { timeout: 3000, what: 'id 0 offered' });
+        assert.equal(await page.locator('.nmg-spell[data-index="1"]').isDisabled(), false, 'id 1 offered');
+        assert.equal(await page.locator('.nmg-spell[data-index="2"]').isDisabled(), true, 'id 2 not cast from the menu in Tier 2: shown, not offered');
+        assert.equal(await page.locator('.nmg-spell[data-index="9"]').isDisabled(), true);
+        await page.evaluate(() => window.ff7web.magicScreen.tapSpell(2));
+        await page.waitForTimeout(300);
         assert.equal(await page.locator('.nmg-member[data-slot="0"]').isDisabled(), true, 'party rows wait for the target page');
         // A failed read changes nothing; leaving the Magic screen hides it.
         await page.evaluate(() => { window.sim.failRead = true; });

@@ -11,6 +11,9 @@
 // by save-boot-42e), and any input from another source makes it unknown:
 // spell and member taps then stay off until the screen is reopened.
 //
+// Only spells Tier 2 has cast from this screen are offered
+// (magicSpellOffered); the others are shown greyed out.
+//
 // A tap on a spell: on the category page with the category cursor on row 0,
 // Circle opens the list; on the list page, magicSpellPlan runs from the
 // game's spell cursor (row, offset and column all checked after every press;
@@ -30,7 +33,7 @@
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
-import { MAGIC_LIST_CATEGORY, MAGIC_OPEN_PAGE, MAGIC_PAGE_FRAMES, MAGIC_SCREEN_ACTIONS, MAGIC_TARGET_ROWS, magicPageAfter, magicSpellCursor, magicSpellEntries, magicSpellIndex, magicSpellLabel, magicSpellPlan, magicTargetPlan } from './semantic/magic-screen.js';
+import { MAGIC_LIST_CATEGORY, MAGIC_OPEN_PAGE, MAGIC_PAGE_FRAMES, MAGIC_SCREEN_ACTIONS, MAGIC_TARGET_ROWS, magicPageAfter, magicSpellCursor, magicSpellEntries, magicSpellIndex, magicSpellLabel, magicSpellOffered, magicSpellPlan, magicTargetPlan } from './semantic/magic-screen.js';
 import { createSemantic } from './semantic/layer.js';
 import { createPlanExecutor } from './semantic/planner.js';
 import { PAD } from './pad.js';
@@ -192,7 +195,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
       const index = Number(b.dataset.index);
       const e = entries.find((x) => x.index === index);
       b.textContent = e ? magicSpellLabel(e, names()) : '—';
-      b.disabled = !(canPick && e);
+      b.disabled = !(canPick && e && magicSpellOffered(e));
       b.toggleAttribute('data-cursor', cur !== null && index === cur);
       b.toggleAttribute('data-chosen', page === 'target' && chosen?.index === index);
     }
@@ -339,7 +342,7 @@ export function createMagicScreen({ root, mixer, labs, timers = globalThis, hz =
 
   /** A tap on the spell at list index `index`. */
   function tapSpell(index) {
-    if (!entries.some((e) => e.index === index) || !shouldRun() || !view || !idle()) return Promise.resolve();
+    if (!entries.some((e) => e.index === index && magicSpellOffered(e)) || !shouldRun() || !view || !idle()) return Promise.resolve();
     if (page === 'category') {
       if (view.category !== MAGIC_LIST_CATEGORY) return Promise.resolve();
       pendingSpell = index;

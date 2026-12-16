@@ -20,7 +20,7 @@ All load #351's save (`disc1-md1stin-magic-party`) and open the Magic screen as 
 - `save-boot-42d-magic-list-read`: `enabledMagic[0..3]` of party slot 0 with the list open; hypothesis 0, 1, 2, 255.
 
 ## Results
-### Attempt 1: `0cfa1a5`-era push, tier2 check 153013336925 (157 pass, 0 fail)
+### Attempt 1: `e538659`, tier2 check 153013336925 (157 pass, 0 fail)
 | scenario | metrics |
 |---|---|
 | 42a page-track | ovl_wait 61; z_n 0, o_n 0; menu_ovl 2 |
@@ -35,3 +35,28 @@ What this shows:
 
 ### Attempt 2: the page model, by cursor responses (42e, 42f)
 As the Equip panel does (#121, #216: no page variable there either), the panel tracks the page itself: the screen opens on the category page; its own Circle and Cross move the page; any input from another source makes the page unknown and disables spell and member taps until the screen is reopened. 42e checks the moves the model uses: after a cast, a Down moves the target (still the target page); Cross then Down moves the spell row (the list page); Cross then Down moves the category (the category page). 42f opens the screen for party slot 1: partyPick reads 1 there and slot 1's `enabledMagic` is empty (Barret holds no materia), so the panel shows the picked member's list.
+
+### Attempt 2 results: `59b966d`, tier2 check 153023091750 (159 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 42e pages after cast | ovl_wait 61, w_t 1, cast_wait 1, w_tt 1, w_l 1, w_k 1, match 1 |
+| 42f screen for slot 1 | w_p 1, ovl_wait 1, pick 1, f0 255, f3 255 |
+
+42a-42d report the same metrics as attempt 1, field for field (a second run).
+
+What this shows:
+- **The page model holds** (42e): after the cast, a Down moved the target (the target page stays open, so another member can be tapped); Cross then Down moved the spell row with the target unchanged (back to the list); Cross then Down moved the category (back to the category page), and Up moved it back. Every response came on the first frame checked; the cast took effect and a rerun matches.
+- **The member is the party pick** (42f): Circle on Magic, Down reads partyPick 1, and it still reads 1 once the Magic screen opens (the first Circle after the pick opened it, ovl_wait 1). Slot 1's `enabledMagic` entries read 0xFF (Barret holds no materia), so the panel would show no spells for him. Only slot 0's list (`battleMagicId0`) is confirmed; the panel shows no spells for slots 1 and 2 until theirs are (`magicSpells` returns null for a hypothesis entry).
+
+## The panel (`web/js/native-magic.js`)
+- Shown while `magicScreen().open` (a confirmed menu mode and overlay 2). The page is tracked: `category` on opening; the panel's own Circle and Cross move it by `magicPageAfter`; any other pad input (after the opening press is released) makes it unknown, and spell and member taps stay off until the screen is reopened. Each page change waits `MAGIC_PAGE_FRAMES` (60, the scenarios' wait) before the next step.
+- Only ids Tier 2 cast from the menu are offered (`magicSpellOffered`); others are greyed out.
+- Spell tap: on the category page with the category cursor on row 0, Circle opens the list; then `magicSpellPlan` from the read cursor, every press checked on row, offset and column (`magicSpellCursor`); then Circle (the target page). Member tap on the target page: `magicTargetPlan`, then Circle; the panel reads the party's MP before and after and says "Cast" when some MP fell.
+- Any executor stop releases and sends nothing more (no Circle). Back presses Cross; Hide uncovers the picture.
+
+## Limits
+- Only list entries 0 and 1 were cast from the menu, entry 9 and later cells never; that every cell holds `enabledMagic[n]` rests on the battle list's layout (#253) plus these two cells.
+- Categories 1 and 2 were never opened; the panel opens only category 0.
+- Spells for party slots 1 and 2 are not offered (their list entries are hypotheses).
+- Only spell ids 0 and 1 are offered (`MAGIC_MENU_CAST_IDS`: the ids Tier 2 cast from the menu). A spell the game does not cast from the menu (an attack spell) would leave the tracked page wrong, so every other spell is shown greyed out. Widening the set needs a Tier 2 cast of each id from the menu.
+- Names: the `game-names` tables hold no spell names, so labels are `Spell #id` with that flag on too.

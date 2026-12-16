@@ -6,6 +6,7 @@
     "magicSpellEntries",
     "magicSpellIndex",
     "magicSpellLabel",
+    "magicSpellOffered",
     "magicSpellPlan",
     "magicSpellStep",
     "magicTargetPlan"
@@ -17,6 +18,10 @@
     "entries": 54
   },
   "MAGIC_LIST_CATEGORY": 0,
+  "MAGIC_MENU_CAST_IDS": [
+    0,
+    1
+  ],
   "MAGIC_OPEN_PAGE": "category",
   "MAGIC_PAGES": [
     "category",

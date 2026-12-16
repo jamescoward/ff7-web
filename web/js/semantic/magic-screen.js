@@ -23,6 +23,15 @@ import { planCursorMove } from './planner.js';
 export const MAGIC_GRID = Object.freeze({ columns: 3, pageRows: 7, rows: 18, entries: 54 });
 /** Party slots the target cursor moves over (#351 40e: 0, 1, 2). */
 export const MAGIC_TARGET_ROWS = 3;
+/**
+ * Spell ids Tier 2 has cast from the Magic screen (#352 save-boot-42b: id 0
+ * at entry 0; 42c: id 1 at entry 1). A spell the game does not cast from the
+ * menu would leave a panel's tracked page wrong, so a panel offers only
+ * these; the rest are shown, not offered.
+ */
+export const MAGIC_MENU_CAST_IDS = Object.freeze([0, 1]);
+/** Whether a panel offers `entry` ({ index, id }): its id was cast from the menu in Tier 2. */
+export const magicSpellOffered = (entry) => MAGIC_MENU_CAST_IDS.includes(entry?.id);
 /** enabledMagic id of an empty list entry (as the battle list, #253). */
 export const MAGIC_SPELL_NONE = 0xff;
 /**

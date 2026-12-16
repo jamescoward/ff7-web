@@ -147,3 +147,12 @@ test('magicPageAfter: the page model #352 42e checks; anything else is unknown',
   assert.equal(magicPageAfter(null, 'down'), null);
   assert.equal(magicPageAfter('list', 'start'), null);
 });
+
+test('magicSpellOffered: only ids cast from the menu in Tier 2 (#352 42b, 42c)', async () => {
+  const { magicSpellOffered, MAGIC_MENU_CAST_IDS } = await import('../../../semantic/magic-screen.js');
+  assert.deepEqual([...MAGIC_MENU_CAST_IDS], [0, 1]);
+  assert.equal(magicSpellOffered({ index: 0, id: 0 }), true);
+  assert.equal(magicSpellOffered({ index: 1, id: 1 }), true);
+  assert.equal(magicSpellOffered({ index: 2, id: 2 }), false);
+  assert.equal(magicSpellOffered(null), false);
+});

@@ -688,6 +688,22 @@ const MAGIC_MENU_ENTRIES = [
   },
 ];
 
+// The Status screen's member (#353). The Status menu overlay is not
+// decompiled in Xeeynamo/ff7-decomp@33ce78c, so it was found by a track
+// check over the overlay window and confirmed by plain reads. Overlay
+// variable: read it only while menuOverlay names the Status overlay.
+const STATUS_MENU_ENTRIES = [
+  {
+    name: 'statusMember',
+    address: 0x801d1e1c,
+    type: 's8',
+    meaning: 'Status screen member: the party slot (0-2) whose values the screen shows. R1 moves to the next member, L1 to the previous (wrapping from slot 0 to 2). Overlay variable: meaningless unless menuOverlay names the Status overlay. With an empty party slot, whether R1 and L1 skip it is not read',
+    source: 'no source (the Status menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by a track check (#353): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed R1, R1, L1 as 0, 1, 2, 1 (save-boot-43b; Down and Up moved nothing, 43c). Tier 2 (#353, party Cloud, Barret, Tifa): one R1 from slot 0 reads 1 (save-boot-43d, a rerun matches); one L1 from slot 0 reads 2 (43e); the screen opened from party pick 2 reads 2 (43f)',
+    status: 'confirmed',
+    scenario: SC('save-boot-43d-status-r1-next'),
+  },
+];
+
 /**
  * menuOverlay value for the Save screen (#257): enum YamadaOvl, YAMA_SAVEMENU
  * = 10 ("ids 1 to 10 follow the order of the main menu entries"; Save is
@@ -1123,6 +1139,7 @@ export const ADDRESS_TABLE = makeTable(EXE_USA_SHA1, [
   ...EQUIP_MENU_ENTRIES,
   ...MATERIA_MENU_ENTRIES,
   ...MAGIC_MENU_ENTRIES,
+  ...STATUS_MENU_ENTRIES,
   ...MENU_OVERLAY_ENTRIES,
   ...SAVE_MENU_ENTRIES,
   ...FIELD_ENTRIES,

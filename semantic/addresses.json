@@ -1096,6 +1096,16 @@
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
+        "name": "statusMember",
+        "address": 2149391900,
+        "type": "s8",
+        "meaning": "Status screen member: the party slot (0-2) whose values the screen shows. R1 moves to the next member, L1 to the previous (wrapping from slot 0 to 2). Overlay variable: meaningless unless menuOverlay names the Status overlay. With an empty party slot, whether R1 and L1 skip it is not read",
+        "source": "no source (the Status menu overlay is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by a track check (#353): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed R1, R1, L1 as 0, 1, 2, 1 (save-boot-43b; Down and Up moved nothing, 43c). Tier 2 (#353, party Cloud, Barret, Tifa): one R1 from slot 0 reads 1 (save-boot-43d, a rerun matches); one L1 from slot 0 reads 2 (43e); the screen opened from party pick 2 reads 2 (43f)",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-43d-status-r1-next.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
         "name": "menuOverlay",
         "address": 2147888596,
         "type": "u32",

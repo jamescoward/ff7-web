@@ -116,7 +116,9 @@ describe('address table', () => {
       // #328
       'windowEntity', 'fieldScriptPc', 'fieldScripts',
       // #351
-      'magicCategoryCursor', 'magicTargetCursor', 'magicSpellColumn', 'magicSpellRow', 'magicSpellOffset'];
+      'magicCategoryCursor', 'magicTargetCursor', 'magicSpellColumn', 'magicSpellRow', 'magicSpellOffset',
+      // #353 (added to the table by #354)
+      'statusMember'];
     const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
     const tier2 = (file) => {
       const doc = JSON.parse(readFileSync(path.join(root, file), 'utf8'));

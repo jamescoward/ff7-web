@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { CHARACTER_RECORDS } from '../../../semantic/addresses.js';
+import { ADDRESS_TABLE, CHARACTER_RECORDS, MENU_OVERLAY_LIMIT } from '../../../semantic/addresses.js';
 import {
   LIMIT_ROW, MEMORY, ORDER_GAP, ORDER_ROW, ORDER_TOGGLE, ORDER_TOGGLE_TWICE, OVERLAY_LIMIT_CLAIM, OVERLAY_ORDER_CLAIM,
   ROW_BACK, ROW_FRONT, orderLimitScenarios, rowAddress,
@@ -82,6 +82,18 @@ describe('#355 order and limit scenarios', () => {
     assert.ok(twice.input.some((x) => x.mark === `o${ORDER_TOGGLE}`));
     assert.ok(twice.assert.some((a) => a.change?.mem === 'row_c' && a.change.is === 'changed' && a.change.since === `o${ORDER_TOGGLE}`));
     assert.ok(twice.assert.some((a) => a.change?.mem === 'row_c' && a.change.is === 'unchanged' && a.change.since === 'o0'));
+  });
+
+  test('semantic/ holds what attempt 1 confirmed: overlay 7 (44a) and characterRow (44b)', () => {
+    assert.equal(MENU_OVERLAY_LIMIT, OVERLAY_LIMIT_CLAIM);
+    const ovl = ADDRESS_TABLE.entries.find((e) => e.name === 'menuOverlay');
+    assert.equal(ovl.values[7], 'limit');
+    assert.match(ovl.confirmedValues[7], /save-boot-44a-limit-screen-open/);
+    assert.equal(ovl.confirmedValues[OVERLAY_ORDER_CLAIM], undefined, 'Order asks for no overlay');
+    const row = ADDRESS_TABLE.entries.find((e) => e.name === 'characterRow');
+    assert.equal(row.address, rowAddress(0));
+    assert.equal(row.status, 'confirmed');
+    assert.match(row.scenario, /save-boot-44b-order-row-toggle/);
   });
 
   test('no metric reports the row bytes raw', () => {

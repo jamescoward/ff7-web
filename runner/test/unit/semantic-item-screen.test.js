@@ -91,7 +91,8 @@ describe('itemScreen reader', () => {
     assert.equal((await setup({ table: ADDRESS_TABLE }).s.itemScreen()).value.page, 'list');
     const back = await setup({ table: ADDRESS_TABLE, overlay: 0, screen: 0 }).s.itemScreen();
     assert.deepEqual(back, { value: NONE, confirmed: true, reason: 'not the Item screen' });
-    const unknown = await setup({ table: ADDRESS_TABLE, overlay: 7 }).s.itemScreen();
+    // 6 has no Tier 2 reading (the Order row asks for no overlay, #355); 7 was the example until #355 confirmed it (Limit).
+    const unknown = await setup({ table: ADDRESS_TABLE, overlay: 6 }).s.itemScreen();
     assert.deepEqual(unknown, { value: NONE, confirmed: false });
   });
 

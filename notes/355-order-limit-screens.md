@@ -17,4 +17,22 @@ This follows #348 (`notes/348-magic-screen.md`) and #353 (`notes/353-status-scre
 The row bytes are compared inside the run and never reported raw. Only frame counts, overlay ids, `partyPick`, change signs, pass/fail and match counts leave the run.
 
 ## Results
-Pending.
+### Attempt 1: `1fd9e36`, tier2 check 153431356801 (168 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 44a limit-screen-open | row_wait 1, ovl_wait 61, menu_ovl 7, menu_prev 0, pick 0, game_state 5, match 1, load_done 371 |
+| 44b order-row-toggle | row_wait 1, menu_ovl 0, menu_prev 0, pick 0, c_sign -1, c_valid 1, match 1, load_done 371 |
+| 44c order-row-toggle-back | menu_ovl 0, pick 0, back_sign 1, end_sign 0, load_done 371 |
+
+What this shows:
+- **`menuOverlay` value 7 is the Limit screen.** It is asked for at the second Circle (`ovl_wait` 61), so a party pick comes first, as for Magic, Materia, Equip and Status. This matches the decomp's enum order (`YAMA_LIMTMENU`). The savemap sample is unchanged and a rerun matches.
+- **Order loads no overlay.** `menuOverlay` and the id before it stay 0 through the Order screen, so the enum's `YAMA_CHNGMENU` (6) is not asked for by Order; 6 stays unread.
+- **Three Circles from the Order row move Cloud from the front row to the back.** His order byte (record 0 + 0x20) fell (`c_sign` -1) to a value in 0xFE–0xFF, so it went 0xFF → 0xFE; Barret's and Tifa's bytes, the party, HP, MP, an inventory slot and Cloud's gear are unchanged; a rerun matches. The first Circle enters the party column, the second picks Cloud (`partyPick` reads 0 throughout), the third, on the same member, toggles his row.
+- **Two more Circles move him back** (44c: it rose since `o3` and ends equal to its value at `o0`).
+
+### Attempt 2: promote to `semantic/` (determinism run)
+`semantic/addresses.js` gains `MENU_OVERLAY_LIMIT = 7`, `values[7] = 'limit'`, `confirmedValues[7]` = save-boot-44a, and the entry `characterRow` (record + 0x20, stride 0x84, 9 records; confirmed by 44b). Synced to `web/js/semantic/`; `addresses.json` regenerated. Two tests used 7 or the unconfirmed list as examples: `semantic-item-screen.test.js` now uses 6 as its unconfirmed overlay, and `semantic.test.js` lists `characterRow` as confirmed. `semantic-equip-screen.test.js` adds 7 to its "closed, confirmed" overlays. The scenarios are unchanged, so the next Tier 2 run is the determinism run.
+
+## Follow-ups
+- A native Order panel (front/back row per member, swap two members): a swap (Circle on two different members) is not read yet; `partyPick` did not move during the toggle, so the Order cursor is not that byte.
+- A native Limit panel: the Limit overlay's cursors and the learned-limit bits (`SavePartyMember.limit_learn`, +0x22) are unread.

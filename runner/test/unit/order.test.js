@@ -14,7 +14,7 @@ import { MEMORY as ORDER_LIMIT_MEMORY } from './order-limit-scenarios.js';
 import { SCENARIO_DIR, serialise } from './planner-scenarios.js';
 import { loadScenario } from '../../scenario.js';
 
-const [cursor, toggle, swap, picked] = orderScenarios();
+const [cursor, toggle, swap, picked, sequence] = orderScenarios();
 const pressesAfter = (s, mark) => s.input.slice(s.input.findIndex((x) => x.mark === mark)).filter((x) => x.buttons).map((x) => x.buttons[0]);
 const byName = (name) => ADDRESS_TABLE.entries.find((e) => e.name === name);
 
@@ -71,6 +71,19 @@ describe('#376 order scenarios', () => {
     assert.deepEqual(pressesAfter(swap, 'o0'), ['circle', 'circle', 'down', 'circle']);
     SWAPPED.forEach((id, i) => assert.ok(swap.assert.some((a) => a.expect?.mem === `slot${i}` && a.expect.equals === id), `slot${i}`));
     assert.ok(!swap.assert.some((a) => a.change?.mem?.startsWith('slot')), 'the slots are not checked unchanged');
+    // Attempt 1: per-slot HP and MP move with the members, so they are not checked unchanged.
+    for (const m of ['hp0', 'hp1', 'mp0']) assert.ok(!swap.assert.some((a) => a.change?.mem === m), m);
+    assert.ok(swap.assert.some((a) => a.compare?.mem === 'hp0' && a.compare.with === 'hp1' && a.compare.is === 'less' && a.metric === 'hp_sign'));
+    for (const m of ['hp2', 'inv0', 'weapon0', 'wmat0']) assert.ok(swap.assert.some((a) => a.change?.mem === m && a.change.is === 'unchanged'), m);
+  });
+
+  test('45e reads t2row after each of the first four presses (0, 1, 2, 1), then Down, Down for the wrap', () => {
+    assert.deepEqual(pressesAfter(sequence, 'o0'), ['circle', 'down', 'down', 'up', 'down', 'down']);
+    const reads = sequence.input.filter((x) => x.wait?.until?.mem === 't2row');
+    assert.deepEqual(reads.map((x) => x.wait.until.equals), [...CURSOR_VALUES]);
+    for (const r of reads) assert.equal(r.wait.timeout, 1);
+    assert.ok(sequence.metrics.includes('t2row'));
+    assert.ok(sequence.assert.some((a) => a.sameState === 'rerun'));
   });
 
   test('45d stops before the second Circle and commits nothing', () => {

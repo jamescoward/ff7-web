@@ -115,7 +115,7 @@
     }
   },
   "name": "save-boot-45c-order-swap",
-  "description": "#376 (a swap): Load harness/saves/disc1-md1stin-magic-party.json (party Cloud, Barret, Tifa), open the field menu (as save-boot-22a), plan the main-menu cursor 0 to 5 (Order; semantic/menu-panel.js), wait 60 frames, mark o0, then circle, circle, down, circle, each followed by 60 frames and a mark (o1-o4): enter the party column, pick Cloud (slot 0), Down, Circle on Barret (slot 1). Hypothesis: Cloud and Barret swap places, so the party slots read 1, 0, 2 (they read 0, 1, 2 before). Checks: slot0 1, slot1 0, slot2 2; no row byte changed since o0; HP, MP, inventory and Cloud's gear unchanged since o0; still in the menu in field 116. Reports the three slots, pick and t2row raw (small ids and cursor values). A rerun matches (match).",
+  "description": "#376 (a swap): Load harness/saves/disc1-md1stin-magic-party.json (party Cloud, Barret, Tifa), open the field menu (as save-boot-22a), plan the main-menu cursor 0 to 5 (Order; semantic/menu-panel.js), wait 60 frames, mark o0, then circle, circle, down, circle, each followed by 60 frames and a mark (o1-o4): enter the party column, pick Cloud (slot 0), Down, Circle on Barret (slot 1). Cloud and Barret swap places, so the party slots read 1, 0, 2 (they read 0, 1, 2 before). Attempt 1 (40d5362) read the slots swapped but failed its own check that HP and MP were unchanged: partyHp0-2 and partyMp0 are per party slot (g_ActiveCharacters), so they move with the members. Checks: slot0 1, slot1 0, slot2 2; slot 0's HP now below slot 1's (hp_sign -1: Barret's 100 against Cloud's 200 in the save) and slot 2's unchanged; no row byte changed since o0; the inventory slot and Cloud's gear (per character record) unchanged since o0; still in the menu in field 116. Reports the three slots, pick and t2row raw (small ids and cursor values). A rerun matches (match).",
   "input": [
     {
       "wait": {
@@ -365,6 +365,14 @@
       }
     },
     {
+      "compare": {
+        "mem": "hp0",
+        "with": "hp1",
+        "is": "less"
+      },
+      "metric": "hp_sign"
+    },
+    {
       "change": {
         "mem": "row_c",
         "is": "unchanged",
@@ -399,28 +407,7 @@
     },
     {
       "change": {
-        "mem": "hp0",
-        "is": "unchanged",
-        "since": "o0"
-      }
-    },
-    {
-      "change": {
-        "mem": "hp1",
-        "is": "unchanged",
-        "since": "o0"
-      }
-    },
-    {
-      "change": {
         "mem": "hp2",
-        "is": "unchanged",
-        "since": "o0"
-      }
-    },
-    {
-      "change": {
-        "mem": "mp0",
         "is": "unchanged",
         "since": "o0"
       }
@@ -456,6 +443,7 @@
     "slot0",
     "slot1",
     "slot2",
+    "hp_sign",
     "pick",
     "t2row",
     "match"

@@ -64,6 +64,8 @@ export const MEMORY = {
 const PRESS = (button) => ({ buttons: [button], frames: 4 });
 const SAVEMAP_SAMPLE = ['slot0', 'slot1', 'slot2', 'hp0', 'hp1', 'hp2', 'mp0', 'inv0', 'weapon0', 'wmat0'];
 const ROWS = ['row_c', 'row_b', 'row_t'];
+/** What a swap must leave alone: slot 2's HP, and values kept per character record (inventory, Cloud's gear). */
+const RECORD_SAMPLE = ['hp2', 'inv0', 'weapon0', 'wmat0'];
 const unchangedSince = (mark, names) => names.map((mem) => ({ change: { mem, is: 'unchanged', since: mark } }));
 const inMenu = [{ expect: { mem: 'game_state', equals: 5 } }, { expect: { mem: 'map_cur', equals: 116 } }];
 
@@ -114,18 +116,19 @@ export function orderScenarios() {
   const swap = {
     ...base,
     name: 'save-boot-45c-order-swap',
-    description: `#376 (a swap): ${opening}, ${pressNote(swapButtons)}: enter the party column, pick Cloud (slot 0), Down, Circle on Barret (slot 1). Hypothesis: Cloud and Barret swap places, so the party slots read ${SWAPPED.join(', ')} (they read ${PARTY.join(', ')} before). Checks: slot0 ${SWAPPED[0]}, slot1 ${SWAPPED[1]}, slot2 ${SWAPPED[2]}; no row byte changed since o0; HP, MP, inventory and Cloud's gear unchanged since o0; still in the menu in field 116. Reports the three slots, pick and t2row raw (small ids and cursor values). A rerun matches (match).`,
+    description: `#376 (a swap): ${opening}, ${pressNote(swapButtons)}: enter the party column, pick Cloud (slot 0), Down, Circle on Barret (slot 1). Cloud and Barret swap places, so the party slots read ${SWAPPED.join(', ')} (they read ${PARTY.join(', ')} before). Attempt 1 (40d5362) read the slots swapped but failed its own check that HP and MP were unchanged: partyHp0-2 and partyMp0 are per party slot (g_ActiveCharacters), so they move with the members. Checks: slot0 ${SWAPPED[0]}, slot1 ${SWAPPED[1]}, slot2 ${SWAPPED[2]}; slot 0's HP now below slot 1's (hp_sign -1: Barret's 100 against Cloud's 200 in the save) and slot 2's unchanged; no row byte changed since o0; the inventory slot and Cloud's gear (per character record) unchanged since o0; still in the menu in field 116. Reports the three slots, pick and t2row raw (small ids and cursor values). A rerun matches (match).`,
     input: [...toOrder(undefined), ...steps(swapButtons), { wait: { frames: 120 } }],
     assert: [
       { expect: { mem: 'slot0', equals: SWAPPED[0] } },
       { expect: { mem: 'slot1', equals: SWAPPED[1] } },
       { expect: { mem: 'slot2', equals: SWAPPED[2] } },
+      { compare: { mem: 'hp0', with: 'hp1', is: 'less' }, metric: 'hp_sign' },
       ...unchangedSince('o0', ROWS),
       ...inMenu,
-      ...unchangedSince('o0', SAVEMAP_SAMPLE.filter((m) => !m.startsWith('slot'))),
+      ...unchangedSince('o0', RECORD_SAMPLE),
       { sameState: 'rerun', metric: 'match' },
     ],
-    metrics: ['load_done', 'slot0', 'slot1', 'slot2', 'pick', 't2row', 'match'],
+    metrics: ['load_done', 'slot0', 'slot1', 'slot2', 'hp_sign', 'pick', 't2row', 'match'],
   };
 
   const pickedButtons = ['circle', 'circle', 'down'];
@@ -141,7 +144,27 @@ export function orderScenarios() {
     ],
     metrics: ['load_done', 'pick', 't2row', 'row0', 'game_state'],
   };
-  return [cursor, toggle, swap, picked];
+  const seqButtons = ['circle', ...CURSOR_PRESSES, 'down', 'down'];
+  const seqSteps = seqButtons.map((b, i) => [
+    PRESS(b),
+    { wait: { frames: ORDER_GAP } },
+    ...(i < CURSOR_VALUES.length ? [{ wait: { until: { mem: 't2row', equals: CURSOR_VALUES[i] }, timeout: 1 } }] : []),
+    { mark: `o${i + 1}` },
+  ]).flat();
+  const sequence = {
+    ...base,
+    name: 'save-boot-45e-order-cursor-sequence',
+    description: `#376 (Order cursor, attempt 2): table 2's row read after every press. Attempt 1 read t2row 1 at the end of Circle, Down, Down, Up (45a) and after Circle, Circle, Down (45d), with partyPick 0 both times. ${opening}, ${pressNote(seqButtons)}. After each of the first four presses, a one-frame wait checks t2row reads ${CURSOR_VALUES.join(', ')} (enter on slot 0, Down, Down, Up; the scenario fails at the first that does not). Then Down, Down from slot 1: t2row is reported raw at the end (0: Down wraps from the last slot to the first; 2: it stops at the last). Checks: no row byte and the savemap sample unchanged since o0; still in the menu in field 116. A rerun matches (match).`,
+    input: [...toOrder(undefined), ...seqSteps, { wait: { frames: 60 } }],
+    assert: [
+      ...unchangedSince('o0', ROWS),
+      ...inMenu,
+      ...unchangedSince('o0', SAVEMAP_SAMPLE),
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 't2row', 'pick', 'row0', 'match'],
+  };
+  return [cursor, toggle, swap, picked, sequence];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

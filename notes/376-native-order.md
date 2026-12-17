@@ -19,4 +19,20 @@ No overlay id marks the Order screen, and the main menu (`SysMenuShow`) is not d
 Only frame counts, small cursor values, party slot ids (0-2), change signs, match counts and addresses leave the run.
 
 ## Results
-(pending: first Tier 2 run)
+### Attempt 1: `40d5362`, tier2 check 154060547604 (171 pass, 1 fail)
+| scenario | status | metrics |
+|---|---|---|
+| 45a order-cursor | pass | pick 0, t2row 1, row0 5, trk_n 0, match 1, load_done 371 |
+| 45b order-row-toggle-barret | pass | b_sign -1, b_valid 1, pick 0, t2row 1, match 1 |
+| 45c order-swap | **fail** | slot0 1, slot1 0, slot2 2, pick 0, t2row 1, match 1 |
+| 45d order-picked-cursor | pass | pick 0, t2row 1, row0 5, game_state 5 |
+
+What this shows:
+- **The Order cursor is table 2's row, not `partyPick`.** After Circle, Down, Down, Up `t2row` reads 1 and `pick` 0 (45a); after Circle, Circle (pick Cloud), Down, `t2row` reads 1 (45d), so the same byte moves after a pick. `menuCursor` stays 5 (Order) throughout. Nothing in the overlay window followed 0, 1, 2, 1 (no overlay is loaded). The intermediate values are read in attempt 2 (45e).
+- **A second member's row toggles:** Circle, Down, Circle, Circle moved Barret (record 1) from the front row to the back (`b_sign` -1, a valid row value); Cloud's and Tifa's bytes and the savemap sample are unchanged; a rerun matches. `characterRow` now holds for records 0 and 1.
+- **Circle on a different member swaps them:** the slots read 1, 0, 2. The scenario failed on its own check that HP and MP stayed unchanged: `partyHp0`-`2` and `partyMp0` are per party slot (`g_ActiveCharacters`), so they move with the members. That check was wrong, not the swap; attempt 2 checks that slot 0's HP is now below slot 1's instead (Barret 100, Cloud 200 in the save).
+
+### Attempt 2: per-press reads and a corrected swap check
+- `save-boot-45c-order-swap`: the same input; checks slots 1, 0, 2, `hp0 < hp1` (`hp_sign`), slot 2's HP, the inventory slot and Cloud's gear unchanged, no row byte changed, rerun.
+- `save-boot-45e-order-cursor-sequence`: Circle, Down, Down, Up with a one-frame check that `t2row` reads 0, 1, 2, 1 after each, then Down, Down, reporting `t2row` raw (0 = wraps, 2 = stops).
+45a, 45b and 45d are unchanged, so their metrics double as the determinism run.

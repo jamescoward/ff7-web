@@ -8,14 +8,14 @@ import path from 'node:path';
 
 import { CHARACTER_RECORDS, MENU_OVERLAY_LIMIT } from '../../../semantic/addresses.js';
 import {
-  BAR_OFFSET, LAYOUTS, LEARN_OFFSET, LEVEL_OFFSET, LIMIT_ROW, MEMORY, NEW_GAME_LEARN, NEW_GAME_LEVEL, SELECT_CIRCLES, STEPS,
+  BAR_OFFSET, COMMAND_CANDIDATE, COMMAND_STEPS, LAYOUTS, LEARN_OFFSET, LEVEL_OFFSET, LIMIT_ROW, MEMORY, NEW_GAME_LEARN, NEW_GAME_LEVEL, SELECT_CIRCLES, STEPS,
   limitScenarios, recordAddress,
 } from './limit-scenarios.js';
 import { MEMORY as STATUS_MEMORY, OVERLAY_RANGE } from './status-scenarios.js';
 import { SCENARIO_DIR, serialise } from './planner-scenarios.js';
 import { loadScenario } from '../../scenario.js';
 
-const [vertical, horizontal, entries, select] = limitScenarios();
+const [vertical, horizontal, entries, select, accept, entry0, entry1] = limitScenarios();
 const pressesAfter = (s, mark) => s.input.slice(s.input.findIndex((x) => x.mark === mark)).filter((x) => x.buttons).map((x) => x.buttons[0]);
 
 describe('#377 limit screen scenarios', () => {
@@ -87,5 +87,25 @@ describe('#377 limit screen scenarios', () => {
     }
     assert.ok(select.metrics.includes('menu_ovl'));
     assert.ok(select.assert.some((a) => a.sameState === 'rerun'));
+  });
+
+  test('47a reads the candidate after each press: 0, then Right 1, Right 0 (wrap), Left 1 (wrap), Left 0', () => {
+    assert.equal(Number(MEMORY.cmd.addr), COMMAND_CANDIDATE);
+    assert.deepEqual(COMMAND_STEPS.map(([, v]) => v), [1, 0, 1, 0]);
+    const waits = accept.input.filter((x) => x.wait?.until?.mem === 'cmd');
+    assert.deepEqual(waits.map((x) => x.wait.until.equals), [0, 1, 0, 1, 0]);
+    assert.deepEqual(waits.map((x) => x.metric), ['w0', 'w_r1', 'w_r0', 'w_l1', 'w_l0']);
+    assert.deepEqual(accept.input.filter((x) => x.buttons && accept.input.indexOf(x) > accept.input.indexOf(waits[0])).map((x) => x.buttons[0]), COMMAND_STEPS.map(([b]) => b));
+    assert.ok(accept.assert.some((a) => a.sameState === 'rerun' && a.metric === 'match'));
+  });
+
+  test('47b and 47c open entry 0 or 1 with Circle and search Down, Down, Up, Up', () => {
+    for (const [s, p, pre] of [[entry0, 'e', ['circle']], [entry1, 'f', ['right', 'circle']]]) {
+      const start = s.input.findIndex((x) => x.wait?.until?.mem === 'cmd');
+      const mark = s.input.findIndex((x) => x.mark === `${p}0`);
+      assert.deepEqual(s.input.slice(start, mark).filter((x) => x.buttons).map((x) => x.buttons[0]), pre, s.name);
+      assert.deepEqual(pressesAfter(s, `${p}0`), STEPS.vertical, s.name);
+      assert.equal(s.assert.filter((a) => a.track?.mayMiss).length, Object.keys(LAYOUTS).length, s.name);
+    }
   });
 });

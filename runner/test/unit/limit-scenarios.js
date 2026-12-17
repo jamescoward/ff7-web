@@ -62,6 +62,16 @@ export const LAYOUTS = Object.freeze({ line: [0, 1, 2, 1, 0], stop2: [0, 1, 1, 0
 /** 46d: Circles on the opening cursor, each followed by this many frames and a mark. */
 export const SELECT_CIRCLES = 2;
 export const SELECT_GAP = 60;
+/**
+ * Attempt 1 result (tier2 on 988992c, check 154317400858): the only byte any
+ * search found, by 46b's wrap2 search (Right, Right, Left, Left read 0, 1, 0,
+ * 1, 0); 46a's Down and Up moved no byte through any searched sequence. So
+ * the opening cursor is a row of two entries that wraps. If it is a
+ * MenuTable's column (+0x0A, #216, #351), the table starts at 0x801D236E.
+ */
+export const COMMAND_CANDIDATE = 0x801d2378;
+/** 47a: the pad steps and the value read after each (two entries, wrapping). */
+export const COMMAND_STEPS = Object.freeze([['right', 1], ['right', 0], ['left', 1], ['left', 0]]);
 
 const pick = (...names) => Object.fromEntries(names.map((n) => [n, STATUS_MEMORY[n]]));
 const WHO = [['c', 0, 'Cloud'], ['b', 1, 'Barret'], ['t', 2, 'Tifa']];
@@ -81,6 +91,11 @@ export const MEMORY = {
     addr: hex(recordAddress(0, BAR_OFFSET)),
     type: 'u8',
     description: "Character record 0 (Cloud) limit bar (runner/savegen/layout.js `limit`, +0x0F; 0 in the save). Compared inside the run only.",
+  },
+  cmd: {
+    addr: hex(COMMAND_CANDIDATE),
+    type: 'u8',
+    description: 'Limit screen opening cursor (candidate, #377 46b): the only byte that followed Right, Right, Left, Left as 0, 1, 0, 1, 0. In the Limit overlay; meaningful only while menuOverlay reads 7.',
   },
 };
 
@@ -159,7 +174,51 @@ export function limitScenarios() {
     metrics: ['load_done', 'ovl_wait', 'lv_s', 'ln_s', 'bar_s', 'menu_ovl', 'game_state', 'match'],
   };
 
-  return [track('a', 'vertical', 'v'), track('b', 'horizontal', 'h'), entries, select];
+  const until = (mem, equals, metric, timeout = SETTLE) => ({ wait: { until: { mem, equals }, timeout }, ...(metric ? { metric } : {}) });
+  const GAP = { wait: { frames: 10 } };
+  const accept = {
+    ...base,
+    name: 'save-boot-47a-limit-command-cursor',
+    description: `#377 (acceptance 1, 3): the candidate ${hex(COMMAND_CANDIDATE)} follows the pad. ${opening} The candidate reads 0 (w0); then ${COMMAND_STEPS.map(([b, v]) => `${b} (${v})`).join(', ')}, each a 4-frame press, a wait of at most ${SETTLE} frames for the value (w_r1, w_r0, w_l1, w_l0: frames, 0 = never), then 10 frames. Checks: still on overlay ${MENU_OVERLAY_LIMIT} in the menu; Cloud's limit level and learned bits and the savemap sample unchanged since before-open; a rerun matches (match). Only frame counts and 1/0 leave.`,
+    input: [
+      ...openLimit,
+      until('cmd', 0, 'w0', 1),
+      ...COMMAND_STEPS.flatMap(([b, v], i) => [PRESS(b), until('cmd', v, ['w_r1', 'w_r0', 'w_l1', 'w_l0'][i]), GAP]),
+    ],
+    assert: [
+      { expect: { mem: 'cmd', equals: 0 } },
+      { expect: { mem: 'menu_ovl', equals: MENU_OVERLAY_LIMIT } },
+      { expect: { mem: 'game_state', equals: 5 } },
+      ...unchangedSince('before-open', ['lv_c', 'ln_c']),
+      ...unchangedSince('before-open'),
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'ovl_wait', 'w0', 'w_r1', 'w_r0', 'w_l1', 'w_l0', 'match'],
+  };
+
+  // 47b, 47c: what lies behind each of the two entries. Circle on entry 0
+  // (47b) or, after Right, entry 1 (47c), then Down, Down, Up, Up with the
+  // same layout searches as 46a (a list of levels or limits behind it).
+  const inside = (letter, entry, p) => ({
+    ...base,
+    name: `save-boot-47${letter}-limit-entry${entry}-track`,
+    description: `#377 (diagnostic): candidates for a cursor behind the opening row's entry ${entry}. ${opening}${entry ? ' Right (the candidate reads 1),' : ''} Circle, 60 frames, then mark and Down, Down, Up, Up, each followed by ${SETTLE} frames and a mark (${p}0-${p}4). One search per layout (each may miss): ${layoutsNote} (<k>_n, <k>_a). ${where} ${what}`,
+    input: [
+      ...openLimit,
+      until('cmd', 0, undefined, 1),
+      ...(entry ? [PRESS('right'), until('cmd', 1), GAP] : []),
+      PRESS('circle'), { wait: { frames: SELECT_GAP } },
+      ...stepsWithMarks(p, STEPS.vertical),
+    ],
+    assert: Object.entries(LAYOUTS).map(([k, values]) => ({
+      track: { ...range(), marks: marks(p, values.length), values: [...values], found: [`${p}${k}_a`], mayMiss: true },
+      metric: `${p}${k}_n`,
+      note: `entry ${entry}, ${k}`,
+    })),
+    metrics: ['load_done', 'ovl_wait', ...Object.keys(LAYOUTS).flatMap((k) => [`${p}${k}_n`, `${p}${k}_a`])],
+  });
+
+  return [track('a', 'vertical', 'v'), track('b', 'horizontal', 'h'), entries, select, accept, inside('b', 0, 'e'), inside('c', 1, 'f')];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

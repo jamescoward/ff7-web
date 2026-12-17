@@ -18,7 +18,23 @@ Each opens the Limit screen as 44a does (planned move to row 6, Circle every 60 
 Only frame counts, match counts, addresses, change signs and pass/fail leave the run.
 
 ## Results
-_Pending the Tier 2 run on the first push._
+### Attempt 1, step 1: `988992c`, tier2 check 154317400858 (177 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 46a vertical track | ovl_wait 61; line 0, stop2 0, wrap2 0 matches |
+| 46b horizontal track | ovl_wait 61; line 0, stop2 0; **wrap2 1, 0x801D2378** |
+| 46c savemap entries | lv1_c/b/t 1, ln1_c/b/t 1 (all pass) |
+| 46d select | lv_s 0, ln_s 0, bar_s 0, menu_ovl 7, game_state 5, match 1 |
+
+What this shows:
+- **The opening cursor is a row of two entries that wraps**, moved by Right and Left. The only byte in the overlay window to follow Right, Right, Left, Left as 0, 1, 0, 1, 0 is 0x801D2378. If it is a MenuTable's column (+0x0A), the table starts at 0x801D236E. The labels of the two entries are not read.
+- **Down and Up move no byte** through any searched sequence on the opening screen.
+- **The New Game hypothesis holds for records 0–2:** the limit level (+0x0E) reads 1 and the learned bits (+0x22, u16) read 0x0001, and opening the screen changes neither. This is a check against an expected value, not a read of author-chosen values: the generator cannot write these fields (#384).
+- **Two Circles on entry 0 change nothing in the savemap** (level, learned bits, limit bar, sample) and leave the Limit screen open (overlay 7, game state 5); a rerun matches.
+
+## Attempt 1, step 2: acceptance and the entries' contents
+- `47a-limit-command-cursor` (acceptance 1): the candidate reads 0 on opening, then after each press: Right 1, Right 0 (wrap), Left 1 (wrap), Left 0. Each value is waited for for at most 30 frames (the metric is the frame count). Checks: still on overlay 7; level, learned bits and sample unchanged; a rerun matches.
+- `47b`/`47c-limit-entry<0|1>-track` (diagnostic): Circle on entry 0, or on entry 1 after Right, then Down, Down, Up, Up with 46a's three layout searches. They look for a list (levels or limits) behind each entry.
 
 ## Limits
 - **Acceptance 3 (changing the level by pad) needs a level other than 1 to be learned.** The generator cannot write one. That needs a generator extension: optional `limitLevel` and `limitLearned` per character in `harness/schema/save.schema.json` and `runner/savegen/`, which is a full-class change outside this contract. It is filed as a follow-up.

@@ -122,6 +122,11 @@
       "addr": "0x8009c747",
       "type": "u8",
       "description": "Character record 0 (Cloud) limit bar (runner/savegen/layout.js `limit`, +0x0F; 0 in the save). Compared inside the run only."
+    },
+    "cmd": {
+      "addr": "0x801d2378",
+      "type": "u8",
+      "description": "Limit screen opening cursor (candidate, #377 46b): the only byte that followed Right, Right, Left, Left as 0, 1, 0, 1, 0. In the Limit overlay; meaningful only while menuOverlay reads 7."
     }
   },
   "name": "save-boot-46a-limit-cursor-vertical-track",

@@ -38,3 +38,24 @@ What this shows:
 
 ## Limits
 - **Acceptance 3 (changing the level by pad) needs a level other than 1 to be learned.** The generator cannot write one. That needs a generator extension: optional `limitLevel` and `limitLearned` per character in `harness/schema/save.schema.json` and `runner/savegen/`, which is a full-class change outside this contract. It is filed as a follow-up.
+
+### Attempt 1, step 2: `83feebd`, tier2 check 154348863402 (180 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 47a command cursor | ovl_wait 61, w0 1, w_r1 1, w_r0 1, w_l1 1, w_l0 1, match 1 |
+| 47b entry 0 track | line 0, stop2 0; **wrap2 1, 0x801D2367** |
+| 47c entry 1 track | line 0, stop2 0; **wrap2 1, 0x801D238B** |
+
+46a–46d report metrics identical to `988992c`, field for field (their determinism run).
+
+What this shows:
+- **`limitCommandCursor` (0x801D2378) is confirmed:** it reads 0 on opening, and Right, Right, Left, Left read 1, 0, 1, 0, each on the first frame after the press. A rerun matches.
+- **Behind each entry is a list of two rows that wraps on Down and Up:** 0x801D2367 behind entry 0 and 0x801D238B behind entry 1. Each was found by one search only and is not promoted. With the command byte, they sit like three consecutive MenuTables 0x12 apart: 0x801D235C (row at +0x0B → 0x801D2367), 0x801D236E (column at +0x0A → 0x801D2378) and 0x801D2380 (row at +0x0B → 0x801D238B). That fits the #216, #244 and #351 layouts, but it is a hypothesis. What the two rows are is not read. One guess is level 1's two limits, of which only the first is learned.
+
+## Promoted (`semantic/addresses.js`, synced to `web/js/semantic/`, `addresses.json` regenerated)
+- `limitCommandCursor` (0x801D2378, s8, confirmed by save-boot-47a).
+- `characterLimitLevel` (record + 0x0E, u8, stride 0x84, 9 records) and `characterLimitLearned` (record + 0x22, u16), both confirmed by save-boot-46c. They were checked against the expected New Game values, not author-chosen ones, and the meanings say so. `runner/test/unit/semantic.test.js` adds the three names to its confirmed list.
+
+## Follow-ups
+- #384: the save generator writes the limit level and learned limits, so a level change by pad can be shown (acceptance 3 in full).
+- A native Limit panel: what the two entries and their lists are, then the panel.

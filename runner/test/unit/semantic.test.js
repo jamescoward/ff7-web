@@ -120,7 +120,9 @@ describe('address table', () => {
       // #353 (added to the table by #354)
       'statusMember',
       // #376
-      'orderCursor'];
+      'orderCursor',
+      // #377
+      'limitCommandCursor', 'characterLimitLevel', 'characterLimitLearned'];
     const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
     const tier2 = (file) => {
       const doc = JSON.parse(readFileSync(path.join(root, file), 'utf8'));

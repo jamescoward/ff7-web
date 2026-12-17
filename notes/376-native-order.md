@@ -66,3 +66,14 @@ What this shows:
 ## Tests
 - Tier 1 unit: `order.test.js` (scenario generator), `semantic-order-screen.test.js` (pure module and the `orderScreen()` reader on synthetic memory), `semantic.test.js` (confirmed list gains `orderCursor`).
 - Tier 1 browser: `web/test/native-order-browser.test.js`, a simulated main menu and Order screen as Tier 2 read it: flag off; shown only after Circle on Order; toggles with Down, Circle, Circle and Up, Circle, Circle; a stuck cursor sends no Circle; other input turns taps off until Order is left; Back presses Cross; the classic pad works with the panel up; layout in portrait and landscape (with and without `safe-layout`).
+
+## #381: follow-ups
+Filed from PR #380's review. Generator `runner/test/unit/order-panel-scenarios.js`, checked by `order-panel.test.js`.
+- **`save-boot-45f-order-cursor-wrap`**: Circle, Down, Down, Down from the Order row, each followed by 60 frames and a one-frame check that `orderCursor` (t2row) reads 0, 1, 2, 0. Down from slot 2 is checked directly, not inferred from an end value as in 45e; the final value is also asserted (`wrap`).
+- **`save-boot-45g-order-panel-timing`**: the panel's own timing on Tifa (slot 2, character record 2): Circle (enter), then `orderCursorPlan(0, 2)` with each step checked on t2row, 60 frames (`STEP_MS`), Circle held 6 frames (`PRESS_MS`), 60 frames, Circle held 6 frames, 120 frames. Checks Tifa's row byte changed since the second Circle and reads a row value; Cloud's and Barret's unchanged. Then Back as the panel sends it (Cross held 6 frames), and a Down must move `menuCursor` 5 → 6 within 30 frames (`main_wait`) with t2row unchanged: the focus model's "Cross returns to the main column". The frame counts come from `web/js/native-order.js`, so a change to the panel's timing fails the generator check until the scenario is regenerated.
+- `web/js/native-order.js`: the confirm message uses `orderRowLabel` (no FF7 value in `web/js`).
+- `native-order` is themed under `menu-theme` (`THEMED_PANELS`); its browser suite runs again with the theme on.
+- Not done: a swap action on the panel (45c shows Circle on two members swaps them). Filed as a follow-up.
+
+### Results
+_Pending the `tier2` check on PR #386._

@@ -22,8 +22,8 @@ import { createSemantic } from './semantic/layer.js';
 
 export const MENU_THEME_FLAG = 'menu-theme';
 export const THEME_CLASS = 'ff-window';
-// The panels' root element ids, as in index.html (native-save since #257, native-magic since #352, native-status since #354).
-export const THEMED_PANELS = ['menu-panel', 'battle-panel', 'native-item', 'native-equip', 'native-materia', 'native-save', 'native-magic', 'native-status'];
+// The panels' root element ids, as in index.html (native-save since #257, native-magic since #352, native-status since #354, native-order since #381).
+export const THEMED_PANELS = ['menu-panel', 'battle-panel', 'native-item', 'native-equip', 'native-materia', 'native-save', 'native-magic', 'native-status', 'native-order'];
 
 // The design tokens a test checks for contrast: text colours, and the
 // backgrounds they are drawn on (both gradient stops, a row, a chosen row,

@@ -73,7 +73,17 @@ Filed from PR #380's review. Generator `runner/test/unit/order-panel-scenarios.j
 - **`save-boot-45g-order-panel-timing`**: the panel's own timing on Tifa (slot 2, character record 2): Circle (enter), then `orderCursorPlan(0, 2)` with each step checked on t2row, 60 frames (`STEP_MS`), Circle held 6 frames (`PRESS_MS`), 60 frames, Circle held 6 frames, 120 frames. Checks Tifa's row byte changed since the second Circle and reads a row value; Cloud's and Barret's unchanged. Then Back as the panel sends it (Cross held 6 frames), and a Down must move `menuCursor` 5 → 6 within 30 frames (`main_wait`) with t2row unchanged: the focus model's "Cross returns to the main column". The frame counts come from `web/js/native-order.js`, so a change to the panel's timing fails the generator check until the scenario is regenerated.
 - `web/js/native-order.js`: the confirm message uses `orderRowLabel` (no FF7 value in `web/js`).
 - `native-order` is themed under `menu-theme` (`THEMED_PANELS`); its browser suite runs again with the theme on.
-- Not done: a swap action on the panel (45c shows Circle on two members swaps them). Filed as a follow-up.
+- Not done: a swap action on the panel (45c shows Circle on two members swaps them). Filed as #387.
 
 ### Results
-_Pending the `tier2` check on PR #386._
+`63d5f71`, tier2 check 154661681588 (182 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 45f order-cursor-wrap | wrap 1, t2row 0, pick 0, row0 5, match 1 |
+| 45g order-panel-timing | cur_wait 1, t_sign -1, t_valid 1, main_wait 1, row0 6, match 1 |
+
+What this shows:
+- **The wrap is direct:** Down from slot 2 read 0 on the next frame check (45f passed every one-frame check: 0, 1, 2, 0).
+- **The panel's timing toggles a row:** the planned move to slot 2, then Circle and Circle held 6 frames with 60 frames released before each, moved Tifa (record 2) from the front row to the back (`t_sign` -1, a row value). `characterRow` now holds for records 0, 1 and 2.
+- **Cross returns to the main column:** after the panel's Back (Cross held 6 frames), a Down moved `menuCursor` from 5 to 6 within a frame check and `orderCursor` stayed where it was. This backs `orderFocusAfter`'s party → main on Cross.
+- Each run matches its rerun (`match` 1).

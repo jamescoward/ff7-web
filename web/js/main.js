@@ -19,6 +19,7 @@ import { createItemScreen, ITEM_FLAG } from './native-item.js';
 import { createMagicScreen, MAGIC_FLAG } from './native-magic.js';
 import { createSaveScreen, SAVE_FLAG } from './native-save.js';
 import { createStatusScreen, STATUS_FLAG } from './native-status.js';
+import { createOrderScreen, ORDER_FLAG } from './native-order.js';
 import { createEquipScreen, EQUIP_FLAG } from './native-equip.js';
 import { createMateriaScreen, MATERIA_FLAG } from './native-materia.js';
 import { createGameNames } from './game-names.js';
@@ -222,6 +223,18 @@ labs.registerFlag(STATUS_FLAG, {
     'Hide shows the picture until Status closes; the classic pad still works while the panel is up (portrait and landscape).',
   ],
 });
+labs.registerFlag(ORDER_FLAG, {
+  label: 'Native Order screen',
+  description: 'When you enter the game\'s Order screen (main menu, Order, Circle), a native panel covers the picture with one row per party member and its battle row (front or back). Tap a member: the game\'s cursor moves there, Circle, Circle switches that member\'s row, and the panel checks the row changed. Back presses Cross; Hide shows the picture again. Using the pad on the Order screen turns the taps off until you move off Order and back.',
+  pr: 380,
+  checklist: [
+    'Main menu, Order, Circle: the panel covers the picture with the party and their rows; Back (or Cross): the picture comes back.',
+    'Do the rows shown (front or back) match the game\'s own Order screen?',
+    'Tap Barret: does the game\'s cursor go to him, does he move to the other row, and does the panel say so?',
+    'Tap him again: back to his first row? Then use the pad\'s Circle on the Order screen: are the taps turned off until you leave Order?',
+    'Hide shows the picture until Order closes; the classic pad still works while the panel is up (portrait and landscape).',
+  ],
+});
 labs.registerFlag(SAVE_FLAG, {
   label: 'Native Save screen',
   description: 'When the game\'s Save screen is open, a native panel covers the picture: the memory card\'s 15 files, each marked used or empty (no names). On the card choice, "Use card 1" presses Circle. Tap a file: the cursor moves there one step at a time, Circle opens the game\'s Yes/No prompt, Circle takes Yes, and the panel reads the card to say "Saved to file N". A used file asks before overwriting. Back presses Cross; Hide shows the picture again.',
@@ -421,6 +434,7 @@ const battlePanel = createBattlePanel({ root: $('battle-panel'), mixer, labs });
 const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names: gameNames.names });
 const magicScreen = createMagicScreen({ root: $('native-magic'), mixer, labs, names: gameNames.names });
 const statusScreen = createStatusScreen({ root: $('native-status'), mixer, labs, names: gameNames.names });
+const orderScreen = createOrderScreen({ root: $('native-order'), mixer, labs });
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
 const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
@@ -526,6 +540,7 @@ const backendReady = createWorkerBackend({
     itemScreen.setGate(gate);
     magicScreen.setGate(gate);
     statusScreen.setGate(gate);
+    orderScreen.setGate(gate);
     equipScreen.setGate(gate);
     materiaScreen.setGate(gate);
     saveScreen.setGate(gate);
@@ -554,6 +569,7 @@ const backendReady = createWorkerBackend({
   itemScreen.setBackend(b);
   magicScreen.setBackend(b);
   statusScreen.setBackend(b);
+  orderScreen.setBackend(b);
   equipScreen.setBackend(b);
   materiaScreen.setBackend(b);
   saveScreen.setBackend(b);
@@ -697,6 +713,7 @@ window.ff7web = {
   itemScreen,
   magicScreen,
   statusScreen,
+  orderScreen,
   equipScreen,
   materiaScreen,
   saveScreen,

@@ -37,6 +37,7 @@ import * as partyGauges from '../../semantic/party-gauges.js';
 import * as planner from '../../semantic/planner.js';
 import * as regions from '../../semantic/regions.js';
 import * as saveScreen from '../../semantic/save-screen.js';
+import * as statusScreen from '../../semantic/status-screen.js';
 import * as walkmesh from '../../semantic/walkmesh.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -63,6 +64,7 @@ export const MODULES = Object.freeze({
   planner,
   regions,
   'save-screen': saveScreen,
+  'status-screen': statusScreen,
   walkmesh,
 });
 

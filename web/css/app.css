@@ -663,6 +663,19 @@ body {
 .nmg-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .nmg-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 
+/* Native Status screen (#354), Labs flag `native-status` (off by default):
+   the same panel as the native Item screen (.native-item; nst- classes): a
+   read-only list of the member's confirmed values (label, value), then Prev,
+   Next and Hide; the panel scrolls, the page does not (js/native-status.js,
+   <html data-native-status-on>). */
+.nst-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.nst-title { font-weight: 600; }
+.nst-lines { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.nst-lines dt { color: var(--muted); }
+.nst-lines dd { margin: 0; overflow-wrap: anywhere; }
+.nst-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.nst-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+
 /* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):
    the same panel as the native Item screen (.native-item; ns- classes mirror
    its ni- ones): 15 file buttons in three columns (used files marked, the
@@ -781,9 +794,9 @@ body {
 .ff-window .btn[data-chosen],
 .ff-window [data-chosen] { background: var(--ffw-row-on); }
 .ff-window .btn[data-cursor] { outline: 2px solid var(--ffw-cursor); outline-offset: -2px; }
-.ff-window .ni-title, .ff-window .ne-title, .ff-window .nm-title, .ff-window .ns-title { color: var(--ffw-accent); }
+.ff-window .ni-title, .ff-window .ne-title, .ff-window .nm-title, .ff-window .ns-title, .ff-window .nst-title { color: var(--ffw-accent); }
 .ff-window .ni-msg, .ff-window .ne-msg, .ff-window .nm-msg, .ff-window .ns-msg,
-.ff-window .ni-page, .ff-window .bp-note { color: var(--ffw-muted); }
+.ff-window .ni-page, .ff-window .bp-note, .ff-window .nst-lines dt { color: var(--ffw-muted); }
 .native-save.ff-window .ns-file[data-used]:not([data-chosen]) { background: var(--ffw-row-used); }
 /* #287 part 2: the player's own window colours (Config). With menu-theme on
    and a confirmed reading, js/menu-theme.js sets data-menu-colors on <html>,

@@ -18,6 +18,7 @@ import { createNamingConfirm, NAMING_FLAG } from './naming-confirm.js';
 import { createItemScreen, ITEM_FLAG } from './native-item.js';
 import { createMagicScreen, MAGIC_FLAG } from './native-magic.js';
 import { createSaveScreen, SAVE_FLAG } from './native-save.js';
+import { createStatusScreen, STATUS_FLAG } from './native-status.js';
 import { createEquipScreen, EQUIP_FLAG } from './native-equip.js';
 import { createMateriaScreen, MATERIA_FLAG } from './native-materia.js';
 import { createGameNames } from './game-names.js';
@@ -207,6 +208,18 @@ labs.registerFlag(MAGIC_FLAG, {
     'Tap the first spell, then a hurt party member: is it cast on that member, and does the panel say "Cast"?',
     'Tap the second spell: does the game\'s cursor land on it before the target page opens? Use the pad on the Magic screen: are the spells greyed out until Magic is reopened?',
     'Hide shows the picture until Magic closes; the classic pad still works while the panel is up (portrait and landscape).',
+  ],
+});
+labs.registerFlag(STATUS_FLAG, {
+  label: 'Native Status screen',
+  description: 'When the game\'s Status screen is open, a read-only native panel covers the picture with the shown member\'s HP and MP (with maxima), limit bar, equipment and materia (numbers unless game names are on). Values not yet proven are left out (level, stats, the other pages). Prev and Next press L1 and R1 to switch member; the panel follows the member the game reports. Hide shows the picture again.',
+  pr: 379,
+  checklist: [
+    'Main menu, Status, Cloud: the panel covers the picture; leave Status: the picture comes back.',
+    'Do HP, MP and the equipment shown match the game\'s own Status screen?',
+    'Next, Next, Prev: does the panel follow the game to the next member and back?',
+    'With game-names on: are the weapon, armor and materia names right?',
+    'Hide shows the picture until Status closes; the classic pad still works while the panel is up (portrait and landscape).',
   ],
 });
 labs.registerFlag(SAVE_FLAG, {
@@ -407,6 +420,7 @@ const namingConfirm = createNamingConfirm({ root: namingRoot, mixer, labs });
 const battlePanel = createBattlePanel({ root: $('battle-panel'), mixer, labs });
 const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names: gameNames.names });
 const magicScreen = createMagicScreen({ root: $('native-magic'), mixer, labs, names: gameNames.names });
+const statusScreen = createStatusScreen({ root: $('native-status'), mixer, labs, names: gameNames.names });
 const equipScreen = createEquipScreen({ root: $('native-equip'), mixer, labs, names: gameNames.names });
 const materiaScreen = createMateriaScreen({ root: $('native-materia'), mixer, labs, names: gameNames.names });
 const saveScreen = createSaveScreen({ root: $('native-save'), mixer, labs, getCard: async () => (backend?.loaded ? backend.getCard() : null) });
@@ -511,6 +525,7 @@ const backendReady = createWorkerBackend({
     battlePanel.setGate(gate);
     itemScreen.setGate(gate);
     magicScreen.setGate(gate);
+    statusScreen.setGate(gate);
     equipScreen.setGate(gate);
     materiaScreen.setGate(gate);
     saveScreen.setGate(gate);
@@ -538,6 +553,7 @@ const backendReady = createWorkerBackend({
   battlePanel.setBackend(b);
   itemScreen.setBackend(b);
   magicScreen.setBackend(b);
+  statusScreen.setBackend(b);
   equipScreen.setBackend(b);
   materiaScreen.setBackend(b);
   saveScreen.setBackend(b);
@@ -680,6 +696,7 @@ window.ff7web = {
   namingConfirm,
   itemScreen,
   magicScreen,
+  statusScreen,
   equipScreen,
   materiaScreen,
   saveScreen,

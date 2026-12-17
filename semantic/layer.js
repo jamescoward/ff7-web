@@ -23,7 +23,7 @@ import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
 import { decodeWindowColors } from './window-colors.js';
 import { sha1HexSync } from './sha1.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MENU_OVERLAY_STATUS, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -815,6 +815,31 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const r = await readStrided(name);
       if (!r.values) return fail(r);
       return { value: r.values, confirmed: true };
+    },
+
+    /**
+     * #354: the Status screen for a native panel. { value: { open, member } }:
+     * open is true while a confirmed menu mode shows the Status overlay
+     * (#353, menuOverlay 5); member is the party slot (0-2) the screen shows
+     * (statusMember, #353 save-boot-43d to 43f), null unless that entry is
+     * confirmed and in range. Overlay variable: read only while open.
+     */
+    async statusScreen() {
+      const none = { open: false, member: null };
+      const g = await read(['gameState']);
+      if (!g.values) return fail(g);
+      if (!(g.confirmed && g.values.gameState === MENU_GAME_STATE)) return { value: none, confirmed: g.confirmed, reason: 'not in menu' };
+      const o = await read(['menuOverlay']);
+      if (!o.values) return fail(o);
+      if (!o.confirmed) return { value: none, confirmed: false };
+      if (o.values.menuOverlay !== MENU_OVERLAY_STATUS) return { value: none, confirmed: true, reason: 'not the Status screen' };
+      const e = entries.get('statusMember');
+      if (!e || e.status !== 'confirmed') return { value: { open: true, member: null }, confirmed: true };
+      const r = await read(['statusMember']);
+      if (!r.values) return fail(r);
+      const v = r.values.statusMember;
+      const member = r.confirmed && Number.isInteger(v) && v >= 0 && v <= 2 ? v : null;
+      return { value: { open: true, member }, confirmed: true };
     },
 
     /**

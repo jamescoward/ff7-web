@@ -1,0 +1,30 @@
+{
+  "_about": "Generated from semantic/order-screen.js by tools/semantic-json/export.js (#317); do not edit. See order-screen.js for the meanings and sources.",
+  "_leftOut": [
+    "orderCursorPlan",
+    "orderFocusAfter",
+    "orderMemberLabel",
+    "orderMembers",
+    "orderRowLabel",
+    "orderToggled"
+  ],
+  "ORDER_FOCUS": {
+    "main": "main",
+    "party": "party",
+    "unknown": "unknown"
+  },
+  "ORDER_ROW": 5,
+  "ORDER_ROW_BACK": 254,
+  "ORDER_ROW_FRONT": 255,
+  "ORDER_SCREEN_ACTIONS": {
+    "enter": {
+      "id": "enter",
+      "button": "circle"
+    },
+    "toggle": [
+      "circle",
+      "circle"
+    ]
+  },
+  "ORDER_SLOTS": 3
+}

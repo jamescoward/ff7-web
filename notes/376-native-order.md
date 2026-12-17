@@ -36,3 +36,22 @@ What this shows:
 - `save-boot-45c-order-swap`: the same input; checks slots 1, 0, 2, `hp0 < hp1` (`hp_sign`), slot 2's HP, the inventory slot and Cloud's gear unchanged, no row byte changed, rerun.
 - `save-boot-45e-order-cursor-sequence`: Circle, Down, Down, Up with a one-frame check that `t2row` reads 0, 1, 2, 1 after each, then Down, Down, reporting `t2row` raw (0 = wraps, 2 = stops).
 45a, 45b and 45d are unchanged, so their metrics double as the determinism run.
+
+### Attempt 2: `ade74bb`, tier2 check 154068678581 (173 pass, 0 fail)
+| scenario | metrics |
+|---|---|
+| 45a order-cursor | pick 0, t2row 1, row0 5, trk_n 0, match 1 (as attempt 1) |
+| 45b order-row-toggle-barret | b_sign -1, b_valid 1, pick 0, t2row 1, match 1 (as attempt 1) |
+| 45c order-swap | slot0 1, slot1 0, slot2 2, hp_sign -1, pick 0, t2row 1, match 1 |
+| 45d order-picked-cursor | pick 0, t2row 1, row0 5 (as attempt 1) |
+| 45e order-cursor-sequence | t2row 0 at the end, pick 0, row0 5, match 1 |
+
+What this shows:
+- **`orderCursor` = `g_PartyMenuTables[2].row` (0x8009A0F7), confirmed.** It read 0, 1, 2, 1 after Circle, Down, Down, Up (each a one-frame check; 45e passed), and Down, Down from slot 1 ended on 0: **the column wraps** (1 → 2 → 0). `partyPick` stays 0 throughout.
+- **The swap is confirmed** (45c): slots 1, 0, 2, slot 0's HP now below slot 1's, the per-record values unchanged, a rerun matches.
+- 45a, 45b and 45d give the same metrics as attempt 1 (determinism).
+
+## Promotion to `semantic/`
+- `semantic/addresses.js`: `orderCursor` (0x8009A0F7, s8, confirmed by 45e); `characterRow`'s source now names 45b and says which records were toggled (0 and 1), as #355's reviewer asked.
+- `semantic/order-screen.js` (+ JSON): `ORDER_ROW`, `ORDER_SCREEN_ACTIONS`, `orderFocusAfter` (the panel's focus model), `orderCursorPlan` (never crosses an end, though the column wraps), `orderMembers`, `orderRowLabel`, `orderToggled`, `orderMemberLabel`.
+- `semantic/layer.js` `orderScreen()`: `{ onOrderRow, cursor, rows }`.

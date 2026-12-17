@@ -893,9 +893,19 @@
         "stride": 132,
         "count": 9,
         "meaning": "battle row of each character record (SavePartyMember.order: 0xFF front row, 0xFE back row), indexed by record (0 Cloud ... 8 Cid). The Order screen toggles it: Circle on the Order row, Circle on a member, Circle on the same member again",
-        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember.order at +0x20, \"0xFF = front row, 0xFE back row\"; Savemap.party at +0x54). Tier 2 (#355, notes/355-order-limit-screens.md): from harness/saves/disc1-md1stin-magic-party.json, the planned move to the main menu's Order row and three Circles 60 frames apart lower record 0's byte (front to back) to a value in 0xFE-0xFF while records 1 and 2, the party, HP, MP, an inventory slot and Cloud's gear are unchanged and menuOverlay stays 0 (save-boot-44b; a rerun matches); two more Circles raise it back to its value before Order (44c). The byte itself never left the run",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember.order at +0x20, \"0xFF = front row, 0xFE back row\"; Savemap.party at +0x54). Tier 2 (#355, notes/355-order-limit-screens.md): from harness/saves/disc1-md1stin-magic-party.json, the planned move to the main menu's Order row and three Circles 60 frames apart lower record 0's byte (front to back) to a value in 0xFE-0xFF while records 1 and 2, the party, HP, MP, an inventory slot and Cloud's gear are unchanged and menuOverlay stays 0 (save-boot-44b; a rerun matches); two more Circles raise it back to its value before Order (44c). Tier 2 (#376): Circle, Down, Circle, Circle lowers record 1's byte (Barret, front to back) while records 0 and 2 are unchanged (save-boot-45b; a rerun matches). Toggled for records 0 and 1 only. The byte itself never left the run",
         "status": "confirmed",
         "scenario": "harness/scenarios/save-boot-44b-order-row-toggle.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "orderCursor",
+        "address": 2148114679,
+        "type": "s8",
+        "meaning": "Order screen party cursor: the party slot (0-2) under the cursor once Circle on the main menu's Order row has entered the party column (the row of g_PartyMenuTables[2]). Down and Up move it and it wraps (Down from slot 2 reads 0); it also moves after a pick. Meaningful only while the party column of the Order screen has the focus, which no read tells; elsewhere it may hold a stale value (#78 read 0 in the main menu)",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) config/symbols.main.us.txt (g_PartyMenuTables at 0x8009A0C8, three tables) and include/game.h (MenuTable, size 0x12, row at +0x0B): table 2's row. Tier 2 (#376, notes/376-native-order.md; harness/saves/disc1-md1stin-magic-party.json, party Cloud, Barret, Tifa): from the Order row, Circle, Down, Down, Up read 0, 1, 2, 1 after each press, and Down, Down more read 0 (save-boot-45e, a rerun matches); partyPick stays 0 throughout (45a); after Circle, Circle (pick Cloud), Down it reads 1 (45d); Circle, Down, Circle, Circle toggles Barret's row (45b)",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-45e-order-cursor-sequence.json",
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {

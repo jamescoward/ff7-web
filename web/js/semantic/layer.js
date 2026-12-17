@@ -21,6 +21,7 @@ import { decodeItem, decodeMateria, ACCESSORY_NONE } from './inventory.js';
 import { fieldUnits, nearbyFrom } from './nearby.js';
 import { BATTLE_LISTS, battleListEntries as battleListEntriesOf, battleListIndex } from './battle-lists.js';
 import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
+import { ORDER_ROW, ORDER_SLOTS } from './order-screen.js';
 import { decodeWindowColors } from './window-colors.js';
 import { sha1HexSync } from './sha1.js';
 import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MENU_OVERLAY_STATUS, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
@@ -840,6 +841,38 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const v = r.values.statusMember;
       const member = r.confirmed && Number.isInteger(v) && v >= 0 && v <= 2 ? v : null;
       return { value: { open: true, member }, confirmed: true };
+    },
+
+    /**
+     * #376: the Order screen. { value: { onOrderRow, cursor, rows } }.
+     * onOrderRow: a confirmed menu mode with no overlay (menuOverlay 0) and
+     * the main-menu cursor on the Order row; no byte says whether the party
+     * column has the focus, so callers follow it (orderFocusAfter). cursor:
+     * orderCursor (party slot 0-2), null when unconfirmed or out of range;
+     * meaningful only while the party column has the focus. rows: the
+     * characterRow value of each character record (0-8), null when that
+     * read is unconfirmed or failed. value.onOrderRow false elsewhere.
+     */
+    async orderScreen() {
+      const none = { onOrderRow: false, cursor: null, rows: null };
+      const g = await read(['gameState']);
+      if (!g.values) return fail(g);
+      if (!(g.confirmed && g.values.gameState === MENU_GAME_STATE)) return { value: none, confirmed: g.confirmed, reason: 'not in menu' };
+      const o = await read(['menuOverlay', 'menuCursor']);
+      if (!o.values) return fail(o);
+      if (!o.confirmed) return { value: none, confirmed: false };
+      if (o.values.menuOverlay !== 0 || o.values.menuCursor !== ORDER_ROW) return { value: none, confirmed: true, reason: 'not on the Order row' };
+      let cursor = null;
+      const c = entries.get('orderCursor');
+      if (c && c.status === 'confirmed') {
+        const r = await read(['orderCursor']);
+        if (!r.values) return fail(r);
+        const v = r.values.orderCursor;
+        cursor = r.confirmed && Number.isInteger(v) && v >= 0 && v < ORDER_SLOTS ? v : null;
+      }
+      const rr = await readStrided('characterRow');
+      const rows = rr.values && rr.confirmed ? rr.values : null;
+      return { value: { onOrderRow: true, cursor, rows }, confirmed: true };
     },
 
     /**

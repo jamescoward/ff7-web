@@ -38,6 +38,7 @@ import * as planner from '../../semantic/planner.js';
 import * as regions from '../../semantic/regions.js';
 import * as saveScreen from '../../semantic/save-screen.js';
 import * as statusScreen from '../../semantic/status-screen.js';
+import * as orderScreen from '../../semantic/order-screen.js';
 import * as walkmesh from '../../semantic/walkmesh.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -65,6 +66,7 @@ export const MODULES = Object.freeze({
   regions,
   'save-screen': saveScreen,
   'status-screen': statusScreen,
+  'order-screen': orderScreen,
   walkmesh,
 });
 

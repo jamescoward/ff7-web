@@ -909,6 +909,40 @@
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
+        "name": "limitCommandCursor",
+        "address": 2149393272,
+        "type": "s8",
+        "meaning": "Limit screen opening cursor: a row of two entries (0 is the entry the screen opens on) moved by Right and Left, wrapping both ways; Down and Up do not move it. Laid out as the column (+0x0A) of a MenuTable at 0x801D236E (hypothesis). What the two entries are is not read. Overlay variable: meaningless unless menuOverlay names the Limit overlay (7)",
+        "source": "no source (LIMTMENU is not decompiled in Xeeynamo/ff7-decomp@33ce78c); found by track checks (#377, notes/377-limit-screen.md): the only byte in the overlay area (0x801D0000 to the end of RAM) that followed Right, Right, Left, Left as 0, 1, 0, 1, 0 (save-boot-46b); Down, Down, Up, Up moved no byte through any searched sequence (46a). Tier 2 (#377): 0 when the Limit screen opens; Right, Right, Left, Left read 1, 0, 1, 0, each on the first frame after the press (save-boot-47a); a rerun matches",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-47a-limit-command-cursor.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "characterLimitLevel",
+        "address": 2148124486,
+        "type": "u8",
+        "stride": 132,
+        "count": 9,
+        "meaning": "limit level of each character record (1-4; SavePartyMember +0x0E), indexed by record. Only the New Game value 1 is read; a change of level is not (#384)",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember; Savemap.party at +0x54); the wiki's \"Character Record\" agrees. Tier 2 (#377, notes/377-limit-screen.md): from harness/saves/disc1-md1stin-magic-party.json, whose generator writes neither field (so the New Game baseline's values), the limit level (+0x0E) reads 1 for records 0, 1 and 2 with the Limit screen open, unchanged since before it opened (save-boot-46c-limit-savemap-entries; a rerun matches), and two Circles on the screen change neither for record 0 (save-boot-46d). Checked against the expected New Game value, not an author-chosen one; the byte itself never left the run",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-46c-limit-savemap-entries.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "characterLimitLearned",
+        "address": 2148124506,
+        "type": "u16",
+        "stride": 132,
+        "count": 9,
+        "meaning": "learned limits of each character record (SavePartyMember.limit_learn, one bit per limit; bit 0 = the first level-1 limit), indexed by record. Only the New Game value 0x0001 is read; which bit is which other limit is not (#384)",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember; Savemap.party at +0x54); the wiki's \"Character Record\" agrees. Tier 2 (#377, notes/377-limit-screen.md): from harness/saves/disc1-md1stin-magic-party.json, whose generator writes neither field (so the New Game baseline's values), the learned bits (+0x22, u16) read 0x0001 for records 0, 1 and 2 with the Limit screen open, unchanged since before it opened (save-boot-46c-limit-savemap-entries; a rerun matches), and two Circles on the screen change neither for record 0 (save-boot-46d). Checked against the expected New Game value, not an author-chosen one; the byte itself never left the run",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-46c-limit-savemap-entries.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
         "name": "characterWeaponMateria",
         "address": 2148124536,
         "type": "u32",

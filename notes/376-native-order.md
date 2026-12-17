@@ -3,7 +3,7 @@
 Follows #355 (`notes/355-order-limit-screens.md`): Order loads no overlay (`menuOverlay` stays 0); from the Order row, Circle enters the party column, Circle picks a member, and Circle on the same member toggles that member's row (`characterRow`, confirmed for record 0 only).
 
 ## Decision (agent default, Trip mode rule 11): the Order-open signal
-No overlay id marks the Order screen, and the main menu (`SysMenuShow`) is not decompiled, so no source names a state byte. The track-check windows (`runner/format2.js`) do not reach the main executable's data, and adding one is outside this issue's paths. The panel therefore tracks the party-column focus as its own state, as the issue allows: it shows while the main menu is open (`gameState` 5, `menuOverlay` 0) with `menuCursor` on the Order row, and it knows the focus only from its own presses. See "Panel" below once written.
+No overlay id marks the Order screen, and the main menu (`SysMenuShow`) is not decompiled, so no source names a state byte. The track-check windows (`runner/format2.js`) do not reach the main executable's data, and adding one is outside this issue's paths. The panel therefore tracks the party-column focus as its own state, as the issue allows: it is on the Order row while the main menu is open (`gameState` 5, `menuOverlay` 0) with `menuCursor` on the Order row, and it follows the focus from the press edges it sees (see "Panel").
 
 ## Sources (facts only, no code copied)
 - Xeeynamo/ff7-decomp @ `33ce78c` (reference only, AGPL): `config/symbols.main.us.txt` names `g_PartyMenuTables` at 0x8009A0C8 (size 0x36, three tables); `include/game.h` `MenuTable` (size 0x12, row at +0x0B). Table 0's row is `menuCursor` (#78), table 1's is `partyPick` (#215); table 2's row (0x8009A0F7) is unread.
@@ -55,3 +55,14 @@ What this shows:
 - `semantic/addresses.js`: `orderCursor` (0x8009A0F7, s8, confirmed by 45e); `characterRow`'s source now names 45b and says which records were toggled (0 and 1), as #355's reviewer asked.
 - `semantic/order-screen.js` (+ JSON): `ORDER_ROW`, `ORDER_SCREEN_ACTIONS`, `orderFocusAfter` (the panel's focus model), `orderCursorPlan` (never crosses an end, though the column wraps), `orderMembers`, `orderRowLabel`, `orderToggled`, `orderMemberLabel`.
 - `semantic/layer.js` `orderScreen()`: `{ onOrderRow, cursor, rows }`.
+
+## Panel (`web/js/native-order.js`, Labs flag `native-order`, off by default)
+- **Focus.** `orderFocusAfter` over the press edges of every other input source (`mixer.onChange`): Circle on the Order row enters the party column, Cross leaves it, directions keep it, anything else (a pad Circle that picks, Triangle, ...) makes it unknown. Whenever `orderScreen()` says the cursor is off the Order row (or the menu is closed, or an overlay is open), the focus is reset to the main column. The panel shows only while the focus is the party column or unknown; when unknown, the member taps are off with "Pad used: move off Order and back to tap".
+- **Toggle.** A member tap reads `orderCursor`, runs `orderCursorPlan` (never crosses an end) through `createPlanExecutor` with the cursor checked every frame, then waits 1 s, presses Circle (pick), waits 1 s, presses Circle (toggle): Tier 2 proved the toggle with 60 frames between presses. It confirms by the member's `characterRow` reading the other row within 8 polls ("Now in the back row"), else "No change seen". A cursor that does not move as planned stops the plan and no Circle is sent. Other input while the panel acts stops it and makes the focus unknown.
+- **Back** presses Cross (to the main column; the panel hides). **Hide** uncovers the picture until the Order row is left.
+- Labels are ids ("Character #1: Back"): the `game-names` tables hold no character names. Only filled party slots are offered.
+- Not done: a swap (Circle on two different members; 45c shows it works), the menu theme (`THEMED_PANELS`), and an empty party slot's effect on the cursor.
+
+## Tests
+- Tier 1 unit: `order.test.js` (scenario generator), `semantic-order-screen.test.js` (pure module and the `orderScreen()` reader on synthetic memory), `semantic.test.js` (confirmed list gains `orderCursor`).
+- Tier 1 browser: `web/test/native-order-browser.test.js`, a simulated main menu and Order screen as Tier 2 read it: flag off; shown only after Circle on Order; toggles with Down, Circle, Circle and Up, Circle, Circle; a stuck cursor sends no Circle; other input turns taps off until Order is left; Back presses Cross; the classic pad works with the panel up; layout in portrait and landscape (with and without `safe-layout`).

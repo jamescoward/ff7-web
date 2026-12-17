@@ -676,6 +676,20 @@ body {
 .nst-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .nst-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 
+/* Native Order screen (#376), Labs flag `native-order` (off by default): the
+   same panel as the native Item screen (.native-item; nor- classes): one row
+   per party member with its battle row, a message line, then Back and Hide
+   (js/native-order.js, <html data-native-order-on>). */
+.nor-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.nor-title { font-weight: 600; }
+.nor-hint, .nor-msg { color: var(--muted); font-size: 13px; }
+.nor-msg { margin: 0; min-height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nor-members { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.nor-member[data-row="Back"] { padding-left: 32px; }
+.nor-member[data-cursor] { outline: 2px solid var(--accent, #6cf); outline-offset: -2px; }
+.nor-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.nor-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
+
 /* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):
    the same panel as the native Item screen (.native-item; ns- classes mirror
    its ni- ones): 15 file buttons in three columns (used files marked, the

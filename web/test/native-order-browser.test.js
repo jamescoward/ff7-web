@@ -40,7 +40,7 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', menuRow = 5 }
     window.sim = sim;
     let seen = 0;
     const onPress = (rising) => {
-    const n = 3;
+      const n = 3;
       if (sim.focus === 'main') {
         if (rising & (1 << 5)) sim.menuRow = (sim.menuRow + 1) % 10;
         if (rising & (1 << 4)) sim.menuRow = (sim.menuRow + 9) % 10;

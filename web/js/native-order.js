@@ -21,7 +21,7 @@
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { createSemantic } from './semantic/layer.js';
-import { ORDER_FOCUS, ORDER_SCREEN_ACTIONS, orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderToggled } from './semantic/order-screen.js';
+import { ORDER_FOCUS, ORDER_SCREEN_ACTIONS, orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderRowLabel, orderToggled } from './semantic/order-screen.js';
 import { createPlanExecutor } from './semantic/planner.js';
 import { PAD } from './pad.js';
 
@@ -196,7 +196,7 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     if (orderToggled(c.before, now)) {
       check = null;
       last = { ok: true, toggled: true, id: c.id };
-      setMsg(`Now in the ${now === 0xfe ? 'back' : 'front'} row`);
+      setMsg(`Now in the ${orderRowLabel(now).toLowerCase()} row`);
     } else if (c.polls >= CONFIRM_POLLS) {
       check = null;
       last = { ok: false, toggled: false, id: c.id, error: { reason: 'no change' } };

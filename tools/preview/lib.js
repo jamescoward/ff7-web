@@ -8,6 +8,7 @@
 //   pr-<n>/           one folder per open PR, removed when the PR closes
 // Nothing else on the branch is touched.
 
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -101,7 +102,36 @@ export function buildSite({ out, webDir, slot, sha = '', repo = '' }) {
     source = 'placeholder';
   }
   writeFileSync(path.join(out, 'preview.json'), `${JSON.stringify({ format: 1, slot, sha, repo, source }, null, 2)}\n`);
+  checkSite(out);
+  if (existsSync(path.join(out, SERVICE_WORKER))) writePrecache(out);
   return checkSite(out);
+}
+
+// Offline support (#388). A site with a service worker at its root gets
+// precache.json: the files the worker may store, and a version that changes
+// whenever any of them changes, so a new deploy replaces the old cache.
+export const SERVICE_WORKER = 'sw.js';
+export const PRECACHE = 'precache.json';
+// Not stored: the worker itself and the list (the browser fetches both from the
+// network), the build description, and test and benchmark pages.
+const PRECACHE_SKIP = (f) => f === SERVICE_WORKER || f === PRECACHE || f === 'preview.json'
+  || f.startsWith('test/') || f.startsWith('bench/') || f.endsWith('.map');
+
+/** The precache list for a built site: { format, version, files }. Files are site-relative. */
+export function precacheList(dir) {
+  const files = listSite(dir).filter((f) => !PRECACHE_SKIP(f));
+  const h = createHash('sha256');
+  for (const f of files) {
+    h.update(f).update('\0').update(createHash('sha256').update(readFileSync(path.join(dir, f))).digest()).update('\0');
+  }
+  return { format: 1, version: h.digest('hex').slice(0, 16), files };
+}
+
+/** Write precache.json into a built site. Returns the list. */
+export function writePrecache(dir) {
+  const list = precacheList(dir);
+  writeFileSync(path.join(dir, PRECACHE), `${JSON.stringify(list, null, 2)}\n`);
+  return list;
 }
 
 function slotInfo(pages, slot) {

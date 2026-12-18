@@ -29,6 +29,7 @@ import { ACCEPT } from './files.js';
 import { createControls } from './controls.js';
 import { createKeyboard } from './keyboard.js';
 import { cardProblem, createCardStore, downloadCard, readCardFile } from './memcard.js';
+import { createOffline, OFFLINE_FLAG } from './offline.js';
 import { createOverlay } from './overlay.js';
 import { createInputMixer } from './pad.js';
 import * as labs from './labs.js';
@@ -127,6 +128,19 @@ labs.registerFlag(WORLD_DRAG_FLAG, {
     'This flag off: the world map shows the classic pad, as before.',
   ],
 });
+labs.registerFlag(OFFLINE_FLAG, {
+  label: 'Offline',
+  description: 'After one visit online, the site (and the emulator) opens with no network. Your disc and saves are already on this device. Switching it off removes the stored copy.',
+  pr: 388,
+  checklist: [
+    'Online, open the page with ?labs=offline (or switch Offline on here) and wait a few seconds.',
+    'Load the disc and boot the game; leave it at the title screen.',
+    'Airplane mode on, then reload: the page opens.',
+    'Load the disc again: the game boots and plays.',
+    'Back online, switch Offline off and reload: the page still works.',
+  ],
+});
+const offline = createOffline(labs);
 labs.registerFlag(HUD_FLAG, {
   label: 'Battle status strip',
   description: 'In battle, large HP, MP, ATB and limit bars for each party slot below the picture (portrait).',
@@ -700,6 +714,7 @@ window.ff7web = {
   mixer,
   overlay,
   labs,
+  offline,
   autoControls,
   borderCrop,
   battleCrop,

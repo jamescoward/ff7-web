@@ -88,11 +88,15 @@ async function setNetwork(context, name, online) {
   if (name === 'chromium') await context.setOffline(!online);
 }
 
+// The page's main module has run (WebKit can resolve reload() before it does).
+const appUp = (page) => until(() => page.evaluate(() => Boolean(window.ff7web)).catch(() => false), { timeout: 20_000, what: 'the app to start' });
+
 async function open(context, slot, query = '') {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${scope(slot)}${query}`);
+  await appUp(page);
   await page.evaluate(() => window.ff7web.offline.ready);
   return { page, errors };
 }
@@ -144,6 +148,7 @@ for (const name of BROWSERS) {
 
           // Online and controlled by the worker: a reload, an off-list request and a blob: URL store nothing.
           await page.reload();
+          await appUp(page);
           await page.evaluate(() => window.ff7web.ready);
           assert.ok(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the reloaded page is controlled');
           await page.evaluate(async () => {
@@ -161,6 +166,7 @@ for (const name of BROWSERS) {
           const errors = [];
           page.on('pageerror', (e) => errors.push(e.message));
           await page.reload();
+          await appUp(page);
           await page.evaluate(() => window.ff7web.ready); // the core loaded with no network
           assert.ok(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the page is served by the worker');
 
@@ -218,6 +224,7 @@ for (const name of BROWSERS) {
         assert.notEqual(v2, v1);
 
         await page.reload();
+        await appUp(page);
         await page.evaluate(() => window.ff7web.offline.ready);
         const fresh = await page.evaluate(async () => (await fetch('css/app.css')).text());
         assert.ok(fresh.includes('deploy-2'), 'online, the page gets the new build at once');
@@ -228,6 +235,7 @@ for (const name of BROWSERS) {
 
         await setNetwork(context, name, false);
         await page.reload();
+        await appUp(page);
         await page.evaluate(() => window.ff7web.offline.ready);
         const offlineCss = await page.evaluate(async () => (await fetch('css/app.css')).text());
         assert.ok(offlineCss.includes('deploy-2'), 'offline, the new build is served');

@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { orderCursorPlan } from '../../../semantic/order-screen.js';
+import { orderCursorPlan, orderSwapPlans } from '../../../semantic/order-screen.js';
 import { PRESS_MS, STEP_MS } from '../../../web/js/native-order.js';
 import { ORDER_ROW } from './order-scenarios.js';
-import { PANEL_HOLD, PANEL_STEP, PANEL_TARGET, WRAP_PRESSES, WRAP_VALUES, orderPanelScenarios } from './order-panel-scenarios.js';
+import { PANEL_HOLD, PANEL_STEP, PANEL_TARGET, SWAP_FIRST, SWAP_SECOND, SWAP_SLOTS, WRAP_PRESSES, WRAP_VALUES, orderPanelScenarios } from './order-panel-scenarios.js';
 import { SCENARIO_DIR, serialise } from './planner-scenarios.js';
 import { loadScenario } from '../../scenario.js';
 
-const [wrap, panel] = orderPanelScenarios();
+const [wrap, panel, swap] = orderPanelScenarios();
 const pressesAfter = (s, mark) => s.input.slice(s.input.findIndex((x) => x.mark === mark)).filter((x) => x.buttons);
 const indexOfMark = (s, mark) => s.input.findIndex((x) => x.mark === mark);
 
@@ -75,6 +75,34 @@ describe('#381 order panel scenarios', () => {
     assert.ok(panel.assert.some((a) => a.change?.mem === 'row_t' && a.change.is === 'changed' && a.change.since === 'p2'));
     assert.ok(panel.assert.some((a) => a.change?.mem === 't2row' && a.change.is === 'unchanged' && a.change.since === 'p3'));
     for (const m of ['row_c', 'row_b']) assert.ok(panel.assert.some((a) => a.change?.mem === m && a.change.is === 'unchanged'), m);
+  });
+
+  test('#387 45h plays the panel swap: planned move to the first, step, Circle, step, planned move to the second, step, Circle', () => {
+    const { toFirst, toSecond } = orderSwapPlans(0, SWAP_FIRST, SWAP_SECOND);
+    assert.ok(toFirst.steps.length > 0 && toSecond.steps.length > 0, 'both moves press something');
+    assert.ok(toSecond.steps.every((s) => s.button === 'up'), 'the move after the pick goes Up (45c only moved Down)');
+    const presses = pressesAfter(swap, 'o0');
+    assert.deepEqual(presses.map((x) => x.buttons[0]), ['circle', ...toFirst.steps.map((s) => s.button), 'circle', ...toSecond.steps.map((s) => s.button), 'circle']);
+    const n1 = toFirst.steps.length;
+    const n2 = toSecond.steps.length;
+    for (const p of [...presses.slice(1, 1 + n1), ...presses.slice(2 + n1, 2 + n1 + n2)]) assert.equal(p.frames, toFirst.timing.hold);
+    for (const p of [presses[1 + n1], presses[2 + n1 + n2]]) assert.equal(p.frames, PANEL_HOLD);
+    // STEP_MS before the pick, between the pick and the second move, and before the swapping Circle.
+    const p1 = indexOfMark(swap, 'p1');
+    assert.equal(swap.input[p1 + 1].wait.frames, PANEL_STEP);
+    assert.deepEqual(swap.input[p1 + 2].buttons, ['circle']);
+    assert.equal(swap.input[p1 + 3].wait.frames, PANEL_STEP);
+    const p3 = indexOfMark(swap, 'p3');
+    assert.equal(swap.input[p3 + 1].wait.frames, PANEL_STEP);
+    assert.deepEqual(swap.input[p3 + 2].buttons, ['circle']);
+    // Every planned step is checked on orderCursor.
+    const checks = swap.input.filter((x) => x.wait?.until?.mem === 't2row' && x.wait.timeout === toFirst.timing.settle);
+    assert.deepEqual(checks.map((x) => x.wait.until.equals), [...toFirst.steps, ...toSecond.steps].map((s) => s.expect));
+    // The slots swap, and no row byte moves.
+    assert.deepEqual([...SWAP_SLOTS], [2, 1, 0]);
+    SWAP_SLOTS.forEach((v, i) => assert.ok(swap.assert.some((a) => a.expect?.mem === `slot${i}` && a.expect.equals === v), `slot${i}`));
+    assert.ok(swap.assert.some((a) => a.compare?.mem === 'hp0' && a.compare.with === 'hp2' && a.compare.is === 'less'));
+    for (const m of ['row_c', 'row_b', 'row_t', 'hp1']) assert.ok(swap.assert.some((a) => a.change?.mem === m && a.change.is === 'unchanged' && a.change.since === 'o0'), m);
   });
 
   test('no metric reports a row byte, an HP, MP, item or gear value raw', () => {

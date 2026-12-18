@@ -30,6 +30,7 @@ let pages;
 let server;
 let origin;
 const requests = []; // every path the server was asked for
+let down = false; // the server drops every connection (no network)
 
 /** Rebuild one slot's site from web/ (fresh preview build). */
 function build(slot) {
@@ -44,6 +45,7 @@ before(async () => {
   server = createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     requests.push(url.pathname + url.search);
+    if (down) { req.socket.destroy(); return; }
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.join(pages, path.normalize(rel));
@@ -75,6 +77,16 @@ const swState = (page) => page.evaluate(async () => ({
 /** Every key in one cache. */
 const cacheKeys = (page, name) => page.evaluate(async (n) => (await (await caches.open(n)).keys()).map((r) => r.url).sort(), name);
 const ownCaches = (state, slot) => state.caches.filter((n) => n.startsWith(`ff7web-offline ${scope(slot)} `));
+
+// "Offline": the server drops every connection (a real network failure, which is
+// what the worker falls back on), and on Chromium the context is also set offline
+// (context.setOffline). WebKit's setOffline makes a reload fail inside Playwright
+// ("WebKit encountered an internal error", CI run on PR #390) before the page's
+// worker is asked, so WebKit gets the dropped connections only.
+async function setNetwork(context, name, online) {
+  down = !online;
+  if (name === 'chromium') await context.setOffline(!online);
+}
 
 async function open(context, slot, query = '') {
   const page = await context.newPage();
@@ -145,7 +157,7 @@ for (const name of BROWSERS) {
           const expected = [...files.map((f) => `${scope('main')}${f}`), `${scope('main')}precache.json?stored`].sort();
           assert.deepEqual(await cacheKeys(page, cacheName), expected, 'the cache holds exactly the listed files (and the stored list)');
 
-          await context.setOffline(true);
+          await setNetwork(context, name, false);
           const errors = [];
           page.on('pageerror', (e) => errors.push(e.message));
           await page.reload();
@@ -174,7 +186,7 @@ for (const name of BROWSERS) {
           assert.deepEqual(extra, [], 'no request off the list');
 
           // Back online, switching the flag off unregisters the worker and deletes its cache.
-          await context.setOffline(false);
+          await setNetwork(context, name, true);
           await page.evaluate(async () => {
             window.ff7web.labs.setFlag('offline', false);
             await window.ff7web.offline.settled();
@@ -182,7 +194,10 @@ for (const name of BROWSERS) {
           const s = await swState(page);
           assert.deepEqual(s.regs, []);
           assert.deepEqual(ownCaches(s, 'main'), []);
-        } finally { await context.close(); }
+        } finally {
+          down = false;
+          await context.close();
+        }
       });
 
     test('a new deploy replaces the old cache, and online loads use the new build', async (t) => {
@@ -208,13 +223,14 @@ for (const name of BROWSERS) {
         const stored = await page.evaluate(async ([n, u]) => (await (await caches.open(n)).match(u)).text(), [name, `${scope('pr-1')}css/app.css`]);
         assert.ok(stored.includes('deploy-2'), 'the new cache holds the new build');
 
-        await context.setOffline(true);
+        await setNetwork(context, name, false);
         await page.reload();
         await page.evaluate(() => window.ff7web.offline.ready);
         const offlineCss = await page.evaluate(async () => (await fetch('css/app.css')).text());
         assert.ok(offlineCss.includes('deploy-2'), 'offline, the new build is served');
-        await context.setOffline(false);
+        await setNetwork(context, name, true);
       } finally {
+        down = false;
         await context.close();
         build('pr-1');
       }

@@ -95,6 +95,18 @@ export const CHARACTER_EQUIPMENT = Object.freeze({
   armor: { offset: 0x1d, type: 'u8', source: 'wiki "Character Record" 0x1D equipped armor; decomp SavePartyMember.armor' },
   accessory: { offset: 0x1e, type: 'u8', source: 'wiki "Character Record" 0x1E equipped accessory; decomp SavePartyMember.accessory' },
 });
+/**
+ * Limit level and learned limits in a character record (#384): the level
+ * (1-4, u8) at +0x0E and the learned-limit bit field (u16, a bit per limit)
+ * at +0x22 (wiki "Character Record" 0x0E current limit level and 0x22 learned
+ * limit skills; decomp include/game.h SavePartyMember, limit_learn). The
+ * game reads both from the record on the Limit screen; the New Game values
+ * for records 0-2 read 1 and 0x0001 in Tier 2 (#377, save-boot-46c).
+ */
+export const CHARACTER_LIMITS = Object.freeze({
+  level: { offset: 0x0e, type: 'u8', source: 'wiki "Character Record" 0x0E limit level; decomp SavePartyMember (+0x0E)' },
+  learned: { offset: 0x22, type: 'u16', source: 'wiki "Character Record" 0x22 learned limits; decomp SavePartyMember.limit_learn' },
+});
 /** Of a record's 16 materia slots, 0-7 are the weapon's and 8-15 the armor's (decomp materia_weapon[8] at +0x40, materia_armor[8] at +0x60). */
 export const CHARACTER_WEAPON_MATERIA_SLOTS = 8;
 

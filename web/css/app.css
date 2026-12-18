@@ -687,7 +687,10 @@ body {
 .nor-members { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .nor-member[data-row="Back"] { padding-left: 32px; }
 .nor-member[data-cursor] { outline: 2px solid var(--accent, #6cf); outline-offset: -2px; }
-.nor-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.nor-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+/* Swap (#387): the first member picked for a swap, and Swap while it is on. */
+.nor-member[data-swap-first] { box-shadow: inset 4px 0 0 var(--accent, #6cf); }
+.nor-swap[aria-pressed="true"] { border-color: var(--accent, #6cf); }
 .nor-nav .btn { text-align: center; background: var(--panel); border: 1px solid #ffffff33; }
 
 /* Native Save screen (#257 part 2), Labs flag `native-save` (off by default):

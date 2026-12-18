@@ -13,6 +13,9 @@
 //     (44b, 45b), not with its own timing (a planned cursor move, 1 s, Circle
 //     held 100 ms, 1 s, Circle), and its focus model (Cross from the party
 //     column returns to the main column) was never run; 45g plays both.
+// #387 adds 45h: the panel's swap (a planned move to the first member,
+// Circle, a planned move to the second, Circle) with its own timing; 45c
+// proved the swap with unplanned 4-frame presses 60 frames apart.
 //
 // Only frame counts, small cursor values, change signs, match counts and
 // addresses leave the run; the row bytes do not. It follows
@@ -22,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { menuPanelPlan } from '../../../semantic/menu-panel.js';
-import { orderCursorPlan } from '../../../semantic/order-screen.js';
+import { orderCursorPlan, orderSwapPlans } from '../../../semantic/order-screen.js';
 import { PRESS_MS, STEP_MS } from '../../../web/js/native-order.js';
 import { SCENARIO_DIR, scriptFromPlan, serialise } from './planner-scenarios.js';
 import { MEMORY, ORDER_ROW, SAVE } from './order-scenarios.js';
@@ -40,6 +43,11 @@ export const WRAP_PRESSES = Object.freeze(['circle', 'down', 'down', 'down']);
 export const WRAP_VALUES = Object.freeze([0, 1, 2, 0]);
 /** 45g: the panel's toggle target, Tifa in party slot 2 (character record 2; 45b toggled record 1). */
 export const PANEL_TARGET = 2;
+/** 45h: the panel's swap, Tifa (slot 2) with Cloud (slot 0): Downs to the first, Ups after the pick (45c only moved Down). */
+export const SWAP_FIRST = 2;
+export const SWAP_SECOND = 0;
+/** The party slots after the swap (character ids; 0, 1, 2 before). */
+export const SWAP_SLOTS = Object.freeze([2, 1, 0]);
 
 const PRESS = (button, frames = 4) => ({ buttons: [button], frames });
 const SAVEMAP_SAMPLE = ['slot0', 'slot1', 'slot2', 'hp0', 'hp1', 'hp2', 'mp0', 'inv0', 'weapon0', 'wmat0'];
@@ -97,7 +105,33 @@ export function orderPanelScenarios() {
     ],
     metrics: ['load_done', 'row_wait', 'cur_wait', 't_sign', 't_valid', 'main_wait', 'row0', 'match'],
   };
-  return [wrap, panel];
+  const swapPlans = orderSwapPlans(0, SWAP_FIRST, SWAP_SECOND);
+  const describePlan = (p, mark) => `${p.steps.map((x) => x.button).join(', ')} held ${p.timing.hold} frames, each checked on t2row within ${p.timing.settle} frames, ${p.timing.gap} frames apart; ${mark}`;
+  const swap = {
+    ...base,
+    name: 'save-boot-45h-order-panel-swap',
+    description: `#387 (the native Order panel's swap, with its own timing): ${opening}. Circle (4 frames; the player enters the party column), ${ORDER_GAP} frames, a one-frame check that t2row reads 0, mark p0. Then what Swap, Tifa (slot ${SWAP_FIRST}), Cloud (slot ${SWAP_SECOND}) sends: orderSwapPlans(0, ${SWAP_FIRST}, ${SWAP_SECOND}).toFirst (semantic/order-screen.js; ${describePlan(swapPlans.toFirst, 'cur_wait')}), mark p1, ${PANEL_STEP} frames (STEP_MS), Circle held ${PANEL_HOLD} frames (PRESS_MS: pick Tifa), ${PANEL_STEP} frames, mark p2, .toSecond (${describePlan(swapPlans.toSecond, 'cur2_wait: the cursor moves Up after a pick')}), mark p3, ${PANEL_STEP} frames, Circle held ${PANEL_HOLD} frames (swap), 120 frames (the panel's 8 confirm polls at 4 Hz), mark p4. Checks: the party slots read ${SWAP_SLOTS.join(', ')} (0, 1, 2 in the save; Barret stays in slot 1); slot 0's HP now below slot 2's (hp_sign -1: Tifa's 100 against Cloud's 200 in the save; partyHp is per slot); slot 1's HP unchanged since o0; no row byte changed since o0 (a swap, not a toggle); the inventory slot and Cloud's gear (per character record) unchanged since o0; still in the menu in field 116. Reports the three slots raw (small ids). A rerun matches (match).`,
+    input: [
+      ...toOrder(null),
+      PRESS('circle'), { wait: { frames: ORDER_GAP } }, readNow(0), { mark: 'p0' },
+      ...scriptFromPlan(swapPlans.toFirst, 't2row', 'cur_wait'), { mark: 'p1' },
+      { wait: { frames: PANEL_STEP } }, PRESS('circle', PANEL_HOLD),
+      { wait: { frames: PANEL_STEP } }, { mark: 'p2' },
+      ...scriptFromPlan(swapPlans.toSecond, 't2row', 'cur2_wait'), { mark: 'p3' },
+      { wait: { frames: PANEL_STEP } }, PRESS('circle', PANEL_HOLD),
+      { wait: { frames: 120 } }, { mark: 'p4' },
+    ],
+    assert: [
+      ...SWAP_SLOTS.map((v, i) => ({ expect: { mem: `slot${i}`, equals: v } })),
+      { compare: { mem: 'hp0', with: 'hp2', is: 'less' }, metric: 'hp_sign' },
+      ...unchangedSince('o0', ['hp1', ...ROWS]),
+      ...inMenu,
+      ...unchangedSince('o0', ['inv0', 'weapon0', 'wmat0']),
+      { sameState: 'rerun', metric: 'match' },
+    ],
+    metrics: ['load_done', 'cur_wait', 'cur2_wait', 'slot0', 'slot1', 'slot2', 'hp_sign', 'match'],
+  };
+  return [wrap, panel, swap];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

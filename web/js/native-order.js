@@ -9,6 +9,14 @@
 // same member again toggles the row (#355 44b, #376 45b). The panel confirms
 // by the member's characterRow changing.
 //
+// Swap (#387): Swap, then two different members. Nothing is sent until the
+// second is tapped; then the panel moves the cursor to the first (planned,
+// checked), presses Circle (pick), moves the cursor to the second (planned,
+// checked; the cursor moves after a pick, 45d), presses Circle (swap, 45c),
+// and confirms by the party slots read back (orderSwapped). One swap per tap
+// of Swap. A cursor that stops after the pick leaves a member picked, so the
+// focus becomes unknown (taps off until the Order row is left).
+//
 // No byte says whether the party column has the focus (notes/376-native-
 // order.md, agent default): the panel follows the presses it sees. Circle on
 // the Order row enters (by the main-menu panel, the pad or anything else),
@@ -21,7 +29,7 @@
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { createSemantic } from './semantic/layer.js';
-import { ORDER_FOCUS, ORDER_SCREEN_ACTIONS, orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderRowLabel, orderToggled } from './semantic/order-screen.js';
+import { ORDER_FOCUS, ORDER_SCREEN_ACTIONS, orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderRowLabel, orderSwapPlans, orderSwapped, orderToggled } from './semantic/order-screen.js';
 import { createPlanExecutor } from './semantic/planner.js';
 import { PAD } from './pad.js';
 
@@ -32,10 +40,15 @@ export const LOOP_MS = 16;
 export const PRESS_MS = 100;
 /** Released time before each Circle of a toggle: Tier 2 proved the toggle with 60 frames between presses (44b, 45b). */
 export const STEP_MS = 1000;
-/** Polls (at ORDER_HZ) to wait for the row to change before saying no change was seen. */
+/** Polls (at ORDER_HZ) to wait for the row (or the party slots) to change before saying no change was seen. */
 export const CONFIRM_POLLS = 8;
 const SOURCE = 'native-order';
 const BUTTONS = Object.keys(PAD);
+const HINT = Object.freeze({
+  toggle: 'Tap a member to switch front/back row',
+  first: 'Swap: tap the first member',
+  second: 'Swap: tap the member to swap with',
+});
 
 /** Build the panel's fixed parts once: a header, the member list, a message line, Back and Hide. */
 export function buildOrderScreen(root) {
@@ -48,12 +61,12 @@ export function buildOrderScreen(root) {
     return e;
   };
   const head = el('div', 'nor-head');
-  head.append(el('span', 'nor-title', 'Order'), el('span', 'nor-hint', 'Tap a member to switch front/back row'));
+  head.append(el('span', 'nor-title', 'Order'), el('span', 'nor-hint', HINT.toggle));
   const members = el('div', 'nor-members');
   const msg = el('p', 'nor-msg');
   msg.setAttribute('aria-live', 'polite');
   const nav = el('div', 'nor-nav');
-  for (const [id, label] of [['back', 'Back'], ['hide', 'Hide']]) {
+  for (const [id, label] of [['swap', 'Swap'], ['back', 'Back'], ['hide', 'Hide']]) {
     const b = el('button', `btn nor-${id}`, label);
     b.type = 'button';
     b.dataset.action = id;
@@ -78,7 +91,8 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
   let run = null; // { exec, to, busy, lastFrame, loop } while a cursor plan runs
   let pressing = null; // timer of a press or a toggle's sequence
   let starting = false;
-  let check = null; // { id, before, polls } while confirming a toggle
+  let check = null; // { kind: 'toggle', id, before, polls } or { kind: 'swap', a, b, before, polls } while confirming
+  let swapSel = null; // null, or { first: slot | null } while Swap is on
   let last = null;
   let sent = 0; // presses sent (tests)
 
@@ -121,6 +135,7 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     peek = false;
     starting = false;
     check = null;
+    swapSel = null;
   }
 
   /** Press edges from other sources (pad, keyboard, the main-menu panel) move the tracked focus. */
@@ -138,6 +153,7 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
       check = null;
       focus = ORDER_FOCUS.unknown;
     }
+    if (focus !== ORDER_FOCUS.party) swapSel = null;
     if (focus === ORDER_FOCUS.unknown) setMsg('Pad used: move off Order and back to tap');
     if (focus === ORDER_FOCUS.main) peek = false;
     render();
@@ -170,16 +186,26 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
       }));
     }
     const ready = idle() && focus === ORDER_FOCUS.party && Number.isInteger(view?.cursor);
+    // A toggle needs the member's row read; a swap only needs the member.
+    const tappable = (m) => Boolean(m) && (swapSel ? true : m.row !== null);
     for (const b of box.querySelectorAll('.nor-member')) {
       const m = members.find((x) => x.slot === Number(b.dataset.slot));
       // Character names are not in the game-names tables (#260), so the id is shown.
       b.textContent = m ? orderMemberLabel(m) : '—';
       b.dataset.row = m?.row ?? '';
-      b.disabled = !(ready && m && m.row !== null);
+      b.disabled = !(ready && tappable(m));
       b.toggleAttribute('data-cursor', view?.cursor === m?.slot);
+      b.toggleAttribute('data-swap-first', swapSel?.first === m?.slot && m !== undefined);
     }
+    const hint = root.querySelector('.nor-hint');
+    if (hint) hint.textContent = swapSel ? (swapSel.first === null ? HINT.first : HINT.second) : HINT.toggle;
     const back = root.querySelector('.nor-back');
     if (back) back.disabled = !(idle() && focus === ORDER_FOCUS.party);
+    const swap = root.querySelector('.nor-swap');
+    if (swap) {
+      swap.disabled = !(ready && members.length >= 2);
+      swap.setAttribute('aria-pressed', String(swapSel !== null));
+    }
     root.dataset.focus = focus;
   }
 
@@ -189,8 +215,25 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     return s;
   }
 
+  function confirmSwap() {
+    const c = check;
+    c.polls += 1;
+    if (orderSwapped(c.before, ids, c.a, c.b)) {
+      check = null;
+      last = { ok: true, swapped: true, a: c.a, b: c.b };
+      setMsg('Swapped');
+      render();
+    } else if (c.polls >= CONFIRM_POLLS) {
+      check = null;
+      last = { ok: false, swapped: false, a: c.a, b: c.b, error: { reason: 'no change' } };
+      setMsg('No change seen');
+      render();
+    }
+  }
+
   function confirmToggle() {
     const c = check;
+    if (c.kind === 'swap') { confirmSwap(); return; }
     c.polls += 1;
     const now = view?.rows?.[c.id];
     if (orderToggled(c.before, now)) {
@@ -247,7 +290,7 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
       pressThen(first, STEP_MS, () => {
         if (!shouldRun() || focus !== ORDER_FOCUS.party) return;
         pressThen(second, 0, () => {
-          check = { id, before, polls: 0 };
+          check = { kind: 'toggle', id, before, polls: 0 };
           setMsg('Checking…');
           render();
         });
@@ -274,18 +317,78 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     hold(0);
     if (out.state !== 'done') {
       last = { ok: false, to: r.to, error: out.error };
+      // After the panel's own pick a member is still picked: the focus is not one the panel can follow.
+      if (r.afterPick) { focus = ORDER_FOCUS.unknown; swapSel = null; }
       setMsg('Stopped: the cursor did not move as planned');
       render();
       return;
     }
     last = { ok: true, to: r.to };
-    setMsg('Switching row…');
-    toggleNow(r);
+    r.then(r);
   }
 
-  /** A tap on party slot `slot`: move the Order cursor there, then Circle, Circle. */
+  /** Run `plan` (cursor checked every frame), then call `then`. */
+  function startPlan(plan, to, then, afterPick = false) {
+    run = { exec: createPlanExecutor(plan), to, busy: false, lastFrame: null, loop: null, then, afterPick };
+    run.loop = timers.setInterval(turn, LOOP_MS);
+    render();
+    turn();
+  }
+
+  const stillParty = () => shouldRun() && focus === ORDER_FOCUS.party;
+
+  /** The swap's presses once the cursor is on the first member: Circle, the move to the second, Circle. */
+  function swapNow(a, b, plans, before) {
+    const [pick, place] = ORDER_SCREEN_ACTIONS.swap;
+    setMsg('Swapping…');
+    swapSel = null;
+    pressing = timers.setTimeout(() => {
+      pressing = null;
+      if (!stillParty()) { render(); return; }
+      pressThen(pick, STEP_MS, () => {
+        if (!stillParty()) { render(); return; }
+        startPlan(plans.toSecond, b, () => {
+          pressing = timers.setTimeout(() => {
+            pressing = null;
+            if (!stillParty()) { render(); return; }
+            pressThen(place, 0, () => {
+              check = { kind: 'swap', a, b, before, polls: 0 };
+              setMsg('Checking…');
+              render();
+            });
+          }, STEP_MS);
+          render();
+        }, true);
+      });
+    }, STEP_MS);
+    render();
+  }
+
+  async function tapSwap(slot) {
+    if (swapSel.first === null) { swapSel = { first: slot }; setMsg(''); render(); return; }
+    if (swapSel.first === slot) { swapSel = { first: null }; render(); return; }
+    const a = swapSel.first;
+    const before = ids.slice(0, 3);
+    if (!Number.isInteger(before[a]) || !Number.isInteger(before[slot])) return;
+    starting = true;
+    const from = await cursorNow();
+    starting = false;
+    if (!shouldRun() || !view || focus !== ORDER_FOCUS.party || !idle() || !swapSel) return;
+    if (from === null) { last = { ok: false, to: a, error: { reason: 'unread' } }; render(); return; }
+    let plans;
+    try { plans = orderSwapPlans(from, a, slot); } catch { last = { ok: false, to: a, error: { reason: 'range' } }; render(); return; }
+    last = null;
+    setMsg('');
+    startPlan(plans.toFirst, a, () => swapNow(a, slot, plans, before));
+  }
+
+  /** A tap on party slot `slot`: move the Order cursor there, then Circle, Circle (or the swap's choice). */
   async function tapMember(slot) {
     if (!shouldRun() || !view || focus !== ORDER_FOCUS.party || !idle()) return;
+    if (swapSel) {
+      if (orderMembers(ids, view.rows).some((m) => m.slot === slot)) await tapSwap(slot);
+      return;
+    }
     const id = ids[slot];
     if (!Number.isInteger(id) || orderMembers(ids, view.rows).every((m) => m.slot !== slot || m.row === null)) return;
     starting = true;
@@ -297,10 +400,7 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     try { plan = orderCursorPlan(from, slot); } catch { last = { ok: false, to: slot, error: { reason: 'range' } }; render(); return; }
     last = null;
     setMsg('');
-    run = { exec: createPlanExecutor(plan), to: slot, busy: false, lastFrame: null, loop: null };
-    run.loop = timers.setInterval(turn, LOOP_MS);
-    render();
-    turn();
+    startPlan(plan, slot, (r) => { setMsg('Switching row…'); toggleNow(r); });
   }
 
   function tapAction(id) {
@@ -310,9 +410,17 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
       show(false);
       return;
     }
+    if (id === 'swap') {
+      if (!shouldRun() || !view || focus !== ORDER_FOCUS.party || !idle()) return;
+      swapSel = swapSel ? null : { first: null };
+      setMsg('');
+      render();
+      return;
+    }
     if (id === 'back') {
       if (!shouldRun() || !view || focus !== ORDER_FOCUS.party || !idle()) return;
       // Cross returns to the main column (orderFocusAfter); the panel then hides.
+      swapSel = null;
       pressThen('cross', 0, () => { focus = orderFocusAfter(focus, 'cross'); peek = false; render(); show(false); });
     }
   }
@@ -359,6 +467,8 @@ export function createOrderScreen({ root, mixer, labs, timers = globalThis, hz =
     /** The tracked focus: 'main', 'party' or 'unknown'. */
     get focus() { return focus; },
     get last() { return last; },
+    /** Swap selection: null, or { first: slot | null }. */
+    get swapping() { return swapSel; },
     get sent() { return sent; },
   };
 }

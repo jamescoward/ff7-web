@@ -20,7 +20,7 @@ A local server for `web/` (the test helper, `python -m http.server`) has no `pre
 ## Game data (`docs/SECURITY.md`, "Browser runtime")
 - Only listed files are written to the cache, and only by the install step. The list comes from the built site, which the asset guard has checked.
 - Files the user picks are read in the page and never fetched; `blob:` URLs never reach a worker.
-- The worker fetches only `precache.json` and the listed files, all in its own folder.
+- The worker fetches only `precache.json` and the listed files, all in its own folder. When it can serve a listed file from neither the network nor the cache, it posts `<url>: <why>` to the page that asked (a message, for debugging; nothing stored).
 - `web/test/offline-browser.test.js` checks: after an online, worker-controlled reload plus an off-list fetch, a fetch with a query and a `blob:` fetch, and after booting a picked homebrew file offline, the cache keys are exactly the list (plus the stored list); and every request the server saw during the test was in `main/` and on the list, the worker script, the list itself, or the test's own two off-list fetches. Two planted faults (no cache fallback; a worker that stores everything it fetches) each fail it.
 
 ## Preview folders don't interfere
@@ -29,3 +29,21 @@ Each preview is served from `https://<owner>.github.io/ff7-web/<slot>/`, and its
 ## Not done
 - **Web app manifest** (optional in the issue): not added. If one is added later, a home-screen app on iOS keeps its own storage, apart from Safari's, so memory cards and suspend states would need exporting first.
 - **The iPhone itself:** not checked (Tier 3 deferred, `tier3-deferred`). Safari's service worker and Cache Storage limits, eviction, and whether a dedicated module worker's imports and `core.wasm` are served from the cache offline are covered in Chromium (and WebKit in CI), not on the device.
+
+## WebKit CI failure (open, blocks the merge)
+The boot test (flag on, core loaded, offline reload) fails intermittently on Playwright's WebKit in CI: 3 of 6 runs. Chromium passes every time, and the other three offline tests pass on WebKit, including the deploy test's offline reload. What the failure trail shows (`0d089d0` re-run, `46ca02a` re-run):
+
+- The offline reload is answered by the worker: the page is controlled, `readyState` is `complete`, and the title is from the cached `index.html`.
+- Then `js/main.js` and `css/app.css` fail with "WebKit encountered an internal error".
+- The server sees no request at all, so the worker's `fetch()` never reached the network.
+- The worker posts no report, so its catch path (network failed, try the cache) never ran for those requests.
+
+Fixed along the way (test side): WebKit's `context.setOffline` broke `reload()` inside Playwright, so offline is now simulated by the server dropping connections; WebKit reports caught failed loads as page errors; `reload()` resolves before the main module runs.
+
+Hypotheses, none tested:
+1. WebKit's service-worker process is killed or stalls when the previous page had the core loaded in a dedicated worker. This test is the only one that awaits `ff7web.ready` before going offline.
+2. An interaction between Playwright's WebKit network layer and service workers. Playwright documents service-worker network events as Chromium-only.
+
+What would unblock it:
+- a session that can run WebKit locally, to reproduce it and try a fresh page in place of `reload()`, or a reload with the core stopped first; or
+- the owner's check of the PR preview on the iPhone (real Safari): `https://jamescoward.github.io/ff7-web/pr-390/?labs=offline`, with the checklist in the Labs panel.

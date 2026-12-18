@@ -44,6 +44,8 @@ Hypotheses, none tested:
 1. WebKit's service-worker process is killed or stalls when the previous page had the core loaded in a dedicated worker. This test is the only one that awaits `ff7web.ready` before going offline.
 2. An interaction between Playwright's WebKit network layer and service workers. Playwright documents service-worker network events as Chromium-only.
 
-What would unblock it:
+**Owner's iPhone check (chat, 2026-12-18):** offline support on the `pr-390` preview appears to work in initial testing. So the failure above is in Playwright's Linux WebKit, not in the worker on Safari. Fresh attempt 3: on WebKit, the boot test closes the page and opens it again in a fresh tab offline, instead of reloading the page whose core is running (hypothesis 1); Chromium still reloads.
+
+What would have unblocked it (before the owner's check):
 - a session that can run WebKit locally, to reproduce it and try a fresh page in place of `reload()`, or a reload with the core stopped first; or
 - the owner's check of the PR preview on the iPhone (real Safari): `https://jamescoward.github.io/ff7-web/pr-390/?labs=offline`, with the checklist in the Labs panel.

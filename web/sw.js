@@ -112,12 +112,26 @@ self.addEventListener('fetch', (event) => {
     try {
       return await fetch(event.request);
     } catch (err) {
-      const name = await currentCache();
-      if (name && allowed.has(key)) {
-        const hit = await (await caches.open(name)).match(key);
-        if (hit) return hit;
-      }
+      let why = `network: ${err?.message ?? err}`;
+      try {
+        const name = await currentCache();
+        if (!name) why += '; no cache';
+        else if (!allowed.has(key)) why += `; not on ${name}'s list`;
+        else {
+          const hit = await (await caches.open(name)).match(key);
+          if (hit) return hit;
+          why += `; missing from ${name}`;
+        }
+      } catch (e) { why += `; cache: ${e?.message ?? e}`; }
+      report(event.clientId || event.resultingClientId, `${key}: ${why}`);
       throw err;
     }
   })());
 });
+
+// A listed file that could be served neither from the network nor from the
+// cache: tell the page (a message only, to the page that asked; nothing is
+// stored or sent anywhere else). For debugging on a device and in tests.
+function report(clientId, text) {
+  self.clients.get(clientId || '').then((c) => c?.postMessage({ ff7webOffline: text })).catch(() => {});
+}

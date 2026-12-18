@@ -106,7 +106,14 @@ async function appUp(page) {
     throw e;
   }
 }
-function watch(page) {
+async function watch(page) {
+  // The worker's reports of a listed file it could not serve (sw.js, report()).
+  await page.addInitScript(() => {
+    navigator.serviceWorker?.addEventListener('message', (e) => {
+      if (e.data?.ff7webOffline) console.warn(`[sw] ${e.data.ff7webOffline}`);
+    });
+    navigator.serviceWorker?.startMessages?.();
+  });
   const lines = [];
   trail.set(page, lines);
   page.on('console', (m) => lines.push(`console.${m.type()}: ${m.text()}`));
@@ -117,7 +124,7 @@ function watch(page) {
 
 async function open(context, slot, query = '') {
   const page = await context.newPage();
-  watch(page);
+  await watch(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${scope(slot)}${query}`);

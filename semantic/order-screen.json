@@ -6,6 +6,8 @@
     "orderMemberLabel",
     "orderMembers",
     "orderRowLabel",
+    "orderSwapPlans",
+    "orderSwapped",
     "orderToggled"
   ],
   "ORDER_FOCUS": {
@@ -22,6 +24,10 @@
       "button": "circle"
     },
     "toggle": [
+      "circle",
+      "circle"
+    ],
+    "swap": [
       "circle",
       "circle"
     ]

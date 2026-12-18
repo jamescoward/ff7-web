@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 import {
   ORDER_FOCUS, ORDER_ROW, ORDER_ROW_BACK, ORDER_ROW_FRONT, ORDER_SCREEN_ACTIONS, ORDER_SLOTS,
-  orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderRowLabel, orderToggled,
+  orderCursorPlan, orderFocusAfter, orderMemberLabel, orderMembers, orderRowLabel, orderSwapPlans, orderSwapped, orderToggled,
 } from '../../../semantic/order-screen.js';
 import { ADDRESS_TABLE, EXE_USA_SHA1 } from '../../../semantic/addresses.js';
 import { createSemantic } from '../../../semantic/layer.js';
@@ -39,6 +39,40 @@ describe('semantic/order-screen.js', () => {
     assert.deepEqual(orderCursorPlan(2, 0).steps.map((s) => [s.button, s.expect]), [['up', 1], ['up', 0]]);
     assert.equal(orderCursorPlan(1, 1).steps.length, 0);
     assert.throws(() => orderCursorPlan(0, 3), RangeError);
+  });
+
+  test('#387: the swap is Circle on the first member, then Circle on the second (45c)', () => {
+    assert.deepEqual([...ORDER_SCREEN_ACTIONS.swap], ['circle', 'circle']);
+    assert.ok(Object.isFrozen(ORDER_SCREEN_ACTIONS.swap));
+  });
+
+  test('#387: orderSwapPlans moves to the first member, then from it to the second; a == b or out of range throws', () => {
+    const p = orderSwapPlans(2, 0, 1);
+    assert.deepEqual(p.toFirst.steps.map((s) => [s.button, s.expect]), [['up', 1], ['up', 0]]);
+    assert.equal(p.toFirst.from, 2);
+    assert.deepEqual(p.toSecond.steps.map((s) => [s.button, s.expect]), [['down', 1]]);
+    assert.equal(p.toSecond.from, 0);
+    assert.equal(orderSwapPlans(0, 0, 2).toFirst.steps.length, 0);
+    assert.deepEqual(orderSwapPlans(0, 2, 0).toSecond.steps.map((s) => s.expect), [1, 0]);
+    assert.throws(() => orderSwapPlans(0, 1, 1), RangeError);
+    assert.throws(() => orderSwapPlans(0, 0, 3), RangeError);
+    assert.throws(() => orderSwapPlans(-1, 0, 1), RangeError);
+  });
+
+  test('#387: orderSwapped: the two slots hold each other\'s member and the third is unchanged', () => {
+    assert.equal(orderSwapped([0, 1, 2], [1, 0, 2], 0, 1), true);
+    assert.equal(orderSwapped([0, 1, 2], [1, 0, 2], 1, 0), true);
+    assert.equal(orderSwapped([0, 1, 2], [2, 1, 0], 0, 2), true);
+    assert.equal(orderSwapped([0, 1, 2], [0, 1, 2], 0, 1), false, 'no change');
+    assert.equal(orderSwapped([0, 1, 2], [1, 0, 3], 0, 1), false, 'third slot changed');
+    assert.equal(orderSwapped([0, 1, 2], [1, 1, 2], 0, 1), false, 'half a swap');
+    assert.equal(orderSwapped([0, 1, 2], [2, 1, 0], 0, 1), false, 'other slots swapped');
+    assert.equal(orderSwapped([0, null, 2], [null, 0, 2], 0, 1), false, 'an empty slot');
+    assert.equal(orderSwapped([0, 0, 2], [0, 0, 2], 0, 1), false, 'the same member');
+    assert.equal(orderSwapped([0, 1, 2], [1, 0, 2], 0, 0), false);
+    assert.equal(orderSwapped([0, 1, 2], [1, 0, 2], 0, 3), false);
+    assert.equal(orderSwapped(null, [1, 0, 2], 0, 1), false);
+    assert.equal(orderSwapped([0, 1, 2], undefined, 0, 1), false);
   });
 
   test('orderRowLabel, orderToggled', () => {

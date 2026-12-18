@@ -3,7 +3,8 @@
 // menu and Order screen as Tier 2 read them (#355 44b, #376 45a-45e): Circle
 // on the Order row enters the party column (cursor on slot 0), Down and Up
 // move the cursor and wrap, Circle picks, Circle on the same member toggles
-// that member's row, Circle on another member swaps them, Cross goes back.
+// that member's row, Circle on another member swaps them (the panel's Swap,
+// #387), Cross goes back.
 // The backend is stubbed, so this runs without the Wasm core. Also checks the
 // visible panel's layout (44 px targets, inside the picture, no horizontal
 // scroll) in portrait and landscape.
@@ -36,7 +37,7 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', menuRow = 5 }
   await page.evaluate(() => window.ff7web.ready);
   await page.evaluate((row0) => {
     // The game: main menu (10 rows, wraps), Order's party column, a pick.
-    const sim = { inMenu: true, menuRow: row0, focus: 'main', cursor: 0, picked: null, ids: [0, 1, 2], rows: [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], frame: 0, prev: 0, failRead: false, cursorStuck: false };
+    const sim = { inMenu: true, menuRow: row0, focus: 'main', cursor: 0, picked: null, ids: [0, 1, 2], rows: [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], frame: 0, prev: 0, failRead: false, cursorStuck: false, stuckAfterPick: false };
     window.sim = sim;
     let seen = 0;
     const onPress = (rising) => {
@@ -47,7 +48,7 @@ async function openApp(browser, query, { device = 'iPhone 14 Pro', menuRow = 5 }
         if ((rising & (1 << 8)) && sim.menuRow === 5) { sim.focus = 'party'; sim.cursor = 0; }
         return;
       }
-      if (!sim.cursorStuck) {
+      if (!sim.cursorStuck && !(sim.stuckAfterPick && sim.focus === 'picked')) {
         if (rising & (1 << 5)) sim.cursor = (sim.cursor + 1) % n;
         if (rising & (1 << 4)) sim.cursor = (sim.cursor + n - 1) % n;
       }
@@ -175,6 +176,86 @@ for (const name of BROWSERS) {
         await until(async () => (await page.evaluate(() => window.sim.rows[0])) === 0xfe, { timeout: 8000, what: 'Cloud moved' });
         await until(async () => (await page.evaluate(() => window.ff7web.orderScreen.last?.id)) === 0, { timeout: 3000, what: 'confirmed' });
         assert.deepEqual(pressed(await pads(page)), [CIRCLE, DOWN, CIRCLE, CIRCLE, UP, CIRCLE, CIRCLE]);
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('#387 Swap, then two members: the cursor moves to the first, Circle, to the second, Circle; the slots swap', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '?labs=native-order');
+      try {
+        await enterOrder(page);
+        const hint = () => page.locator('#native-order .nor-hint').textContent();
+        await page.locator('#native-order .nor-swap').click();
+        assert.equal(await page.locator('#native-order .nor-swap').getAttribute('aria-pressed'), 'true');
+        assert.equal(await hint(), 'Swap: tap the first member');
+        await member(page, 0).click();
+        assert.equal(await member(page, 0).getAttribute('data-swap-first'), '');
+        assert.equal(await hint(), 'Swap: tap the member to swap with');
+        await page.waitForTimeout(300);
+        assert.deepEqual(pressed(await pads(page)), [CIRCLE], 'nothing sent for the first member');
+        await member(page, 2).click();
+        await until(async () => (await page.locator('#native-order .nor-msg').textContent()) === 'Swapped', { timeout: 10000, what: 'swap confirmed' });
+        assert.deepEqual(await page.evaluate(() => window.sim.ids.slice()), [2, 1, 0]);
+        assert.deepEqual(await page.evaluate(() => window.sim.rows.slice(0, 3)), [0xff, 0xff, 0xff], 'no row changed');
+        assert.deepEqual(pressed(await pads(page)), [CIRCLE, CIRCLE, DOWN, DOWN, CIRCLE]);
+        assert.equal(await page.evaluate(() => window.pads.at(-1)), 0, 'released');
+        assert.deepEqual(await page.evaluate(() => window.ff7web.orderScreen.last), { ok: true, swapped: true, a: 0, b: 2 });
+        assert.equal(await page.evaluate(() => window.ff7web.orderScreen.swapping), null, 'one swap per tap of Swap');
+        assert.equal(await hint(), 'Tap a member to switch front/back row');
+        await until(async () => (await member(page, 0).textContent()) === 'Character #2: Front', { timeout: 3000, what: 'slot 0 shows Tifa' });
+        // A second swap from the cursor on slot 2: Up to slot 1, Circle, Down to slot 2, Circle.
+        await until(() => member(page, 1).isEnabled(), { timeout: 3000, what: 'tappable again' });
+        await page.locator('#native-order .nor-swap').click();
+        await member(page, 1).click();
+        await member(page, 2).click();
+        await until(async () => (await page.evaluate(() => window.ff7web.orderScreen.last?.b)) === 2 && (await page.evaluate(() => window.ff7web.orderScreen.last?.a)) === 1, { timeout: 10000, what: 'second swap confirmed' });
+        assert.deepEqual(await page.evaluate(() => window.sim.ids.slice()), [2, 0, 1]);
+        assert.deepEqual(pressed(await pads(page)).slice(5), [UP, CIRCLE, DOWN, CIRCLE]);
+        // The toggle still works after a swap.
+        await until(() => member(page, 0).isEnabled(), { timeout: 3000, what: 'tappable again' });
+        await member(page, 0).click();
+        await until(async () => (await page.evaluate(() => window.sim.rows[2])) === 0xfe, { timeout: 8000, what: 'Tifa (slot 0) moved' });
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('#387 a second tap on the first member unpicks it, Swap again turns it off: nothing is sent', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '?labs=native-order');
+      try {
+        await enterOrder(page);
+        await page.locator('#native-order .nor-swap').click();
+        await member(page, 1).click();
+        assert.deepEqual(await page.evaluate(() => window.ff7web.orderScreen.swapping), { first: 1 });
+        await member(page, 1).click();
+        assert.deepEqual(await page.evaluate(() => window.ff7web.orderScreen.swapping), { first: null });
+        assert.equal(await member(page, 1).getAttribute('data-swap-first'), null);
+        await page.locator('#native-order .nor-swap').click();
+        assert.equal(await page.evaluate(() => window.ff7web.orderScreen.swapping), null);
+        assert.equal(await page.locator('#native-order .nor-swap').getAttribute('aria-pressed'), 'false');
+        await page.waitForTimeout(500);
+        assert.deepEqual(pressed(await pads(page)), [CIRCLE], 'only the player\'s own Circle');
+        assert.deepEqual(await page.evaluate(() => window.sim.ids.slice()), [0, 1, 2]);
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('#387 a cursor that does not move after the pick stops the swap: no second Circle, and the focus is unknown', async (t) => {
+      if (skip) return t.skip(skip);
+      const { context, page, errors } = await openApp(browser, '?labs=native-order');
+      try {
+        await enterOrder(page);
+        await page.evaluate(() => { window.sim.stuckAfterPick = true; });
+        await page.locator('#native-order .nor-swap').click();
+        await member(page, 0).click();
+        await member(page, 1).click();
+        await until(async () => (await page.locator('#native-order .nor-msg').textContent()) === 'Stopped: the cursor did not move as planned', { timeout: 8000, what: 'stopped' });
+        await page.waitForTimeout(1500);
+        assert.equal(pressed(await pads(page)).filter((m) => m === CIRCLE).length, 2, 'the entering Circle and the pick only');
+        assert.deepEqual(await page.evaluate(() => window.sim.ids.slice()), [0, 1, 2]);
+        assert.equal(await focus(page), 'unknown');
+        assert.equal(await member(page, 0).isEnabled(), false, 'taps off');
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     });

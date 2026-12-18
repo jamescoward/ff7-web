@@ -176,7 +176,10 @@ for (const name of BROWSERS) {
             await fetch('not-listed.json').catch(() => {});
           });
           assert.deepEqual(await cacheKeys(page, cacheName), expected, 'still only the listed files');
-          assert.deepEqual(errors, []);
+          // WebKit reports a failed load as a page error even when the page catches it. Two loads
+          // fail offline by design: offline.js's check of precache.json, and this test's off-list fetch.
+          const expectedOffline = /^(TypeError: Load failed|\S*\/main\/(precache|not-listed)\.json\.)$/;
+          assert.deepEqual(errors.filter((m) => !(name === 'webkit' && m.split('\n').every((l) => expectedOffline.test(l.trim())))), []);
 
           // Everything the page and the worker asked the server for was in main/, and was the list,
           // the worker script, or a listed file: the worker sends nothing anywhere else.

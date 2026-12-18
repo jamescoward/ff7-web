@@ -89,10 +89,35 @@ async function setNetwork(context, name, online) {
 }
 
 // The page's main module has run (WebKit can resolve reload() before it does).
-const appUp = (page) => until(() => page.evaluate(() => Boolean(window.ff7web)).catch(() => false), { timeout: 20_000, what: 'the app to start' });
+// On a timeout, the error carries what the page saw, for a CI log (#388: WebKit
+// sometimes doesn't start after an offline reload; not reproduced locally).
+const trail = new WeakMap(); // page -> lines (console, failed requests)
+async function appUp(page) {
+  const since = requests.length;
+  try {
+    await until(() => page.evaluate(() => Boolean(window.ff7web)).catch(() => false), { timeout: 20_000, what: 'the app to start' });
+  } catch (e) {
+    const state = await page.evaluate(() => ({
+      readyState: document.readyState, title: document.title, controlled: Boolean(navigator.serviceWorker?.controller),
+      scripts: [...document.scripts].map((s) => s.src),
+    })).catch((err) => ({ evaluate: err.message }));
+    e.message += `\nurl: ${page.url()}\npage: ${JSON.stringify(state)}\nserver saw: ${JSON.stringify(requests.slice(since))}`
+      + `\npage trail (last 40):\n${(trail.get(page) ?? []).slice(-40).join('\n')}`;
+    throw e;
+  }
+}
+function watch(page) {
+  const lines = [];
+  trail.set(page, lines);
+  page.on('console', (m) => lines.push(`console.${m.type()}: ${m.text()}`));
+  page.on('requestfailed', (r) => lines.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) lines.push(`navigated: ${f.url()}`); });
+  page.on('load', () => lines.push('load'));
+}
 
 async function open(context, slot, query = '') {
   const page = await context.newPage();
+  watch(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${scope(slot)}${query}`);

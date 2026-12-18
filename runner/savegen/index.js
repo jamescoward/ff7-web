@@ -16,7 +16,7 @@ import { blankCard, sealFrame } from '../synth/blank-card.js';
 import { validate } from '../schema.js';
 import { savemapChecksum } from './checksum.js';
 import {
-  BANK_BASE, BANK_SIZE, BLOCK_HEADER, CHARACTER, CHARACTER_BASE, CHARACTER_EQUIPMENT, CHARACTER_MATERIA, CHARACTER_MATERIA_SLOTS,
+  BANK_BASE, BANK_SIZE, BLOCK_HEADER, CHARACTER, CHARACTER_BASE, CHARACTER_EQUIPMENT, CHARACTER_LIMITS, CHARACTER_MATERIA, CHARACTER_MATERIA_SLOTS,
   CHARACTER_SIZE, ITEM_BASE, MATERIA_BASE, MATERIA_EMPTY, packItem, packMateria, BLOCK_SIZE, CARD_SIZE, DIR, DIR_IN_USE_FIRST, FF_TEXT_END, FRAME_SIZE,
   ICON_FLAG_STATIC_1, MENU_COLORS, MODULE_AUX_FIELD, MODULE_FIELD, SAVEMAP, SAVEMAP_IN_BLOCK, SAVEMAP_SIZE,
   TYPE_SIZE, fileName,
@@ -109,6 +109,13 @@ export function planWrites(desc) {
     }
     for (const [j, m] of (e.materia ?? []).entries()) {
       w.push({ name: `${name}.materia[${j}]`, offset: at + CHARACTER_MATERIA + 4 * m.slot, type: 'u32', value: packMateria(m.id, m.ap) });
+    }
+  }
+  // #384: limit level and learned limits per record.
+  for (const [i, l] of (desc.limits ?? []).entries()) {
+    const at = CHARACTER_BASE + CHARACTER_SIZE * l.record;
+    for (const key of ['level', 'learned']) {
+      w.push({ name: `limits[${i}].${key}`, offset: at + CHARACTER_LIMITS[key].offset, type: CHARACTER_LIMITS[key].type, value: l[key] });
     }
   }
   for (const [i, it] of (desc.items ?? []).entries()) {

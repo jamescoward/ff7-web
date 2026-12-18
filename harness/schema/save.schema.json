@@ -112,6 +112,21 @@
         }
       }
     },
+    "limits": {
+      "description": "Optional (#384): author-chosen limit level and learned limits for character records (savemap 0x0054 + 0x84 * record): the level at +0x0E (u8, 1-4) and the learned-limit bit field at +0x22 (u16, a bit per limit). Records not listed keep the baseline. notes/384-limit-savegen.md.",
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["record", "level", "learned"],
+        "additionalProperties": false,
+        "properties": {
+          "record": { "description": "Record 0-8 (as in 'characters').", "type": "integer", "minimum": 0, "maximum": 8 },
+          "level": { "description": "Limit level, 1-4 (record + 0x0E).", "type": "integer", "minimum": 1, "maximum": 4 },
+          "learned": { "description": "Learned limits, a bit per limit (record + 0x22, u16).", "$ref": "#/$defs/u16" }
+        }
+      }
+    },
     "items": {
       "description": "Optional (#117): author-chosen item inventory slots (savemap 0x04FC + 2 * slot, u16 = quantity << 9 | index). Slots not listed keep the baseline.",
       "type": "array",

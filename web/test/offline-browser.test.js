@@ -170,11 +170,17 @@ for (const name of BROWSERS) {
     test('flag on: offline reload starts the app and the core, a homebrew program boots, and the cache holds only listed files',
       { skip: NEEDS_CORE }, async (t) => {
         if (skip) return t.skip(skip);
+        // Owner decision (chat, 2026-12-18, #388): this test runs on Chromium only. Playwright's
+        // Linux WebKit fails it intermittently (CI on PR #390: sub-resources of the offline page
+        // fail with "internal error" before the worker's fetch handler runs, after a reload or
+        // in a fresh tab), while the owner's iPhone check of the same build passed. The other
+        // offline tests run on WebKit too. Details: notes/388-offline.md.
+        if (name === 'webkit') return t.skip('Chromium only (owner decision, #388): Playwright Linux WebKit limitation');
         const context = await browser.newContext();
         try {
           const { version, files } = listOf('main');
           const first = requests.length;
-          let { page } = await open(context, 'main', '?labs=offline');
+          const { page } = await open(context, 'main', '?labs=offline');
           await untilInstalled(page, 'main', version);
           await page.evaluate(() => window.ff7web.ready);
 
@@ -195,19 +201,10 @@ for (const name of BROWSERS) {
           assert.deepEqual(await cacheKeys(page, cacheName), expected, 'the cache holds exactly the listed files (and the stored list)');
 
           await setNetwork(context, name, false);
-          let errors = [];
-          if (name === 'webkit') {
-            // Playwright's Linux WebKit fails sub-resources of a reload made while the old page's
-            // core is running (CI on PR #390: 3 of 6 runs, "internal error", the worker's fetch
-            // handler never runs), while the owner's iPhone check of the same build passed
-            // (2026-12-18). WebKit opens the page again in a fresh tab instead; Chromium reloads.
-            await page.close();
-            ({ page, errors } = await open(context, 'main', '?labs=offline'));
-          } else {
-            page.on('pageerror', (e) => errors.push(e.message));
-            await page.reload();
-            await appUp(page);
-          }
+          const errors = [];
+          page.on('pageerror', (e) => errors.push(e.message));
+          await page.reload();
+          await appUp(page);
           await page.evaluate(() => window.ff7web.ready); // the core loaded with no network
           assert.ok(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the page is served by the worker');
 
@@ -223,10 +220,7 @@ for (const name of BROWSERS) {
             await fetch('not-listed.json').catch(() => {});
           });
           assert.deepEqual(await cacheKeys(page, cacheName), expected, 'still only the listed files');
-          // WebKit reports a failed load as a page error even when the page catches it. Two loads
-          // fail offline by design: offline.js's check of precache.json, and this test's off-list fetch.
-          const expectedOffline = /^(TypeError: Load failed|\S*\/main\/(precache|not-listed)\.json\.)$/;
-          assert.deepEqual(errors.filter((m) => !(name === 'webkit' && m.split('\n').every((l) => expectedOffline.test(l.trim())))), []);
+          assert.deepEqual(errors, []);
 
           // Everything the page and the worker asked the server for was in main/, and was the list,
           // the worker script, or a listed file: the worker sends nothing anywhere else.

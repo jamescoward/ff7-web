@@ -49,3 +49,6 @@ Hypotheses, none tested:
 What would have unblocked it (before the owner's check):
 - a session that can run WebKit locally, to reproduce it and try a fresh page in place of `reload()`, or a reload with the core stopped first; or
 - the owner's check of the PR preview on the iPhone (real Safari): `https://jamescoward.github.io/ff7-web/pr-390/?labs=offline`, with the checklist in the Labs panel.
+
+## Resolution (owner decision, chat, 2026-12-18)
+Fresh attempt 3 (a fresh tab instead of a reload) failed the same way on WebKit, so hypothesis 1 is ruled out. The owner decided that the boot test ("offline reload starts the app and the core…") runs on **Chromium only**, with the WebKit limitation documented here and the owner's iPhone check standing in for it. The other three offline tests still run on both browsers. WebKit reports the skip as a skip, with a reason that points to #388.

@@ -4,12 +4,15 @@
 // semantic.partyStatus(slot) (#130) and turned into bars by
 // semantic/party-gauges.js. A value that is not confirmed is left out, not
 // guessed; an empty or unconfirmed slot has no row. The strip never takes a
-// touch. Labels are "Slot 1/2/3": no names are read.
+// touch. Labels are "Slot 1/2/3"; with the Labs flag `game-names` on, each
+// row shows the character's name instead, read and decoded on the device
+// (#391; web/js/game-names.js partyLabels), and "Slot N" when that fails.
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { createSemantic } from './semantic/layer.js';
 import { partyGauges } from './semantic/party-gauges.js';
+import { partyLabels } from './game-names.js';
 
 export const HUD_FLAG = 'battle-hud';
 export const HUD_HZ = 4;
@@ -33,6 +36,7 @@ export function hudRows(results) {
 }
 
 const pct = (f) => `${Math.round(f * 100)}%`;
+export const hudSlotLabel = (slot) => `Slot ${slot + 1}`;
 
 function cell(doc, key, label) {
   const el = doc.createElement('div');
@@ -55,8 +59,11 @@ function cell(doc, key, label) {
   return el;
 }
 
-/** Draw `rows` (hudRows) into `root`, reusing one element per slot. */
-export function renderHud(root, rows) {
+/**
+ * Draw `rows` (hudRows) into `root`, reusing one element per slot. `labels`
+ * (#391): one label per slot; a missing one is "Slot N", as before.
+ */
+export function renderHud(root, rows, labels = null) {
   const doc = root.ownerDocument;
   const bySlot = new Map(rows.map((r) => [r.slot, r.gauges]));
   for (const slot of SLOTS) {
@@ -67,10 +74,13 @@ export function renderHud(root, rows) {
       row.dataset.slot = String(slot);
       const label = doc.createElement('span');
       label.className = 'hud-slot';
-      label.textContent = `Slot ${slot + 1}`;
+      label.textContent = hudSlotLabel(slot);
       row.append(label, cell(doc, 'hp', 'HP'), cell(doc, 'mp', 'MP'), cell(doc, 'atb', 'ATB'), cell(doc, 'limit', 'Limit'));
       root.append(row);
     }
+    const label = row.querySelector('.hud-slot');
+    const want = labels?.[slot] ?? hudSlotLabel(slot);
+    if (label.textContent !== want) label.textContent = want;
     const g = bySlot.get(slot);
     row.hidden = !g;
     if (!g) continue;
@@ -92,8 +102,9 @@ export function renderHud(root, rows) {
  * @param {object} o
  * @param {HTMLElement} o.root   the strip (hidden while it is off)
  * @param {object} o.labs        labs.js
+ * @param {() => boolean} [o.namesOn]  #391: show character names (game-names)
  */
-export function createBattleHud({ root, labs, timers = globalThis, hz = HUD_HZ, semanticFor = createSemantic }) {
+export function createBattleHud({ root, labs, timers = globalThis, hz = HUD_HZ, semanticFor = createSemantic, namesOn = () => false }) {
   let gateActive = false;
   let backend = null;
   let source = null; // tests: an object with mode() and partyStatus(slot)
@@ -137,7 +148,9 @@ export function createBattleHud({ root, labs, timers = globalThis, hz = HUD_HZ, 
       }
       if (handle === null || !shouldRun()) return;
       const rows = hudRows(results);
-      renderHud(root, rows);
+      const labels = await partyLabels(sem, namesOn() && rows.length > 0, hudSlotLabel);
+      if (handle === null || !shouldRun()) return;
+      renderHud(root, rows, labels);
       show(rows.length > 0);
     } finally {
       busy = false;
@@ -167,7 +180,7 @@ export function createBattleHud({ root, labs, timers = globalThis, hz = HUD_HZ, 
       sync();
     },
     setBackend(b) { backend = b; sync(); },
-    /** Tests: read from `fake` ({ mode(), partyStatus(slot) }) instead of game memory. Flag and gate still apply. */
+    /** Tests: read from `fake` ({ mode(), partyStatus(slot), partyName(slot)? }) instead of game memory. Flag and gate still apply. */
     setSource(fake) { source = fake; sync(); },
     stop,
     get running() { return handle !== null; },

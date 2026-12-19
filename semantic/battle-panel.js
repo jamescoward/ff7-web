@@ -8,12 +8,30 @@
 import { MENUS, menuPlanArgs } from './menus.js';
 import { planCursorMove } from './planner.js';
 import { battleListPlan } from './battle-lists.js';
+import { nameFor } from './game-text.js';
 
 const HIDDEN = Object.freeze({ view: 'hidden', actor: null, row: null });
 
 /** The command rows, in cursor order: [{ row, label }] (generic labels). */
 export function battlePanelRows() {
   return MENUS.battleCommand.labels.map((label, row) => Object.freeze({ row, label }));
+}
+
+/**
+ * #391 part 2: the command rows' labels for the acting slot, from its
+ * battleCommands(slot) result (`ids`: 16 cells, null for none) and the name
+ * tables (`names`, game-names: { command: [...] }). Row r is cell r: column 0
+ * of the command menu (cells 0, 1 and 3 confirmed against the cursor in
+ * Tier 2, reactor-mode-4j; cell 2 is the decomp's layout, seen only empty;
+ * notes/391-battle-names.md). A row keeps its generic label ("Command N")
+ * when there are no tables, no confirmed ids, no command in the cell, or no
+ * name for the ID. Pure; returns one label per row of battlePanelRows().
+ */
+export function battleCommandLabels(ids, names) {
+  return MENUS.battleCommand.labels.map((label, row) => {
+    const id = Array.isArray(ids) ? ids[row] : null;
+    return Number.isInteger(id) ? nameFor('command', id, names, label) : label;
+  });
 }
 
 /**

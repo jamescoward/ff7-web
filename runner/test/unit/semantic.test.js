@@ -91,6 +91,8 @@ describe('address table', () => {
       'inventorySlot', 'materiaSlot', 'characterWeapon', 'characterArmor', 'characterAccessory', 'characterWeaponMateria', 'characterArmorMateria',
       // #355
       'characterRow',
+      // #391
+      'battleCommandId0', 'battleCommandId1', 'battleCommandId2', 'characterName',
       // #112
       'fieldModelCount', 'fieldDir', 'fieldSolidRange', 'fieldTriggers',
       // #135
@@ -138,7 +140,9 @@ describe('address table', () => {
       const files = [e.scenario, ...Object.values(e.confirmedValues ?? {})];
       for (const f of files) {
         const doc = tier2(f);
-        const addrs = Object.values(doc.memory ?? {}).map((m) => Number(m.addr));
+        // #391: an ff7Text check reads text from its address inside the run, as a memory entry would.
+        const texts = (doc.assert ?? []).filter((a) => a.ff7Text).map((a) => Number(a.ff7Text.from));
+        const addrs = [...Object.values(doc.memory ?? {}).map((m) => Number(m.addr)), ...texts];
         assert.ok(addrs.includes(e.address), `${e.name}: ${f} reads 0x${e.address.toString(16)}`);
       }
       for (const raw of Object.keys(e.confirmedValues ?? {})) assert.ok(raw in e.values, `${e.name}: confirmed value ${raw} has a label`);

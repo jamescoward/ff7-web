@@ -461,9 +461,10 @@ const BATTLE_MENU_ENTRIES = [
     type: 'u8',
     stride: 6,
     count: BATTLE_COMMAND_CELLS,
-    meaning: `the command ID in each command menu cell of party slot ${i} (g_ActiveCharacters[${i}].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow${i}; 4 rows a column) is a hypothesis. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n`,
-    source: `${BATTLE_COMMANDS_SOURCE}. Not read yet`,
-    status: 'hypothesis',
+    meaning: `the command ID in each command menu cell of party slot ${i} (g_ActiveCharacters[${i}].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow${i}; 4 rows a column): column 0 is confirmed (rows 0 and 3), later columns are not read. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n`,
+    source: `${BATTLE_COMMANDS_SOURCE}. Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6, IDs only): ${i === 0 ? 'in the first guard battle (Cloud alone) cells 0-4 read 1, 2, 0xFF, 4, 0xFF once the command menu opens (reactor-mode-4j); ' : ''}with party Cloud, Barret, Tifa and no materia (stats-battle) cells 0-4 of slot ${i} read 1, 0xFF, 0xFF, 4, 0xFF while one Down moves slot 2's row from 0 to 3 (save-boot-49a), the rows #171 found Attack and Item on; reruns match. Cells past column 0 (n ≥ 4) were read only as 0xFF`,
+    status: 'confirmed',
+    scenario: SC(i === 0 ? 'reactor-mode-4j-battle-command-ids' : 'save-boot-49a-battle-command-ids'),
   })),
 ];
 
@@ -857,8 +858,9 @@ const INVENTORY_ENTRIES = [
     stride: CHARACTER_RECORD_SIZE,
     count: CHARACTER_RECORD_COUNT,
     meaning: `the first byte of each character record's name (SavePartyMember.name, CHARACTER_NAME_BYTES = 12 bytes of FF7 text, 0xFF ends it), indexed by record (0 Cloud ... 8 Cid). Read the 12 bytes as a run from the record (readRun) and decode them on the device with decodeFf7Text; a name never leaves the device (#391)`,
-    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember: limit_charge at +0x0F, then u8 name[12] at +0x10, weapon at +0x1C); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Savemap.md (character record: name in FF Text format). Not read yet',
-    status: 'hypothesis',
+    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember: limit_charge at +0x0F, then u8 name[12] at +0x10, weapon at +0x1C); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Savemap.md (character record: name in FF Text format). Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6): records 0, 1 and 2 (party Cloud, Barret, Tifa, stats-battle) each decode inside the run to a non-empty name that ends within the 12 bytes with no unknown byte (save-boot-49b, ff7Text checks; only pass or fail left the run), and record 0 in the first guard battle (reactor-mode-4j); reruns match',
+    status: 'confirmed',
+    scenario: SC('save-boot-49b-party-names'),
   },
   {
     name: 'characterRow',

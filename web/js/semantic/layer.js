@@ -820,9 +820,9 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
 
     /**
      * #391: the command IDs in party slot 0-2's battle command menu cells.
-     * { value: [id|null × 16] }: cell n = column × 4 + row (a hypothesis
-     * until Tier 2 confirms it, see notes/391-battle-names.md); 0xFF (no
-     * command) is null. Only a confirmed battleCommandId<slot> entry is
+     * { value: [id|null × 16] }: cell n = column × 4 + row (column 0
+     * confirmed in Tier 2, later columns not read; notes/391-battle-names.md);
+     * 0xFF (no command) is null. Only a confirmed battleCommandId<slot> entry is
      * read; otherwise value null. A label is nameFor('command', id, tables).
      */
     async battleCommands(slot) {

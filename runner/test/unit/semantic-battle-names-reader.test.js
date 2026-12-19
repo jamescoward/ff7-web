@@ -58,6 +58,12 @@ describe('#391 address entries', () => {
 });
 
 describe('battleCommands reader (#391)', () => {
+  test('the shipped table reads all three slots and names (entries confirmed in Tier 2)', async () => {
+    for (const n of NAMES) assert.equal(byName(n).status, 'confirmed', n);
+    const s = setup({ table: ADDRESS_TABLE, cells: { 1: [1, 2, 0xff, 4] }, names: { 1: enc('Nib') } });
+    assert.deepEqual((await s.battleCommands(1)).value.slice(0, 4), [1, 2, null, 4]);
+    assert.equal(decodeFf7Text((await s.partyName(1)).value).text, 'Nib');
+  });
   test('16 cells per slot, 0xFF as null', async () => {
     const s = setup({ cells: { 0: [1, 0xff, 0xff, 4], 2: [1, 2, 0xff, 4, 7] } });
     const r0 = await s.battleCommands(0);

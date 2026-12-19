@@ -2,7 +2,7 @@
   "$schema": "../schema/scenario.schema.json",
   "format": 2,
   "name": "kernel-names-4-command",
-  "description": "#391 part 1 Tier 2: the command name table in disc 1's INIT/KERNEL.BIN (0-based section 17, semantic/game-text.js KERNEL_NAME_SECTIONS.command; wiki Kernel.bin row 18 \"Command Names\"), read inside the run by runner/kernel-names.js, as #260's kernel-names-1 to -3. Input: one frame from the title boot point (the check reads the disc, not the run). command_ok: the table builds, no entry fails to decode, and the entry count lies in 1-32 (NAME_KIND_COUNTS.command: the wiki's Command data has 32 entries). command_n, command_empty, command_bad: entries, empty entries and entries that fail to decode. Only numbers leave; no name, string or byte.",
+  "description": "#391 part 1 Tier 2: the command name table in disc 1's INIT/KERNEL.BIN (0-based section 17, semantic/game-text.js KERNEL_NAME_SECTIONS.command; wiki Kernel.bin row 18 \"Command Names\"), read inside the run by runner/kernel-names.js, as #260's kernel-names-1 to -3. Input: one frame from the title boot point (the check reads the disc, not the run). command_ok: the table builds, no entry fails to decode, and the entry count equals the count measured in tier2 on PR #397 at b2dc4a6: 32 (5 empty, 0 failed; NAME_KIND_COUNTS.command, the wiki's Command data has 32 entries). command_n, command_empty, command_bad: entries, empty entries and entries that fail to decode. Only numbers leave; no name, string or byte.",
   "tier": 2,
   "boot": {
     "disc": 1,
@@ -23,7 +23,9 @@
           "count": "command_n",
           "empty": "command_empty",
           "failed": "command_bad"
-        }
+        },
+        "min": 32,
+        "max": 32
       },
       "metric": "command_ok"
     }

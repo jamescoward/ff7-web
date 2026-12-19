@@ -56,3 +56,7 @@ Reading:
 
 ### Reviewer finding (PR #397, FAIL at a8624a1) and the fix
 "cell = row in column 0" rested on rows 0 and 3 only: run 1 never moved the cursor in the guard battle, so the Magic row (1) was inferred. `reactor-mode-4j` now also asserts cells 1–3 (2, 0xFF, 4) and presses Down once at a time: the row must read 1 after the first press and 3 after the second (row 2, the empty cell, is skipped). The loader also refuses overlapping `ff7Text` ranges in one scenario, so several checks cannot probe a name's length (reviewer's non-blocking suggestion). Run 2 is the Tier 2 on that push.
+
+### Tier 2 runs 2 and 3
+- Run 2 (a8624a1, 189 pass) and run 3 (477b202, 189 pass) give **the same metrics as run 1** for all four scenarios (command table 32 / 5 empty / 0 bad; 4j cells 1, 2, 0xFF, 4, 0xFF; 49a cells 1 and 4 in every slot; every name decodes; reruns match).
+- Run 3 is the first with 4j's cursor steps: it passes, so in the guard battle one Down reads row 1 (the Magic cell) and a second reads row 3 (Item), skipping the empty cell 2. **Cell = row in column 0 is now tested for rows 0, 1 and 3**; row 2 (Summon) was only seen empty.

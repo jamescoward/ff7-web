@@ -87,7 +87,7 @@ export function buildPanel(root) {
 /** #391: set the command rows' labels (only the ones that changed). */
 export function renderCommandLabels(root, labels) {
   for (const b of root.querySelectorAll?.('button[data-row]') ?? []) {
-    const want = labels[Number(b.dataset.row)];
+    const want = labels[Number(b.dataset?.row)];
     if (typeof want === 'string' && b.textContent !== want) b.textContent = want;
   }
 }
@@ -158,6 +158,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
     } catch { return null; }
   };
   let entries = []; // the list view's last confirmed entries
+  let named = false; // #391: command names were drawn (restore the generic labels once they go)
   /** #391: the command rows' labels for view `v`: names only with tables and a confirmed read. */
   const commandLabels = async (v) => {
     const tables = names();
@@ -285,10 +286,13 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
           if (!starting) renderList(root, v, entries);
         }
       }
-      if (v.view === 'command') {
+      // Flag off (no tables): the rows are left as built, unless names were
+      // shown before, which are put back to "Command N" once.
+      if (v.view === 'command' && (named || names())) {
         const labels = await commandLabels(v);
         if (handle === null || !shouldRun()) return;
         renderCommandLabels(root, labels);
+        named = names() !== null;
       }
       if (v.view === 'hidden' || (run && run.list === null && v.view === 'list')) release();
       if (!starting) show(v);

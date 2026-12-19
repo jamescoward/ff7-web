@@ -109,12 +109,10 @@ export function createGameNames({ labs, onStatus = () => {} }) {
     description: 'Show item, weapon, armor and materia names in the native Item, Equip and Materia screens, and character and command names in battle, read from your disc and the game on this device. Nothing is stored or sent.',
     pr: 271,
     checklist: [
+      'Turn on Game names and Native Equip, Native Materia and Native Item: do the rows show weapon, armor, materia and item names?',
       'In a battle with Battle HUD on: does each row show the character\'s name instead of "Slot N"?',
       'With Battle panel on: do the command rows read Attack, Magic, Item and so on instead of "Command N"?',
-      'Turn on Game names and Native Equip, open Equip: do the weapon, armor and accessory rows show names?',
-      'Native Materia: do the weapon slots and the materia list show names?',
-      'Native Item: does each item row show its name and count?',
-      'Turn the flag off: are the rows back to #numbers straight away?',
+      'Turn the flag off: are the rows back to #numbers, "Slot N" and "Command N" straight away?',
       'Do not post screenshots with names to GitHub.',
     ],
   });

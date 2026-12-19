@@ -9,6 +9,7 @@ import { cropAspect } from './crop.js';
 import { createCrtFilter, CRT_DEFAULT, CRT_FLAG, CRT_LEVELS } from './crt-filter.js';
 import { BATTLE_PANEL_FLAG, createBattlePanel } from './battle-panel.js';
 import { BATTLE_CROP_FLAG, createBattleCrop } from './battle-crop.js';
+import { BATTLE_STATUS_FLAG, createBattleStatusPanel } from './battle-status-panel.js';
 import { createDialogueTaps, TAPS_FLAG } from './dialogue-taps.js';
 import { createInteractLabel, INTERACT_FLAG } from './interact-label.js';
 import { createMenuPanel, PANEL_FLAG } from './menu-panel.js';
@@ -199,6 +200,18 @@ labs.registerFlag(BATTLE_PANEL_FLAG, {
     'In target selection: do Prev and Next move the target, and does Back return to the commands?',
     'With Barret or Tifa acting, the command rows are greyed out (their rows are not confirmed yet); the targeting buttons still work.',
     'The classic pad and the battle status strip still work while the panel is up.',
+  ],
+});
+labs.registerFlag(BATTLE_STATUS_FLAG, {
+  label: 'Battle status in the command panel',
+  description: 'In battle, the party\'s status sits at the top of the battle command panel instead of a separate strip: the acting member\'s HP and MP numbers with an ATB bar, and one short line for each other member. Between menus the panel shows only these lines. The battle status strip is not shown while this is on. Needs the Battle command panel flag.',
+  pr: 392,
+  checklist: [
+    'In a battle, portrait: is everyone\'s status readable at a glance?',
+    'Is the picture larger than with the Battle status strip (that flag on, this one off)?',
+    'Does the ATB bar fill visibly, and does the acting member\'s line change when the next member\'s menu opens?',
+    'Between menus: do the status lines stay, without the command buttons?',
+    'Landscape with Battle scene crop: is the status line clear of the pad?',
   ],
 });
 labs.registerFlag(ITEM_FLAG, {
@@ -445,6 +458,7 @@ namingRoot.hidden = true;
 document.querySelector('.screen').append(namingRoot);
 const namingConfirm = createNamingConfirm({ root: namingRoot, mixer, labs });
 const battlePanel = createBattlePanel({ root: $('battle-panel'), mixer, labs });
+const battleStatus = createBattleStatusPanel({ panelRoot: $('battle-panel'), panel: battlePanel, labs });
 const itemScreen = createItemScreen({ root: $('native-item'), mixer, labs, names: gameNames.names });
 const magicScreen = createMagicScreen({ root: $('native-magic'), mixer, labs, names: gameNames.names });
 const statusScreen = createStatusScreen({ root: $('native-status'), mixer, labs, names: gameNames.names });
@@ -551,6 +565,7 @@ const backendReady = createWorkerBackend({
     menuPanel.setGate(gate);
     namingConfirm.setGate(gate);
     battlePanel.setGate(gate);
+    battleStatus.setGate(gate);
     itemScreen.setGate(gate);
     magicScreen.setGate(gate);
     statusScreen.setGate(gate);
@@ -580,6 +595,7 @@ const backendReady = createWorkerBackend({
   menuPanel.setBackend(b);
   namingConfirm.setBackend(b);
   battlePanel.setBackend(b);
+  battleStatus.setBackend(b);
   itemScreen.setBackend(b);
   magicScreen.setBackend(b);
   statusScreen.setBackend(b);
@@ -734,6 +750,7 @@ window.ff7web = {
   saveScreen,
   gameNames,
   battlePanel,
+  battleStatus,
   crt,
   suspend,
   drawnFrame: () => drawn,

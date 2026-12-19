@@ -115,6 +115,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
   let pressing = null; // timeout handle while a button is held
   let starting = false;
   let last = null; // last outcome, for tests and debugging
+  let hold = false; // #392: the status lines keep the panel up between menus
 
   const flagOn = () => labs.isOn(BATTLE_PANEL_FLAG);
   const reader = () => {
@@ -145,7 +146,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
   let entries = []; // the list view's last confirmed entries
   const show = (v) => {
     view = v;
-    const on = v.view !== 'hidden';
+    const on = v.view !== 'hidden' || (hold && flagOn());
     root.hidden = !on;
     root.dataset.view = v.view;
     root.ownerDocument.documentElement.toggleAttribute('data-battle-panel-on', on);
@@ -302,6 +303,16 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
       sync();
     },
     setBackend(b) { backend = b; sync(); },
+    /**
+     * #392 (`battle-status-panel`): keep the panel shown while `on`, even with
+     * no menu open (view 'hidden': only the status lines show). Needs this
+     * panel's flag; it changes no view and sends nothing.
+     */
+    setHold(on) {
+      if (hold === Boolean(on)) return;
+      hold = Boolean(on);
+      show(view);
+    },
     /** Tests: read from `fake` ({ battleInput(), frame }) instead of game memory. Flag and gate still apply. */
     setSource(fake) { source = fake; sync(); },
     stop,

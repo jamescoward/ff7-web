@@ -44,7 +44,7 @@ Part 1 (game-state lane): facts, readers and Tier 2 checks. Part 2 (UI, Labs fla
 | Scenario | Metrics |
 |---|---|
 | `kernel-names-4-command` | ok 1, entries 32, empty 5, failed 0 |
-| `reactor-mode-4j-battle-command-ids` | open_wait 60; cells 0–4: 1, 2, 0xFF, 4, 0xFF; Cloud's name decodes (n0_ok 1); match 1 |
+| `reactor-mode-4j-battle-command-ids` | open_wait 60; cells 0–4: 1, 2, 0xFF, 4, 0xFF; Cloud's name decodes (n0_ok 1); match 1 (run 1 had no Down presses; see below) |
 | `save-boot-49a-battle-command-ids` | open_wait 549; every slot: cell 0 = 1, cell 3 = 4 (and the asserted 0xFF in cells 1, 2, 4); slot 2's row 0 → 3 by one Down; match 1 |
 | `save-boot-49b-party-names` | n0_ok, n1_ok, n2_ok 1; party records 0, 1, 2; match 1 |
 
@@ -52,4 +52,7 @@ Reading:
 - **Section 17 is the command name table**: 32 entries, as many as the wiki's Command data, all decoding; 5 are empty (`nameFor` falls back for them). The scenario now pins 32 (min = max).
 - **`commandMenu[n].id` holds the shown commands.** Attack is 1 and Item 4 in every slot, as the decomp's `CMD_*` numbering says. In the guard battle Cloud has a magic materia equipped, and cell 1 reads 2 (Magic), the row between Attack and Item; without materia, cells 1 and 2 are empty and the cursor skips from row 0 to row 3 (#171). So for column 0, **cell = row**. A second column (cell ≥ 4) only appears with more commands than four, which neither save has: those cells read 0xFF, and the column × 4 + row rule for them stays a hypothesis.
 - **The name field is right**: every party record's 12 bytes at +0x10 decode cleanly. No byte or length left the run.
-- `battleCommandId0`–`2` and `characterName` are now `confirmed`. Run 2 (determinism) is the next push's Tier 2.
+- `battleCommandId0`–`2` and `characterName` are now `confirmed`.
+
+### Reviewer finding (PR #397, FAIL at a8624a1) and the fix
+"cell = row in column 0" rested on rows 0 and 3 only: run 1 never moved the cursor in the guard battle, so the Magic row (1) was inferred. `reactor-mode-4j` now also asserts cells 1–3 (2, 0xFF, 4) and presses Down once at a time: the row must read 1 after the first press and 3 after the second (row 2, the empty cell, is skipped). The loader also refuses overlapping `ff7Text` ranges in one scenario, so several checks cannot probe a name's length (reviewer's non-blocking suggestion). Run 2 is the Tier 2 on that push.

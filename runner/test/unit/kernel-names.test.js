@@ -150,4 +150,14 @@ describe('textHolds and the format 2 ff7Text check (#391)', async () => {
     out.assert[0].ff7Text.from = '0x80200000';
     assert.throws(() => loadScenario(out), ScenarioError);
   });
+  test('refuses overlapping ff7Text ranges in one scenario (a text length must not be probed)', () => {
+    const two = doc();
+    two.assert.push({ ff7Text: { from: '0x800f0004', bytes: 3 }, metric: 't2_ok' });
+    two.metrics.push('t2_ok');
+    assert.throws(() => loadScenario(two), (e) => e instanceof ScenarioError && /overlapping/.test(e.message));
+    const apart = doc();
+    apart.assert.push({ ff7Text: { from: '0x800f000a', bytes: 3 }, metric: 't2_ok' });
+    apart.metrics.push('t2_ok');
+    assert.equal(loadScenario(apart).asserts.filter((a) => a.kind === 'ff7Text').length, 2);
+  });
 });

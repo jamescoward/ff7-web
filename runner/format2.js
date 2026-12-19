@@ -471,6 +471,12 @@ export function loadScenario2(doc, memory, { bootPoints, input, savesDir } = {})
     }
     return { kind: 'sameState', how: a.sameState, metric: a.metric };
   });
+  // #391: ff7Text ranges in one scenario must not overlap, so several checks
+  // with different byte counts cannot tell a text's length.
+  const texts = asserts.filter((a) => a.kind === 'ff7Text').sort((x, y) => x.from - y.from);
+  for (let i = 1; i < texts.length; i++) {
+    if (texts[i].from < texts[i - 1].from + texts[i - 1].bytes) fail('assert: two ff7Text checks read overlapping bytes');
+  }
 
   const metrics = [...(doc.metrics ?? [])];
   metrics.forEach((k, i) => {

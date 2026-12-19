@@ -3,7 +3,7 @@
   "format": 2,
   "tier": 2,
   "name": "reactor-mode-4j-battle-command-ids",
-  "description": "#391 part 1: the command IDs in the first guard battle (Cloud alone, slot 0) and Cloud's name. From \"battle\": wait until the widget id reads 1, the command menu (open_wait), and the menu slot reads 0 within a frame; 30 frames with no input. c0-c4: the IDs in slot 0's command cells 0-4 (g_ActiveCharacters[0].commandMenu[n].id; 0xFF none); c0 must be 1 (CMD_ATTACK). party0 must be 0 (Cloud, record 0). n0_ok: record 0's name (savemap + 0x54 + 0x10, 12 bytes) decodes inside the run (ff7Text; only pass or fail leaves). match: a rerun from the same snapshot. Only numbers leave the run: IDs, not names.",
+  "description": "#391 part 1: the command IDs in the first guard battle (Cloud alone, slot 0, with a magic materia) and Cloud's name. From \"battle\": wait until the widget id reads 1, the command menu (open_wait), and the menu slot reads 0 within a frame; 30 frames with no input. Slot 0's row must read 0 within a frame; one Down (held 4; a 19-frame window, so a single press) must make it 1, and after 10 frames one more Down must make it 3, then 10 frames: the cursor stops on rows 0, 1 and 3 and skips row 2. c0-c4: the IDs in slot 0's command cells 0-4 (g_ActiveCharacters[0].commandMenu[n].id; 0xFF none); they must read 1 (CMD_ATTACK), 2 (CMD_MAGIC), 0xFF, 4 (CMD_ITEM), so the rows the cursor stops on are the cells with a command (cell = row in column 0); c4 is reported only. party0 must be 0 (Cloud, record 0). n0_ok: record 0's name (savemap + 0x54 + 0x10, 12 bytes) decodes inside the run (ff7Text; only pass or fail leaves). match: a rerun from the same snapshot. Only numbers leave the run: IDs, not names. Tier 2 run 1 (PR #397 at b2dc4a6) read c0-c4 = 1, 2, 0xFF, 4, 0xFF before the Down presses were added.",
   "boot": {
     "from": "battle"
   },
@@ -52,6 +52,11 @@
       "addr": "0x8009d8b0",
       "type": "u8",
       "description": "g_ActiveCharacters[0].commandMenu[4].id (u8; include/game.h ActiveCharacterData +0x04C, ActiveCharCommandMenu 6 bytes, id at +0; 0xFF none): the command ID in command menu cell 4 of party slot 0 (cell = column x 4 + row, hypothesis). Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    },
+    "row0": {
+      "addr": "0x800f90bf",
+      "type": "u8",
+      "description": "D_800F90B4[0].table00.row (u8; confirmed battleCommandRow0, #110): the command cursor row of party slot 0; a row with no command is skipped (#171)."
     }
   },
   "input": [
@@ -78,6 +83,57 @@
       "wait": {
         "frames": 30
       }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 0
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 1
+        },
+        "timeout": 19,
+        "press": {
+          "buttons": [
+            "down"
+          ],
+          "every": 20,
+          "hold": 4
+        }
+      }
+    },
+    {
+      "wait": {
+        "frames": 10
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 3
+        },
+        "timeout": 19,
+        "press": {
+          "buttons": [
+            "down"
+          ],
+          "every": 20,
+          "hold": 4
+        }
+      }
+    },
+    {
+      "wait": {
+        "frames": 10
+      }
     }
   ],
   "assert": [
@@ -85,6 +141,30 @@
       "expect": {
         "mem": "c0",
         "equals": 1
+      }
+    },
+    {
+      "expect": {
+        "mem": "c1",
+        "equals": 2
+      }
+    },
+    {
+      "expect": {
+        "mem": "c2",
+        "equals": "0xff"
+      }
+    },
+    {
+      "expect": {
+        "mem": "c3",
+        "equals": 4
+      }
+    },
+    {
+      "expect": {
+        "mem": "row0",
+        "equals": 3
       }
     },
     {

@@ -158,16 +158,24 @@ export function nameTable(section, options = {}) {
   return { names, count, empty, failed };
 }
 
-/** 0-based KERNEL.BIN sections that hold names (wiki "Kernel.bin", rows 20-24). */
+/**
+ * 0-based KERNEL.BIN sections that hold names (wiki "Kernel.bin": 1-based
+ * rows 18 "Command Names" and 20-24), in archive order. #391: command 17.
+ */
 export const KERNEL_NAME_SECTIONS = Object.freeze({
+  command: 17,
   item: 19,
   weapon: 20,
   armor: 21,
   accessory: 22,
   materia: 23,
 });
-/** IDs each kind uses (inventory.js ITEM_KINDS; materia IDs are a byte, 0xFF empty). */
-export const NAME_KIND_COUNTS = Object.freeze({ item: 128, weapon: 128, armor: 32, accessory: 32, materia: 255 });
+/**
+ * IDs each kind uses (inventory.js ITEM_KINDS; materia IDs are a byte, 0xFF
+ * empty). Command IDs: the wiki's "Command data" (KERNEL.BIN section 1,
+ * 1-based) has 32 entries, one per command ID (#391).
+ */
+export const NAME_KIND_COUNTS = Object.freeze({ command: 32, item: 128, weapon: 128, armor: 32, accessory: 32, materia: 255 });
 
 /**
  * The name for an ID of a kind ('item', 'weapon', 'armor', 'accessory',

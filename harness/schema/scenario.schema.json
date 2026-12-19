@@ -759,7 +759,7 @@
               "required": ["kind"],
               "additionalProperties": false,
               "properties": {
-                "kind": { "enum": ["item", "weapon", "armor", "accessory", "materia"] },
+                "kind": { "enum": ["command", "item", "weapon", "armor", "accessory", "materia"] },
                 "min": { "type": "integer", "minimum": 0, "maximum": 65535 },
                 "max": { "type": "integer", "minimum": 0, "maximum": 65535 },
                 "report": {
@@ -772,6 +772,25 @@
                     "failed": { "$ref": "#/$defs/metricName" }
                   }
                 }
+              }
+            },
+            "metric": { "$ref": "#/$defs/metricName" },
+            "note": { "type": "string" }
+          }
+        },
+        {
+          "description": "Game text in main RAM at the end of the script (#391): `bytes` bytes from `from` decode with semantic/game-text.js decodeFf7Text, inside the run, to a non-empty string that ends (0xFF) within those bytes and uses no unknown byte. For a character name (savemap record + 0x10, 12 bytes). Only pass or fail leaves the run: no byte, string or length. metric: 1 if it passes, else 0.",
+          "type": "object",
+          "required": ["ff7Text", "metric"],
+          "additionalProperties": false,
+          "properties": {
+            "ff7Text": {
+              "type": "object",
+              "required": ["from", "bytes"],
+              "additionalProperties": false,
+              "properties": {
+                "from": { "$ref": "#/$defs/address" },
+                "bytes": { "type": "integer", "minimum": 1, "maximum": 64 }
               }
             },
             "metric": { "$ref": "#/$defs/metricName" },

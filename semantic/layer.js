@@ -24,7 +24,7 @@ import { SAVE_PAGES, saveFileIndex } from './save-screen.js';
 import { ORDER_ROW, ORDER_SLOTS } from './order-screen.js';
 import { decodeWindowColors } from './window-colors.js';
 import { sha1HexSync } from './sha1.js';
-import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MENU_OVERLAY_STATUS, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk } from './addresses.js';
+import { ADDRESS_TABLE, FIELD_GATEWAYS, TYPES, RECORD_WEAPON_MATERIA_SLOTS, RECORD_ARMOR_MATERIA_SLOTS, BATTLE_WIDGET_NONE, BATTLE_WIDGET_TARGET, BATTLE_WIDGET_ITEM, BATTLE_WIDGET_MAGIC, MENU_OVERLAY_ITEM, MENU_OVERLAY_EQUIP, MENU_OVERLAY_MATERIA, MENU_OVERLAY_MAGIC, MENU_OVERLAY_STATUS, MAGIC_SPELL_PAGE_ROWS, MAGIC_SPELL_COLUMNS, MENU_OVERLAY_SAVE, WINDOW_WAITING_STATES, DIALOG_STATE_ENTRIES, WINDOW_TXT_DONE, WINDOW_POINTER_Y0, WINDOW_LINE_HEIGHT, MENU_COLOR_BYTES, FIELD_ASK, WINDOW_NO_ENTITY, decodeAsk, BATTLE_COMMAND_NONE, CHARACTER_NAME_BYTES } from './addresses.js';
 
 /** #253: which battle sub-list a battleMenuWidget value shows. */
 export const BATTLE_LIST_OF_WIDGET = Object.freeze({ [BATTLE_WIDGET_MAGIC]: 'magic', [BATTLE_WIDGET_ITEM]: 'item' });
@@ -816,6 +816,47 @@ export function createSemantic({ backend, exeSha1, table = ADDRESS_TABLE }) {
       const r = await readStrided(name);
       if (!r.values) return fail(r);
       return { value: r.values, confirmed: true };
+    },
+
+    /**
+     * #391: the command IDs in party slot 0-2's battle command menu cells.
+     * { value: [id|null × 16] }: cell n = column × 4 + row (column 0
+     * confirmed in Tier 2, later columns not read; notes/391-battle-names.md);
+     * 0xFF (no command) is null. Only a confirmed battleCommandId<slot> entry is
+     * read; otherwise value null. A label is nameFor('command', id, tables).
+     */
+    async battleCommands(slot) {
+      if (!(Number.isInteger(slot) && slot >= 0 && slot <= 2)) return { value: null, confirmed: false, reason: 'out of range' };
+      const name = `battleCommandId${slot}`;
+      const e = entries.get(name);
+      if (!e || e.status !== 'confirmed') return { value: null, confirmed: false };
+      const r = await readStrided(name);
+      if (!r.values) return fail(r);
+      return { value: r.values.map((id) => (id === BATTLE_COMMAND_NONE ? null : id)), confirmed: true };
+    },
+
+    /**
+     * #391: the name bytes of the character in party slot 0-2, for
+     * decodeFf7Text on the device: { value: Uint8Array(12) } (the record's
+     * SavePartyMember.name, FF7 text ended by 0xFF). The bytes stay on the
+     * device: never log, store or send them. Only a confirmed characterName
+     * entry and a confirmed party slot are read; otherwise value null. An
+     * empty slot gives reason 'empty slot', a character with no record of
+     * its own (IDs 9-11) reason 'no record'.
+     */
+    async partyName(slot) {
+      if (!(Number.isInteger(slot) && slot >= 0 && slot <= 2)) return { value: null, confirmed: false, reason: 'out of range' };
+      const e = entries.get('characterName');
+      if (!e || e.status !== 'confirmed') return { value: null, confirmed: false };
+      const p = await read([`partySlot${slot}`]);
+      if (!p.values) return fail(p);
+      if (!p.confirmed) return { value: null, confirmed: false };
+      const record = p.values[`partySlot${slot}`];
+      if (record === PARTY_SLOT_EMPTY) return { value: null, confirmed: true, reason: 'empty slot' };
+      if (record >= CHARACTER_RECORD_COUNT) return { value: null, confirmed: true, reason: 'no record' };
+      const r = await readRun('characterName', record, CHARACTER_NAME_BYTES);
+      if (!r.values) return fail(r);
+      return { value: Uint8Array.from(r.values), confirmed: true };
     },
 
     /**

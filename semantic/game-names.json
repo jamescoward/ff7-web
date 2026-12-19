@@ -5,6 +5,7 @@
   ],
   "KERNEL_PATH": "INIT/KERNEL.BIN",
   "NAME_KINDS": [
+    "command",
     "item",
     "weapon",
     "armor",

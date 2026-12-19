@@ -827,6 +827,42 @@
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
+        "name": "battleCommandId0",
+        "address": 2148128920,
+        "type": "u8",
+        "stride": 6,
+        "count": 16,
+        "meaning": "the command ID in each command menu cell of party slot 0 (g_ActiveCharacters[0].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow0; 4 rows a column): column 0 is confirmed (rows 0 and 3), later columns are not read. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (ActiveCharacterData.commandMenu at +0x04C, ActiveCharCommandMenu 6 bytes, id at +0; NUM_BATTLE_COMMANDS 16), src/main/17238.c (SysCopyCommandToUnitStructure writes commandMenu[order].id; SysInitPlayerTempStat clears every id to 0xFF), src/battle/battle_private.h (CMD_ATTACK = 0x01; g_BattleCmdDefaults in src/battle/battle.c lists 0x01 CMD_ATTACK, 0x02 CMD_MAGIC, 0x03 CMD_SUMMON, 0x04 CMD_ITEM); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Battle/Battle_Mechanics.md (Active Character Data: 04Ch \"Enabled Command Menu (16 entries of 6 bytes)\"). Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6, IDs only): in the first guard battle (Cloud alone) cells 0-4 read 1, 2, 0xFF, 4, 0xFF once the command menu opens (reactor-mode-4j); with party Cloud, Barret, Tifa and no materia (stats-battle) cells 0-4 of slot 0 read 1, 0xFF, 0xFF, 4, 0xFF while one Down moves slot 2's row from 0 to 3 (save-boot-49a), the rows #171 found Attack and Item on; reruns match. Cells past column 0 (n ≥ 4) were read only as 0xFF",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/reactor-mode-4j-battle-command-ids.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "battleCommandId1",
+        "address": 2148130008,
+        "type": "u8",
+        "stride": 6,
+        "count": 16,
+        "meaning": "the command ID in each command menu cell of party slot 1 (g_ActiveCharacters[1].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow1; 4 rows a column): column 0 is confirmed (rows 0 and 3), later columns are not read. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (ActiveCharacterData.commandMenu at +0x04C, ActiveCharCommandMenu 6 bytes, id at +0; NUM_BATTLE_COMMANDS 16), src/main/17238.c (SysCopyCommandToUnitStructure writes commandMenu[order].id; SysInitPlayerTempStat clears every id to 0xFF), src/battle/battle_private.h (CMD_ATTACK = 0x01; g_BattleCmdDefaults in src/battle/battle.c lists 0x01 CMD_ATTACK, 0x02 CMD_MAGIC, 0x03 CMD_SUMMON, 0x04 CMD_ITEM); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Battle/Battle_Mechanics.md (Active Character Data: 04Ch \"Enabled Command Menu (16 entries of 6 bytes)\"). Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6, IDs only): with party Cloud, Barret, Tifa and no materia (stats-battle) cells 0-4 of slot 1 read 1, 0xFF, 0xFF, 4, 0xFF while one Down moves slot 2's row from 0 to 3 (save-boot-49a), the rows #171 found Attack and Item on; reruns match. Cells past column 0 (n ≥ 4) were read only as 0xFF",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-49a-battle-command-ids.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "battleCommandId2",
+        "address": 2148131096,
+        "type": "u8",
+        "stride": 6,
+        "count": 16,
+        "meaning": "the command ID in each command menu cell of party slot 2 (g_ActiveCharacters[2].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow2; 4 rows a column): column 0 is confirmed (rows 0 and 3), later columns are not read. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (ActiveCharacterData.commandMenu at +0x04C, ActiveCharCommandMenu 6 bytes, id at +0; NUM_BATTLE_COMMANDS 16), src/main/17238.c (SysCopyCommandToUnitStructure writes commandMenu[order].id; SysInitPlayerTempStat clears every id to 0xFF), src/battle/battle_private.h (CMD_ATTACK = 0x01; g_BattleCmdDefaults in src/battle/battle.c lists 0x01 CMD_ATTACK, 0x02 CMD_MAGIC, 0x03 CMD_SUMMON, 0x04 CMD_ITEM); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Battle/Battle_Mechanics.md (Active Character Data: 04Ch \"Enabled Command Menu (16 entries of 6 bytes)\"). Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6, IDs only): with party Cloud, Barret, Tifa and no materia (stats-battle) cells 0-4 of slot 2 read 1, 0xFF, 0xFF, 4, 0xFF while one Down moves slot 2's row from 0 to 3 (save-boot-49a), the rows #171 found Attack and Item on; reruns match. Cells past column 0 (n ≥ 4) were read only as 0xFF",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-49a-battle-command-ids.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
         "name": "inventorySlot",
         "address": 2148125664,
         "type": "u16",
@@ -884,6 +920,18 @@
         "source": "Xeeynamo/ff7-decomp@d4db3de3c3aaf61269e048cf3f6a458996290de0 include/game.h (SaveWork: inventory u16[320] at +0x4FC, materia s32[200] at +0x77C; SavePartyMember: weapon, armor, accessory at +0x1C-0x1E, materia_weapon[8] at +0x40, materia_armor[8] at +0x60); notes/32-save-format.md savemap layout (ff7-mods flat wiki): \"Party Item stock\", \"Party Materia stock\", \"Character Record\", \"Save Item List\", \"Save Materia List\". Tier 2 (#117): records 0 and 1 hold the author-chosen values in the field menu after the load (save-boot-13b-equipment-menu; record 1 holds 0xFF, none); a rerun matches",
         "status": "confirmed",
         "scenario": "harness/scenarios/save-boot-13b-equipment-menu.json",
+        "exe": "a95e8b16b97071203b953bb81a33980509262f30"
+      },
+      {
+        "name": "characterName",
+        "address": 2148124488,
+        "type": "u8",
+        "stride": 132,
+        "count": 9,
+        "meaning": "the first byte of each character record's name (SavePartyMember.name, CHARACTER_NAME_BYTES = 12 bytes of FF7 text, 0xFF ends it), indexed by record (0 Cloud ... 8 Cid). Read the 12 bytes as a run from the record (readRun) and decode them on the device with decodeFf7Text; a name never leaves the device (#391)",
+        "source": "Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember: limit_charge at +0x0F, then u8 name[12] at +0x10, weapon at +0x1C); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Savemap.md (character record: name in FF Text format). Tier 2 (#391, notes/391-battle-names.md; tier2 on PR #397 at b2dc4a6): records 0, 1 and 2 (party Cloud, Barret, Tifa, stats-battle) each decode inside the run to a non-empty name that ends within the 12 bytes with no unknown byte (save-boot-49b, ff7Text checks; only pass or fail left the run), and record 0 in the first guard battle (reactor-mode-4j); reruns match",
+        "status": "confirmed",
+        "scenario": "harness/scenarios/save-boot-49b-party-names.json",
         "exe": "a95e8b16b97071203b953bb81a33980509262f30"
       },
       {
@@ -1341,6 +1389,14 @@
       }
     ]
   },
+  "BATTLE_COMMAND_CELLS": 16,
+  "BATTLE_COMMAND_IDS": {
+    "attack": 1,
+    "magic": 2,
+    "summon": 3,
+    "item": 4
+  },
+  "BATTLE_COMMAND_NONE": 255,
   "BATTLE_WIDGETS": {
     "0": "target",
     "1": "command",
@@ -1354,6 +1410,7 @@
   "BATTLE_WIDGET_NONE": -1,
   "BATTLE_WIDGET_TARGET": 0,
   "BATTLE_WORK": 2148490168,
+  "CHARACTER_NAME_BYTES": 12,
   "CHARACTER_RECORDS": 2148124472,
   "CHARACTER_RECORD_COUNT": 9,
   "CHARACTER_RECORD_SIZE": 132,

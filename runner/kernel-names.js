@@ -7,7 +7,7 @@
 // (docs/SECURITY.md; issue #260 "Security rules"). Tier 1 tests use a
 // synthetic archive of author-made strings.
 
-import { KERNEL_NAME_SECTIONS, NAME_KIND_COUNTS, Ff7TextError, nameTable } from './semantic/game-text.js'; // the synced copy of semantic/game-text.js (semantic/sync-web.js)
+import { KERNEL_NAME_SECTIONS, NAME_KIND_COUNTS, Ff7TextError, decodeFf7Text, nameTable } from './semantic/game-text.js'; // the synced copy of semantic/game-text.js (semantic/sync-web.js)
 import { BaselineError, kernelSection } from './savegen/baseline.js';
 
 /** Name kinds a kernelNames check may name. */
@@ -39,4 +39,21 @@ export function nameCounts(kernel, kind) {
  */
 export function namesHold(counts, kind, { min = 1, max = NAME_KIND_COUNTS[kind] } = {}) {
   return counts.built === 1 && counts.failed === 0 && counts.count >= min && counts.count <= max;
+}
+
+/**
+ * #391, the format 2 ff7Text check: whether `bytes` (game text read from RAM
+ * inside the run, such as a character name) decode with decodeFf7Text to a
+ * non-empty string that ends within them and uses no unknown byte. Returns a
+ * boolean only; the caller reports pass or fail, never the bytes, the text
+ * or its length.
+ */
+export function textHolds(bytes) {
+  if (!(bytes instanceof Uint8Array)) return false;
+  try {
+    return decodeFf7Text(bytes, 0).text !== '';
+  } catch (e) {
+    if (e instanceof Ff7TextError) return false;
+    throw e;
+  }
 }

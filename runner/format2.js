@@ -32,7 +32,7 @@ import { padMask } from './pad.js';
 import { BaselineError, baselineFromDisc, kernelFromDisc } from './savegen/baseline.js';
 import { descriptionProblems, generateCard } from './savegen/index.js';
 import { cardOutcome } from './savegen/read.js';
-import { NAME_KINDS, NAME_REPORT, nameCounts, namesHold } from './kernel-names.js';
+import { NAME_KINDS, NAME_REPORT, nameCounts, namesHold, textHolds } from './kernel-names.js';
 import { routeMetrics, runRoute } from './route.js';
 import { PARTS, partDigests } from './stateparts.js';
 import { blankCard } from './synth/blank-card.js';
@@ -444,6 +444,19 @@ export function loadScenario2(doc, memory, { bootPoints, input, savesDir } = {})
       const range = { ...(c.min !== undefined ? { min: c.min } : {}), ...(c.max !== undefined ? { max: c.max } : {}) };
       return { kind: 'kernelNames', names: c.kind, range, report, metric: a.metric };
     }
+    if ('ff7Text' in a) {
+      // An ff7Text check (#391) decodes game text from main RAM inside the
+      // run; only pass or fail leaves it.
+      const t = a.ff7Text;
+      if (!(Number.isInteger(t.bytes) && t.bytes >= 1 && t.bytes <= 64)) fail(`${where}.ff7Text.bytes: an integer 1-64`);
+      const from = Number.parseInt(t.from, 16);
+      try {
+        ramOffset(from, t.bytes);
+      } catch (e) {
+        fail(`${where}.ff7Text: ${e.message}`);
+      }
+      return { kind: 'ff7Text', from, bytes: t.bytes, metric: a.metric };
+    }
     if ('card' in a) {
       // A card check (#226) reads the slot 1 card the scenario's own boot
       // point puts in (card "blank"), so it can't start from a named
@@ -458,6 +471,12 @@ export function loadScenario2(doc, memory, { bootPoints, input, savesDir } = {})
     }
     return { kind: 'sameState', how: a.sameState, metric: a.metric };
   });
+  // #391: ff7Text ranges in one scenario must not overlap, so several checks
+  // with different byte counts cannot tell a text's length.
+  const texts = asserts.filter((a) => a.kind === 'ff7Text').sort((x, y) => x.from - y.from);
+  for (let i = 1; i < texts.length; i++) {
+    if (texts[i].from < texts[i - 1].from + texts[i - 1].bytes) fail('assert: two ff7Text checks read overlapping bytes');
+  }
 
   const metrics = [...(doc.metrics ?? [])];
   metrics.forEach((k, i) => {
@@ -1021,6 +1040,11 @@ export async function runScenario2(sc, opts = {}) {
         if (loc) finalMem.set(k, readLoc(main.backend, loc));
       }
       for (const a of sc.asserts) {
+        if (a.kind === 'ff7Text') {
+          // Decoded here; only the boolean is kept (#391).
+          actual.set(a, textHolds(Uint8Array.from(main.backend.readMem(a.from, a.bytes))));
+          continue;
+        }
         if (a.kind === 'compare') {
           actual.set(a, [readLoc(main.backend, sc.memory[a.mem]), readLoc(main.backend, sc.memory[a.with])]);
           continue;
@@ -1128,6 +1152,9 @@ export async function runScenario2(sc, opts = {}) {
       // Read from the disc, not from the run: only these numbers leave.
       const counts = nameCounts(kernel, a.names);
       return { kernelNames: { kind: a.names, ...a.range }, pass: ok(namesHold(counts, a.names, a.range)), ...counts };
+    }
+    if (a.kind === 'ff7Text') {
+      return { ff7Text: { from: `0x${(a.from >>> 0).toString(16).padStart(8, '0')}`, bytes: a.bytes }, pass: ok(actual.get(a) === true) };
     }
     if (a.kind === 'card') {
       const have = cardBefore !== null && cardAfter !== null;

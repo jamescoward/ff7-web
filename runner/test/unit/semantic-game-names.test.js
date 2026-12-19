@@ -55,6 +55,7 @@ const nodeUnpack = (gz) => new Uint8Array(gunzipSync(gz));
 
 // Author-made names, one per kind.
 const NAMES = {
+  command: ['', 'Poke', 'Wave'], // #391: section 17
   item: ['Pebble', '', 'Old Map'],
   weapon: ['Stick', 'Bent Rod'],
   armor: ['Coat'],
@@ -86,6 +87,7 @@ describe('kernelNameTables', () => {
     for (const kind of NAME_KINDS) assert.deepEqual(tables[kind], NAMES[kind]);
     assert.deepEqual(counts.item, { built: 1, count: 3, empty: 1, failed: 0 });
     assert.deepEqual(counts.materia, { built: 1, count: 3, empty: 1, failed: 0 });
+    assert.deepEqual(counts.command, { built: 1, count: 3, empty: 1, failed: 0 });
     assert.ok(Object.isFrozen(tables) && Object.isFrozen(tables.item));
   });
   test('a kind whose section fails is left out; the others still build', async () => {

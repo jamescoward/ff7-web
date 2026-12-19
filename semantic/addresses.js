@@ -72,6 +72,8 @@ export const SAVEMAP = 0x8009c6e4;
 export const CHARACTER_RECORDS = SAVEMAP + 0x54;
 export const CHARACTER_RECORD_SIZE = 0x84;
 export const CHARACTER_RECORD_COUNT = 9;
+/** #391: SavePartyMember.name, 12 bytes of FF7 text at record + 0x10. */
+export const CHARACTER_NAME_BYTES = 12;
 const SAVEMAP_NOTE = 'notes/32-save-format.md savemap layout (ff7-mods flat wiki)';
 
 export const TYPES = Object.freeze({ u8: 1, s8: 1, u16: 2, s16: 2, u32: 4, s32: 4 });
@@ -375,6 +377,12 @@ const BATTLE_LISTS_SOURCE = `Xeeynamo/ff7-decomp@33ce78c (reference only, no cod
 const LISTS_29A = 'save-boot-29a-battle-magic-cursor';
 const LISTS_29D = 'save-boot-29d-battle-item-use';
 const BATTLE_MENU_SLOT_SIZE = 0x240;
+/** #391: g_ActiveCharacters[slot].commandMenu, 16 cells of 6 bytes (ActiveCharCommandMenu), id at +0. */
+export const BATTLE_COMMAND_CELLS = 16;
+export const BATTLE_COMMAND_NONE = 0xff;
+/** Command IDs (decomp src/battle/battle_private.h: CMD_ATTACK 0x01, CMD_MAGIC 0x02, CMD_SUMMON 0x03, CMD_ITEM 0x04). */
+export const BATTLE_COMMAND_IDS = Object.freeze({ attack: 1, magic: 2, summon: 3, item: 4 });
+const BATTLE_COMMANDS_SOURCE = 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (ActiveCharacterData.commandMenu at +0x04C, ActiveCharCommandMenu 6 bytes, id at +0; NUM_BATTLE_COMMANDS 16), src/main/17238.c (SysCopyCommandToUnitStructure writes commandMenu[order].id; SysInitPlayerTempStat clears every id to 0xFF), src/battle/battle_private.h (CMD_ATTACK = 0x01; g_BattleCmdDefaults in src/battle/battle.c lists 0x01 CMD_ATTACK, 0x02 CMD_MAGIC, 0x03 CMD_SUMMON, 0x04 CMD_ITEM); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Battle/Battle_Mechanics.md (Active Character Data: 04Ch "Enabled Command Menu (16 entries of 6 bytes)")';
 
 const BATTLE_MENU_ENTRIES = [
   {
@@ -446,6 +454,17 @@ const BATTLE_MENU_ENTRIES = [
     status: 'confirmed',
     scenario: SC('reactor-mode-4f-battle-command-right'),
   },
+  // #391 (notes/391-battle-names.md): the command ID in each battle menu cell.
+  ...[0, 1, 2].map((i) => ({
+    name: `battleCommandId${i}`,
+    address: ACTIVE_CHARACTERS + i * ACTIVE_CHARACTER_SIZE + 0x4c,
+    type: 'u8',
+    stride: 6,
+    count: BATTLE_COMMAND_CELLS,
+    meaning: `the command ID in each command menu cell of party slot ${i} (g_ActiveCharacters[${i}].commandMenu[n].id; 16 cells of 6 bytes; 0xFF none). Cell n = column × 4 + row (battleCommandRow${i}; 4 rows a column) is a hypothesis. IDs: 1 Attack, 2 Magic, 3 Summon, 4 Item (BATTLE_COMMAND_IDS); the name is KERNEL.BIN section 17 entry n`,
+    source: `${BATTLE_COMMANDS_SOURCE}. Not read yet`,
+    status: 'hypothesis',
+  })),
 ];
 
 /**
@@ -831,6 +850,16 @@ const INVENTORY_ENTRIES = [
     status: 'confirmed',
     scenario: SC(INV_13B),
   })),
+  {
+    name: 'characterName',
+    address: CHARACTER_RECORDS + 0x10,
+    type: 'u8',
+    stride: CHARACTER_RECORD_SIZE,
+    count: CHARACTER_RECORD_COUNT,
+    meaning: `the first byte of each character record's name (SavePartyMember.name, CHARACTER_NAME_BYTES = 12 bytes of FF7 text, 0xFF ends it), indexed by record (0 Cloud ... 8 Cid). Read the 12 bytes as a run from the record (readRun) and decode them on the device with decodeFf7Text; a name never leaves the device (#391)`,
+    source: 'Xeeynamo/ff7-decomp@33ce78c (reference only, no code) include/game.h (SavePartyMember: limit_charge at +0x0F, then u8 name[12] at +0x10, weapon at +0x1C); ff7-mods/ff7-flat-wiki@6389365 docs/FF7/Savemap.md (character record: name in FF Text format). Not read yet',
+    status: 'hypothesis',
+  },
   {
     name: 'characterRow',
     address: CHARACTER_RECORDS + 0x20,

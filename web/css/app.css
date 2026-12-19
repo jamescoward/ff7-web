@@ -584,6 +584,83 @@ body {
   :root[data-safe-layout][data-battle-panel-on] .screen { width: 100%; max-height: none; }
 }
 
+/* Battle status in the command panel (#392), Labs flag `battle-status-panel`
+   (off by default; needs `battle-panel`). js/battle-status-panel.js puts a
+   .bp-status block first in the panel: a header line for the acting member
+   (HP and MP numbers, an ATB bar with no number, a thin limit bar) and one
+   compact line for each other member. Between menus (data-view="hidden") the
+   panel shows only these lines. Read-only: it never takes a touch. While the
+   flag is on (<html data-battle-status-on>) the separate strip (#133) is not
+   shown, so its height goes back to the picture. */
+.bp-status {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.bp-status[hidden], .bps-line[hidden] { display: none; }
+.bps-line {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+.bps-header { font-size: 15px; line-height: 20px; font-weight: 600; }
+.bps-label { font-size: 11px; font-weight: normal; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.bps-key { font-size: 0.75em; font-weight: normal; color: var(--muted); }
+.bps-num { overflow: hidden; }
+/* An unconfirmed value keeps its column empty, so the columns stay aligned. */
+.bps-num[hidden], .bps-bar[hidden] { display: block; visibility: hidden; }
+.bps-bars { display: grid; gap: 2px; align-content: center; }
+.bps-bar { display: block; height: 5px; border-radius: 3px; background: #ffffff26; overflow: hidden; }
+.bps-header .bps-bar[data-key="atb"] { height: 7px; }
+.bps-bar[data-key="limit"] { height: 3px; }
+.bps-fill { display: block; height: 100%; width: 0; }
+.bps-bar[data-key="atb"] .bps-fill { background: #ffd479; }
+.bps-bar[data-key="limit"] .bps-fill { background: #f59ad4; }
+.bps-bar[data-full] { outline: 1px solid #fff; }
+.battle-panel[data-view="hidden"] .bp-grid,
+.battle-panel[data-view="hidden"] .bp-list-wrap { display: none; }
+.battle-panel[data-view="hidden"] .bp-status { margin-bottom: 0; }
+:root[data-battle-status-on] .hud { display: none !important; }
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root[data-safe-layout][data-hud-on][data-battle-status-on] .screen {
+    --screen-h: min(60dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--bar-h, 112px) - var(--pad-h)));
+  }
+}
+/* Landscape (cropped battle, #235): the band below the picture holds one row
+   of 44 px buttons and no more, so only the acting member's header shows, in a
+   narrow column to the left of the buttons (label and bars, then HP, then MP);
+   the compact lines are left out, and between menus the panel stays hidden. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .bps-compact { display: none !important; }
+  .bp-status { margin: 0; }
+  :root[data-battle-crop-on] .battle-panel[data-status-header]:not([hidden]) {
+    display: grid !important;
+    grid-template-columns: 104px minmax(0, 1fr);
+    column-gap: 6px;
+    align-items: center;
+  }
+  .bps-header {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "label bars" "hp hp" "mp mp";
+    gap: 1px 4px;
+    font-size: 11px;
+    line-height: 13px;
+  }
+  .bps-header .bps-label { grid-area: label; font-size: 9px; }
+  .bps-header .bps-bars { grid-area: bars; }
+  .bps-header .bps-num[data-key="hp"] { grid-area: hp; }
+  .bps-header .bps-num[data-key="mp"] { grid-area: mp; }
+  .bps-header .bps-bar[data-key="atb"] { height: 5px; }
+  :root[data-battle-crop-on] .battle-panel[data-status-header] .bp-btn { white-space: normal; font-size: 10px; line-height: 1.15; }
+  :root[data-battle-crop-on] .battle-panel[data-view="hidden"] { display: none !important; }
+}
+
 /* Native Item screen (#135), Labs flag `native-item` (off by default): a panel
    that covers the picture while the game's Item screen is open (js/native-item.js,
    <html data-native-item-on>). It sits inside .screen, so it takes the

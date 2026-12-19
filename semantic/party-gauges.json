@@ -1,6 +1,8 @@
 {
   "_about": "Generated from semantic/party-gauges.js by tools/semantic-json/export.js (#317); do not edit. See party-gauges.js for the meanings and sources.",
   "_leftOut": [
+    "battleStatusLines",
+    "gaugeNumber",
     "partyGauges"
   ],
   "ATB_MAX": 65535,

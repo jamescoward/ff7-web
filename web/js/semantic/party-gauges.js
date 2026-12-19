@@ -35,3 +35,37 @@ export function partyGauges(status) {
     limit: isNum(status.limit) ? { value: status.limit, fraction: clamp01(status.limit / LIMIT_MAX), full: status.limit >= LIMIT_MAX } : null,
   };
 }
+
+/** "value/max" for an hp or mp gauge (partyGauges), or null. */
+export const gaugeNumber = (g) => (g && isNum(g.value) && isNum(g.max) ? `${g.value}/${g.max}` : null);
+
+/**
+ * The battle status lines for the command panel (#392), from three
+ * partyStatus results (index = party slot) and the acting slot (an integer,
+ * or null when no command menu is open):
+ *   { header, lines }
+ *   header: the acting slot's line, or null (no acting slot, or it has no line)
+ *   lines:  every other slot's line, in slot order
+ * A line is { slot, hp, mp, atb, limit }: hp and mp are { text, fraction },
+ * atb is { fraction, full } (a bar, no number), limit is { fraction, full };
+ * each is null when its values are not confirmed. A slot whose result is not
+ * confirmed, is empty, or has no value at all gets no line. Pure.
+ */
+export function battleStatusLines(results, active = null) {
+  const all = [];
+  (Array.isArray(results) ? results : []).forEach((r, slot) => {
+    if (!r?.value || r.confirmed !== true) return;
+    const g = partyGauges(r.value);
+    if (!g || !Object.values(g).some(Boolean)) return;
+    const num = (p) => (p ? { text: gaugeNumber(p), fraction: p.fraction } : null);
+    all.push(Object.freeze({
+      slot,
+      hp: num(g.hp),
+      mp: num(g.mp),
+      atb: g.atb ? { fraction: g.atb.fraction, full: g.atb.full } : null,
+      limit: g.limit ? { fraction: g.limit.fraction, full: g.limit.full } : null,
+    }));
+  });
+  const header = Number.isInteger(active) ? all.find((l) => l.slot === active) ?? null : null;
+  return { header, lines: all.filter((l) => l !== header) };
+}

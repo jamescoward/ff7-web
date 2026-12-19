@@ -213,6 +213,31 @@ describe('card checks (#226)', () => {
   });
 });
 
+describe('ff7Text checks (#391)', () => {
+  // pad-echo RAM: "PADE" (0x50 0x41 0x44 0x45, all FF7 text characters) at
+  // +4, then the active-low button word, 0xFFFF with nothing held: an end byte.
+  const withText = (from, bytes) => {
+    const d = example();
+    d.input = [{ wait: { frames: 10 } }];
+    d.assert = [{ ff7Text: { from, bytes }, metric: 'text_ok' }];
+    d.metrics = ['text_ok'];
+    return d;
+  };
+  test('text that ends within the bytes passes, and only pass or fail comes out', async () => {
+    const r = await runScenario(loadScenario(withText('0x800f0004', 6)));
+    assert.equal(r.status, 'pass');
+    assert.deepEqual(r.assertions, [{ ff7Text: { from: '0x800f0004', bytes: 6 }, pass: true }]);
+    assert.deepEqual(r.metrics, { text_ok: 1 });
+  });
+  test('no end byte within the bytes, or an empty string: fail', async () => {
+    const r = await runScenario(loadScenario(withText('0x800f0004', 4)));
+    assert.equal(r.status, 'fail');
+    assert.deepEqual(r.metrics, { text_ok: 0 });
+    const e = await runScenario(loadScenario(withText('0x800f0008', 2)));
+    assert.deepEqual(e.metrics, { text_ok: 0 });
+  });
+});
+
 describe('restart steps (#228)', () => {
   /** pad-echo with a card: 10 frames, a restart, 5 frames. */
   const withRestart = () => ({

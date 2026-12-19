@@ -128,10 +128,14 @@ describe('nameFor', () => {
 });
 
 describe('kernel layout facts', () => {
-  test('name sections 19-23 in kind order (wiki Kernel.bin)', () => {
-    assert.deepEqual(Object.values(KERNEL_NAME_SECTIONS), [19, 20, 21, 22, 23]);
+  test('name sections 17 and 19-23 in kind order (wiki Kernel.bin)', () => {
+    assert.deepEqual(Object.keys(KERNEL_NAME_SECTIONS), ['command', 'item', 'weapon', 'armor', 'accessory', 'materia']);
+    assert.deepEqual(Object.values(KERNEL_NAME_SECTIONS), [17, 19, 20, 21, 22, 23]);
   });
   test('ID counts agree with the inventory kinds', () => {
     for (const k of ITEM_KINDS) assert.equal(NAME_KIND_COUNTS[k.kind], k.count, k.kind);
+  });
+  test('command IDs: 32, one per Command data entry (#391)', () => {
+    assert.equal(NAME_KIND_COUNTS.command, 32);
   });
 });

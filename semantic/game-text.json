@@ -2,6 +2,7 @@
   "_about": "Generated from semantic/game-text.js by tools/semantic-json/export.js (#317); do not edit. See game-text.js for the meanings and sources.",
   "_leftOut": [
     "Ff7TextError",
+    "characterNameLabel",
     "decodeFf7Text",
     "nameFor",
     "nameTable"

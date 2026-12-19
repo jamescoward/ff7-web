@@ -21,6 +21,12 @@ const confirmedTable = () => ({
   entries: ADDRESS_TABLE.entries.map((e) => (NAMES.includes(e.name) ? { ...e, status: 'confirmed' } : e)),
 });
 
+/** The address table with the #391 entries set back to hypothesis (#391 part 2: the shipped ones are confirmed). */
+const hypothesisTable = () => ({
+  ...ADDRESS_TABLE,
+  entries: ADDRESS_TABLE.entries.map((e) => (NAMES.includes(e.name) ? { ...e, status: 'hypothesis' } : e)),
+});
+
 function setup({ party = [0, 1, 2], cells = {}, names = {}, table = confirmedTable() } = {}) {
   const bytes = new Uint8Array(0x200000);
   party.forEach((id, i) => { bytes[off(byName(`partySlot${i}`).address)] = id; });
@@ -74,11 +80,8 @@ describe('battleCommands reader (#391)', () => {
     assert.deepEqual((await s.battleCommands(2)).value.slice(0, 5), [1, 2, null, 4, 7]);
   });
   test('an unconfirmed entry, or a slot out of range, gives null', async () => {
-    const s = setup({ table: ADDRESS_TABLE, cells: { 0: [1] } });
-    for (const slot of [0, 1, 2]) {
-      const r = await s.battleCommands(slot);
-      if (byName(`battleCommandId${slot}`).status !== 'confirmed') assert.deepEqual(r, { value: null, confirmed: false });
-    }
+    const s = setup({ table: hypothesisTable(), cells: { 0: [1] } });
+    for (const slot of [0, 1, 2]) assert.deepEqual(await s.battleCommands(slot), { value: null, confirmed: false });
     const c = setup();
     assert.equal((await c.battleCommands(3)).value, null);
     assert.equal((await c.battleCommands(-1)).value, null);
@@ -97,8 +100,8 @@ describe('partyName reader (#391)', () => {
   });
   test('a character with no record, an unconfirmed entry, or a bad slot: null', async () => {
     assert.deepEqual(await setup({ party: [9, 0, 1] }).partyName(0), { value: null, confirmed: true, reason: 'no record' });
-    const plain = setup({ table: ADDRESS_TABLE });
-    if (byName('characterName').status !== 'confirmed') assert.deepEqual(await plain.partyName(0), { value: null, confirmed: false });
+    const plain = setup({ table: hypothesisTable(), names: { 0: enc('Nib') } });
+    assert.deepEqual(await plain.partyName(0), { value: null, confirmed: false });
     assert.equal((await setup().partyName(3)).value, null);
   });
 });

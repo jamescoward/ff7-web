@@ -27,11 +27,17 @@
 // stop rules apply: a read showing the list gone ('left') or any executor
 // stop sends nothing more. Entries are disabled while the list cursor is not
 // a confirmed read (Tier 2 confirmed party slot 0 only).
+//
+// Command names (#391 part 2): with the Labs flag `game-names` on and its
+// tables read, each command row shows the name of the command in that cell
+// of the acting slot's command menu (battleCommands(actor), names from the
+// disc on the device); a row with no table, no confirmed read, no command or
+// no name keeps "Command N" (semantic/battle-panel.js battleCommandLabels).
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { battleListLabel } from './semantic/battle-lists.js';
-import { battleListPlanCursor, battleListTapPlan, battleListView, battlePanelPlan, battlePanelRows, battlePanelView, battlePlanCursor } from './semantic/battle-panel.js';
+import { battleCommandLabels, battleListPlanCursor, battleListTapPlan, battleListView, battlePanelPlan, battlePanelRows, battlePanelView, battlePlanCursor } from './semantic/battle-panel.js';
 import { BATTLE_PANEL_ACTIONS, BATTLE_TARGET_ACTIONS } from './semantic/controls.js';
 import { createSemantic } from './semantic/layer.js';
 import { createPlanExecutor } from './semantic/planner.js';
@@ -78,6 +84,14 @@ export function buildPanel(root) {
   root.append(rows, targets, list);
 }
 
+/** #391: set the command rows' labels (only the ones that changed). */
+export function renderCommandLabels(root, labels) {
+  for (const b of root.querySelectorAll?.('button[data-row]') ?? []) {
+    const want = labels[Number(b.dataset?.row)];
+    if (typeof want === 'string' && b.textContent !== want) b.textContent = want;
+  }
+}
+
 /** Draw a list view's entries (only when they changed, so a tap target never moves under a finger). */
 export function renderList(root, v, entries) {
   const grid = root.querySelector?.('.bp-list');
@@ -103,7 +117,7 @@ export function renderList(root, v, entries) {
   note.hidden = note.textContent === '';
 }
 
-export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz = PANEL_HZ, semanticFor = createSemantic }) {
+export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz = PANEL_HZ, semanticFor = createSemantic, names = () => null }) {
   let gateActive = false;
   let backend = null;
   let source = null; // tests: { battleInput(), frame }
@@ -144,6 +158,17 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
     } catch { return null; }
   };
   let entries = []; // the list view's last confirmed entries
+  let named = false; // #391: command names were drawn (restore the generic labels once they go)
+  /** #391: the command rows' labels for view `v`: names only with tables and a confirmed read. */
+  const commandLabels = async (v) => {
+    const tables = names();
+    if (!tables || v.view !== 'command' || !Number.isInteger(v.actor)) return battleCommandLabels(null, null);
+    try {
+      const r = reader();
+      const out = r?.battleCommands ? await r.battleCommands(v.actor) : null;
+      return battleCommandLabels(out?.confirmed === true ? out.value : null, tables);
+    } catch { return battleCommandLabels(null, null); }
+  };
   const show = (v) => {
     view = v;
     const on = v.view !== 'hidden' || (hold && flagOn());
@@ -261,6 +286,14 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
           if (!starting) renderList(root, v, entries);
         }
       }
+      // Flag off (no tables): the rows are left as built, unless names were
+      // shown before, which are put back to "Command N" once.
+      if (v.view === 'command' && (named || names())) {
+        const labels = await commandLabels(v);
+        if (handle === null || !shouldRun()) return;
+        renderCommandLabels(root, labels);
+        named = names() !== null;
+      }
       if (v.view === 'hidden' || (run && run.list === null && v.view === 'list')) release();
       if (!starting) show(v);
     } finally {
@@ -313,7 +346,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
       hold = Boolean(on);
       show(view);
     },
-    /** Tests: read from `fake` ({ battleInput(), frame }) instead of game memory. Flag and gate still apply. */
+    /** Tests: read from `fake` ({ battleInput(), frame, battleCommands(slot)? }) instead of game memory. Flag and gate still apply. */
     setSource(fake) { source = fake; sync(); },
     stop,
     get running() { return handle !== null; },

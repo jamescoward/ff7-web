@@ -13,13 +13,15 @@
 // <html data-battle-status-on>); the strip's own module and output are
 // unchanged. Values come from partyStatus(slot) through
 // semantic/party-gauges.js battleStatusLines(): a value that is not confirmed
-// is left out, not guessed. Labels are "Slot 1/2/3" (names come with #391).
+// is left out, not guessed. Labels are "Slot 1/2/3"; with `game-names` on,
+// the character's name, read and decoded on the device (#391 part 2).
 // Read-only: it never takes a touch and sends nothing.
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { createSemantic } from './semantic/layer.js';
 import { battleStatusLines } from './semantic/party-gauges.js';
+import { partyLabels } from './game-names.js';
 
 export const BATTLE_STATUS_FLAG = 'battle-status-panel';
 export const NEEDS_FLAG = 'battle-panel';
@@ -120,8 +122,9 @@ export function renderStatus(root, { header, lines }, label = slotLabel) {
  * @param {HTMLElement} o.panelRoot   the battle command panel's root
  * @param {object} o.panel            the battle panel (view, setHold)
  * @param {object} o.labs             labs.js
+ * @param {() => boolean} [o.namesOn] #391: show character names (game-names)
  */
-export function createBattleStatusPanel({ panelRoot, panel, labs, timers = globalThis, hz = STATUS_HZ, semanticFor = createSemantic, label = slotLabel }) {
+export function createBattleStatusPanel({ panelRoot, panel, labs, timers = globalThis, hz = STATUS_HZ, semanticFor = createSemantic, label = slotLabel, namesOn = () => false }) {
   let gateActive = false;
   let backend = null;
   let source = null; // tests: { mode(), partyStatus(slot) }
@@ -166,7 +169,10 @@ export function createBattleStatusPanel({ panelRoot, panel, labs, timers = globa
       }
       if (handle === null || !shouldRun() || !root) return;
       const lines = battleStatusLines(results, actingSlot(panel.view));
-      renderStatus(root, lines, label);
+      const on = namesOn() && (lines.header !== null || lines.lines.length > 0);
+      const names = await partyLabels(sem, on, label, SLOTS);
+      if (handle === null || !shouldRun() || !root) return;
+      renderStatus(root, lines, (slot) => names[slot] ?? label(slot));
       panelRoot.toggleAttribute('data-status', !root.hidden);
       panelRoot.toggleAttribute('data-status-header', Boolean(lines.header));
       panel.setHold(!root.hidden);
@@ -201,7 +207,7 @@ export function createBattleStatusPanel({ panelRoot, panel, labs, timers = globa
       sync();
     },
     setBackend(b) { backend = b; sync(); },
-    /** Tests: read from `fake` ({ mode(), partyStatus(slot) }) instead of game memory. Flags and gate still apply. */
+    /** Tests: read from `fake` ({ mode(), partyStatus(slot), partyName(slot)? }) instead of game memory. Flags and gate still apply. */
     setSource(fake) { source = fake; sync(); },
     stop,
     get running() { return handle !== null; },

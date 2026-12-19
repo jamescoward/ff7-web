@@ -189,3 +189,22 @@ export function nameFor(kind, id, tables, fallback = `#${id}`) {
   const n = names[id];
   return typeof n === 'string' && n !== '' ? n : fallback;
 }
+
+/**
+ * #391 part 2: the label for a party slot's name, from a partyName(slot)
+ * result ({ value: Uint8Array, confirmed }). The decoded name when the value
+ * is confirmed and decodes to a non-blank string with no name variable;
+ * `fallback` otherwise (no value, an unknown byte, no end byte, blank).
+ * The decoded name is for the device's screen only: never log, store or send
+ * it (docs/SECURITY.md).
+ */
+export function characterNameLabel(result, fallback) {
+  if (!result || result.confirmed !== true || !(result.value instanceof Uint8Array)) return fallback;
+  let text;
+  try {
+    ({ text } = decodeFf7Text(result.value));
+  } catch {
+    return fallback; // Ff7TextError: its message is not shown
+  }
+  return text.trim() !== '' && !text.includes('{name:') ? text : fallback;
+}

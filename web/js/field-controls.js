@@ -94,6 +94,8 @@ export function createFieldControls(root, { onChange }) {
   root.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
   return {
+    /** #403: may a long drag hold Cross (run)? */
+    setRun(on) { drag.setRun(on); update(); },
     releaseAll() {
       const ids = [...pointers.keys()];
       pointers.clear();

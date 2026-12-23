@@ -33,11 +33,15 @@
 // of the acting slot's command menu (battleCommands(actor), names from the
 // disc on the device); a row with no table, no confirmed read, no command or
 // no name keeps "Command N" (semantic/battle-panel.js battleCommandLabels).
+//
+// #403: a command row whose cell is confirmed empty is hidden but keeps its
+// place, the list view has a Back button (Cross), Item entries show names with
+// `game-names` on, and a tap that stops says so until the next tap or view.
 // Original project code, GPL-2.0-or-later.
 
 import { ADDRESS_TABLE } from './semantic/addresses.js';
 import { battleListLabel } from './semantic/battle-lists.js';
-import { battleCommandLabels, battleListPlanCursor, battleListTapPlan, battleListView, battlePanelPlan, battlePanelRows, battlePanelView, battlePlanCursor } from './semantic/battle-panel.js';
+import { battleCommandEmpty, battleCommandLabels, battleListPlanCursor, battleListTapPlan, battleListView, battlePanelPlan, battlePanelRows, battlePanelView, battlePlanCursor } from './semantic/battle-panel.js';
 import { BATTLE_PANEL_ACTIONS, BATTLE_TARGET_ACTIONS } from './semantic/controls.js';
 import { createSemantic } from './semantic/layer.js';
 import { createPlanExecutor } from './semantic/planner.js';
@@ -49,6 +53,8 @@ export const PANEL_HZ = 4;
 export const LOOP_MS = 16;
 export const PRESS_MS = 100;
 const SOURCE = 'battle-panel';
+/** #403: shown when a row or entry tap stopped before Circle. */
+export const STOPPED_TEXT = 'That tap didn\'t go through. Try again.';
 
 /** Build the panel's buttons once: a group of command rows and a group of targeting buttons. */
 export function buildPanel(root) {
@@ -80,8 +86,17 @@ export function buildPanel(root) {
   note.className = 'bp-note';
   const grid = doc.createElement('div');
   grid.className = 'bp-grid bp-list';
-  list.append(note, grid);
-  root.append(rows, targets, list);
+  const back = doc.createElement('button');
+  back.type = 'button';
+  back.className = 'btn bp-btn bp-list-back';
+  back.dataset.action = 'listBack';
+  back.textContent = BATTLE_PANEL_ACTIONS.listBack.label;
+  list.append(note, grid, back);
+  const msg = doc.createElement('p');
+  msg.className = 'bp-msg';
+  msg.setAttribute?.('role', 'status');
+  msg.hidden = true;
+  root.append(rows, targets, list, msg);
 }
 
 /** #391: set the command rows' labels (only the ones that changed). */
@@ -92,25 +107,37 @@ export function renderCommandLabels(root, labels) {
   }
 }
 
+/** #403: hide the command rows with no command; the others keep their places. */
+export function renderEmptyRows(root, empty) {
+  for (const b of root.querySelectorAll?.('button[data-row]') ?? []) {
+    if (empty[Number(b.dataset?.row)]) b.dataset.empty = '';
+    else delete b.dataset.empty;
+  }
+}
+
 /** Draw a list view's entries (only when they changed, so a tap target never moves under a finger). */
-export function renderList(root, v, entries) {
+export function renderList(root, v, entries, names = null) {
   const grid = root.querySelector?.('.bp-list');
   const note = root.querySelector?.('.bp-note');
   if (!grid?.replaceChildren || !note) return;
+  const labels = entries.map((e) => battleListLabel(v.list, e, names));
   const key = JSON.stringify([v.list, v.actor, entries]);
   if (grid.dataset.key !== key) {
     grid.dataset.key = key;
     grid.dataset.list = v.list;
     const doc = root.ownerDocument;
-    grid.replaceChildren(...entries.map((e) => {
+    grid.replaceChildren(...entries.map((e, i) => {
       const b = doc.createElement('button');
       b.type = 'button';
       b.className = 'btn bp-btn';
       b.dataset.index = String(e.index);
-      b.textContent = battleListLabel(v.list, e);
+      b.textContent = labels[i];
       return b;
     }));
   }
+  // The labels stay out of the key (a data attribute): names are game data, so
+  // they are only ever the buttons' text. Tables may arrive after the list opened.
+  [...grid.querySelectorAll('button[data-index]')].forEach((b, i) => { if (b.textContent !== labels[i]) b.textContent = labels[i]; });
   const ok = v.index !== null;
   for (const b of grid.querySelectorAll('button[data-index]')) b.disabled = !ok;
   note.textContent = !ok ? 'List cursor not confirmed for this party member' : entries.length === 0 ? 'No entries' : '';
@@ -159,17 +186,28 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
   };
   let entries = []; // the list view's last confirmed entries
   let named = false; // #391: command names were drawn (restore the generic labels once they go)
-  /** #391: the command rows' labels for view `v`: names only with tables and a confirmed read. */
-  const commandLabels = async (v) => {
+  /** #391, #403: the command rows for view `v`, { labels, empty }: only with tables and a confirmed read. */
+  const commandRows = async (v) => {
+    const plain = { labels: battleCommandLabels(null, null), empty: battleCommandEmpty(null) };
     const tables = names();
-    if (!tables || v.view !== 'command' || !Number.isInteger(v.actor)) return battleCommandLabels(null, null);
+    if (!tables || v.view !== 'command' || !Number.isInteger(v.actor)) return plain;
     try {
       const r = reader();
       const out = r?.battleCommands ? await r.battleCommands(v.actor) : null;
-      return battleCommandLabels(out?.confirmed === true ? out.value : null, tables);
-    } catch { return battleCommandLabels(null, null); }
+      const ids = out?.confirmed === true ? out.value : null;
+      return { labels: battleCommandLabels(ids, tables), empty: battleCommandEmpty(ids) };
+    } catch { return plain; }
   };
+  /** #403: say that a tap stopped ('' hides the line). */
+  function say(text) {
+    const msg = root.querySelector?.('.bp-msg');
+    if (typeof msg !== 'object' || msg === null) return;
+    if (msg.textContent !== text) msg.textContent = text;
+    msg.hidden = text === '';
+  }
+  const fail = (target, error) => { last = { ok: false, ...target, error }; say(STOPPED_TEXT); };
   const show = (v) => {
+    if (v.view !== view.view || v.actor !== view.actor) say('');
     view = v;
     const on = v.view !== 'hidden' || (hold && flagOn());
     root.hidden = !on;
@@ -203,7 +241,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
     if (run !== r) return; // cancelled while reading
     if (cursor === 'left') {
       release();
-      last = { ok: false, ...r.target, error: { reason: 'left' } };
+      fail(r.target, { reason: 'left' });
       return;
     }
     r.lastFrame = frame;
@@ -215,7 +253,7 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
       last = { ok: true, ...r.target };
       pressFor(BATTLE_PANEL_ACTIONS.select.button);
     } else {
-      last = { ok: false, ...r.target, error: out.error };
+      fail(r.target, out.error);
     }
   }
 
@@ -233,10 +271,11 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
   async function tapRow(row) {
     const v = await fresh((x) => x.view === 'command');
     if (!v) return;
-    if (v.row === null) { last = { ok: false, row, error: { reason: 'unread' } }; return; }
+    if (v.row === null) { fail({ row }, { reason: 'unread' }); return; }
     let plan;
-    try { plan = battlePanelPlan(v.row, row); } catch { last = { ok: false, row, error: { reason: 'range' } }; return; }
+    try { plan = battlePanelPlan(v.row, row); } catch { fail({ row }, { reason: 'range' }); return; }
     last = null;
+    say('');
     run = { exec: createPlanExecutor(plan), actor: v.actor, row, target: { row }, list: null, busy: false, lastFrame: null, loop: null };
     run.loop = timers.setInterval(turn, LOOP_MS);
     turn();
@@ -247,21 +286,23 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
     const v = await fresh((x) => x.view === 'list', true);
     if (!v) return;
     const target = { list: v.list, index };
-    if (v.index === null || v.actor === null) { last = { ok: false, ...target, error: { reason: 'unread' } }; return; }
+    if (v.index === null || v.actor === null) { fail(target, { reason: 'unread' }); return; }
     let plan;
-    try { plan = battleListTapPlan(v, index); } catch { last = { ok: false, ...target, error: { reason: 'range' } }; return; }
+    try { plan = battleListTapPlan(v, index); } catch { fail(target, { reason: 'range' }); return; }
     last = null;
+    say('');
     run = { exec: createPlanExecutor(plan), actor: v.actor, row: null, target, list: v.list, busy: false, lastFrame: null, loop: null };
     run.loop = timers.setInterval(turn, LOOP_MS);
     turn();
   }
 
-  /** Prev, Next, Confirm, Back: one press, only in a confirmed target selection. */
+  /** Prev, Next, Confirm, Back: one press, only in a confirmed target selection; the list's Back only in a confirmed list. */
   async function tapAction(id) {
     const a = BATTLE_PANEL_ACTIONS[id];
-    if (!a || a.when !== 'targeting') return;
-    const v = await fresh((x) => x.view === 'targeting');
+    if (!a?.when) return;
+    const v = await fresh((x) => x.view === a.when, a.when === 'list');
     if (!v) return;
+    say('');
     pressFor(a.button);
   }
 
@@ -283,15 +324,16 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
           if (got) entries = got;
           else if (view.view !== 'list' || view.list !== lv.list || view.actor !== lv.actor) entries = [];
           v = lv;
-          if (!starting) renderList(root, v, entries);
+          if (!starting) renderList(root, v, entries, names());
         }
       }
       // Flag off (no tables): the rows are left as built, unless names were
       // shown before, which are put back to "Command N" once.
       if (v.view === 'command' && (named || names())) {
-        const labels = await commandLabels(v);
+        const { labels, empty } = await commandRows(v);
         if (handle === null || !shouldRun()) return;
         renderCommandLabels(root, labels);
+        renderEmptyRows(root, empty);
         named = names() !== null;
       }
       if (v.view === 'hidden' || (run && run.list === null && v.view === 'list')) release();

@@ -24,6 +24,18 @@ export const FIELD_ACTIONS = Object.freeze([
   Object.freeze({ id: 'back', label: 'Back ✕', button: 'cross', kind: 'back' }),
 ]);
 
+/**
+ * May drag-to-walk hold Cross to run (#403)? Cross runs in the field, but it
+ * is cancel in the menus and in battle, where a long drag would back out of a
+ * screen. false only for a confirmed menu or battle mode() sample; anything
+ * else, a failed read included, leaves running as it is.
+ */
+export function dragMayRun(sample) {
+  if (sample?.confirmed !== true) return true;
+  const m = sample.value?.mode;
+  return m !== 'menu' && m !== 'battle';
+}
+
 /** Dialogue actions: what a tap does, and in which dialogue() state. */
 export const DIALOGUE_ACTIONS = Object.freeze({
   advance: Object.freeze({ id: 'advance', button: 'circle', when: 'waiting' }),
@@ -97,15 +109,17 @@ export function dialogueTapButton(sample) {
 /**
  * Main-menu panel actions (#115): what a tap on the touch panel presses.
  * A row tap moves the cursor there with the menu planner, then presses
- * `select`; Back and Close both press Triangle (the game's cancel button in
- * the menu: it backs out of a sub-screen, and closes the main menu).
+ * `select`; Back and Close both press Cross, the menus' cancel button: it
+ * closes the main menu (Tier 2: reactor-mode-3-menu-close) and backs out of a
+ * sub-screen (the Item screen: save-boot-14d, 14e). They pressed Triangle until
+ * #403, which did nothing in the menu on the owner's iPhone.
  * Rows the game greys out (PHS, Save) are not special-cased: the input is
  * still sent and the game ignores it, as it would a pad press.
  */
 export const MENU_PANEL_ACTIONS = Object.freeze({
   select: Object.freeze({ id: 'select', button: 'circle' }),
-  back: Object.freeze({ id: 'back', label: 'Back', button: 'triangle' }),
-  close: Object.freeze({ id: 'close', label: 'Close', button: 'triangle' }),
+  back: Object.freeze({ id: 'back', label: 'Back', button: 'cross' }),
+  close: Object.freeze({ id: 'close', label: 'Close', button: 'cross' }),
 });
 
 /**
@@ -118,7 +132,9 @@ export const MENU_PANEL_ACTIONS = Object.freeze({
  * decomp (Xeeynamo/ff7-decomp@2c9239a, src/battle/battle3.c) the targeting
  * code cancels on PAD_CROSS ("pressed Cancel/Back"), and PAD_TRIANGLE in
  * battle closes the command menu altogether (it sets the widget to -1, the
- * switch to the next ready character). A source claim, not checked in Tier 2.
+ * switch to the next ready character). Tier 2 (#403,
+ * save-boot-50a-battle-cross-back) checks Cross from target selection and,
+ * for `listBack`, from the Magic and Item lists.
  */
 export const BATTLE_PANEL_ACTIONS = Object.freeze({
   select: Object.freeze({ id: 'select', button: 'circle' }),
@@ -126,6 +142,7 @@ export const BATTLE_PANEL_ACTIONS = Object.freeze({
   next: Object.freeze({ id: 'next', label: 'Next ▶', button: 'right', when: 'targeting' }),
   confirm: Object.freeze({ id: 'confirm', label: 'Confirm ○', button: 'circle', when: 'targeting' }),
   back: Object.freeze({ id: 'back', label: 'Back ✕', button: 'cross', when: 'targeting' }),
+  listBack: Object.freeze({ id: 'listBack', label: 'Back ✕', button: 'cross', when: 'list' }),
 });
 
 /** The targeting buttons, in screen order. */

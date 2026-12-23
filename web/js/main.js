@@ -1,6 +1,7 @@
 // Page wiring: file pick -> core worker; frames -> canvas; touch pad and
 // keyboard -> setPad; audio -> worklet; memory card <-> browser storage.
 
+import { createDragRun } from './drag-run.js';
 import { createAutoControls, AUTO_FLAG, WORLD_DRAG_FLAG } from './auto-controls.js';
 import { createAudio } from './audio.js';
 import { createBattleHud, HUD_FLAG } from './battle-hud.js';
@@ -180,7 +181,7 @@ labs.registerFlag(INTERACT_FLAG, {
 });
 labs.registerFlag(PANEL_FLAG, {
   label: 'Tap-to-select main menu',
-  description: 'In the field main menu, a panel below the picture lists the ten commands. Tap one: the cursor moves there and Circle is pressed. Back and Close press Triangle. Portrait only.',
+  description: 'In the field main menu, a panel below the picture lists the ten commands. Tap one: the cursor moves there and Circle is pressed. Back and Close press Cross. If a tap can\'t be carried out, a line under the rows says so. Portrait only.',
   pr: 115,
   checklist: [
     'Open the main menu (Triangle): the panel appears below the picture; close it: it goes.',
@@ -192,7 +193,7 @@ labs.registerFlag(PANEL_FLAG, {
 });
 labs.registerFlag(BATTLE_PANEL_FLAG, {
   label: 'Battle command panel',
-  description: 'In battle, while a command menu is open, large buttons below the picture: tap Command 1 to 4 to move the cursor there and press Circle. In target selection: Prev, Next, Confirm, Back. Portrait only.',
+  description: 'In battle, while a command menu is open, large buttons below the picture: tap Command 1 to 4 to move the cursor there and press Circle. In target selection: Prev, Next, Confirm, Back. The Magic and Item lists have a Back button too. Portrait only.',
   pr: 116,
   checklist: [
     'In a battle with Cloud, portrait: the panel appears when his menu opens; tap Command 1, then Confirm: he attacks.',
@@ -444,6 +445,7 @@ const stage = document.querySelector('.stage');
 const mixer = createInputMixer((mask) => backend?.setPad(mask));
 const controls = createControls({ padRoot: $('pad'), fieldRoot: $('field'), toggle: $('controls-btn'), mixer });
 const autoControls = createAutoControls({ controls, labs });
+const dragRun = createDragRun({ controls });
 const battleHud = createBattleHud({ root: $('hud'), labs, namesOn: gameNames.on });
 const dialogueTaps = createDialogueTaps({ target: canvas, root: $('dialogue-choice'), mixer, labs });
 const interactLabel = createInteractLabel({ fieldRoot: $('field'), labs });
@@ -557,6 +559,7 @@ const backendReady = createWorkerBackend({
   onSemantic: (gate) => {
     overlay.setGate(gate);
     autoControls.setGate(gate);
+    dragRun.setGate(gate);
     borderCrop.setGate(gate);
     battleCrop.setGate(gate);
     battleHud.setGate(gate);
@@ -587,6 +590,7 @@ const backendReady = createWorkerBackend({
 }).then((b) => {
   backend = b;
   autoControls.setBackend(b);
+  dragRun.setBackend(b);
   borderCrop.setBackend(b);
   battleCrop.setBackend(b);
   battleHud.setBackend(b);
@@ -732,6 +736,7 @@ window.ff7web = {
   labs,
   offline,
   autoControls,
+  dragRun,
   borderCrop,
   battleCrop,
   battleHud,

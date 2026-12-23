@@ -4,6 +4,8 @@ _Update this when an issue closes or a blocker appears. Fine-grained progress li
 
 **Trip mode (2026-11-09 to 2026-12-22; extended by the owner on 2026-11-29):** the owner is away and checks nothing. Scheduled sessions follow `docs/CONTINUITY.md`, "Trip mode": the pause label `agents-paused`, one implementer at a time, touch features behind off-by-default Labs flags labelled `tier3-deferred`, and a weekly digest on #123. The M3/M4 plan (#105–#121, owner-approved 2026-11-06) is in `notes/m3-m4-issue-drafts.md`; after the M2 queue below, take #105 and #106 first. Trip extension issues #130–#137 (owner, 2026-11-07) are listed in the same notes file.
 
+**Owner back (2026-12-23):** #402 is closed, so agents are no longer paused. The first iPhone test of the panels gave #403 (quick fixes, in progress), then in this order #404 (battle lists for party slots 2 and 3), #405 (character picker and moving between sections), #406 (spell names) and #407 (Tier 2 proof for every panel button). Owner decision: the panels must be complete without the on-screen gamepad, which takes too much space. Tier 2 has room for only two more scenarios after #403 (192 cap in the result schema).
+
 **Defaults over owner decisions (owner, 2026-11-18):** reversible choices (UI and layout, landscape especially, Labs-flagged design, planning, one fresh attempt budget per issue) no longer wait for the owner. Pick a default and record it on the issue. See `docs/decisions/2026-11-18-defaults-over-owner-decisions.md` and Trip mode rule 11.
 
 **Current milestone:** M3 (`docs/PHASE0.md`). **M2 is complete** (#81, PR #210, 2026-11-18). **M1.5 (private eval) is complete:** the disc boot smoke test #36 passes in Tier 2 (2026-11-05, PR #64).

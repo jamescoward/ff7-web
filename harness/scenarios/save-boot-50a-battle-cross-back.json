@@ -1,0 +1,327 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "format": 2,
+  "tier": 2,
+  "name": "save-boot-50a-battle-cross-back",
+  "description": "#403: Cross is Back in the battle menus. Boot point \"lists-battle\" (save-boot-29): Cloud alone, two magic materia, items (author-chosen). First menu: Circle on Attack opens target selection (widget 0), Cross returns to the command menu (widget 1, tgt_back) with the row still 0. Down to Magic (row 1), Circle (widget 6), Cross: widget 1 (mag_back), row still 1. Down to Item (row 3), Circle (widget 5), Cross: widget 1 (item_back), row still 3. Every step waits for its expected read and a timeout stops the script. Checks at the end: the command menu of slot 0 is open on row 3, battle still runs, and item counts 0-3 are unchanged (3, 2, 5, 9): nothing was used. match: a rerun. Metrics are frames waited and 1/0 only.",
+  "boot": {
+    "from": "lists-battle"
+  },
+  "memory": {
+    "game_state": {
+      "addr": "0x8009c560",
+      "type": "u16",
+      "description": "g_GameState (s16 as u16; confirmed #76): battle 2."
+    },
+    "widget": {
+      "addr": "0x800f3896",
+      "type": "u16",
+      "description": "g_BattleMenuModalWidgetId (s16 as u16; confirmed #110 for -1, 0, 1): 1 the command menu, 0 target selection, 0xffff none. Which value a Magic or Item list reads is what #253 asks; the decomp names 7 for the Summon list (src/battle/battle3.c BattleMenuInputState7). Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    },
+    "actor": {
+      "addr": "0x800f38a0",
+      "type": "u8",
+      "description": "g_BattleMenuPartySlot (confirmed #110, #171)."
+    },
+    "row0": {
+      "addr": "0x800f90bf",
+      "type": "u8",
+      "description": "battleCommandRow0 (confirmed #110): D_800F90B4[0].table00.row."
+    },
+    "bi0": {
+      "addr": "0x801671ba",
+      "type": "u8",
+      "description": "g_BattleItemList[0].count (0x801671B8, 6 bytes an entry, count at +2; config/symbols.battle.txt, src/battle/battle.h BattleItemEntry; BattleInitItemList copies inventory slot i to entry i, and counts go back to the savemap when the battle ends): hypothesis. Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    },
+    "bi1": {
+      "addr": "0x801671c0",
+      "type": "u8",
+      "description": "g_BattleItemList[1].count: hypothesis. Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    },
+    "bi2": {
+      "addr": "0x801671c6",
+      "type": "u8",
+      "description": "g_BattleItemList[2].count: hypothesis. Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    },
+    "bi3": {
+      "addr": "0x801671cc",
+      "type": "u8",
+      "description": "g_BattleItemList[3].count: hypothesis. Xeeynamo/ff7-decomp@33ce78c94021b2e1705785347da58a2ca30ba705 (reference only, no code)"
+    }
+  },
+  "input": [
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 1
+        },
+        "timeout": 1800
+      }
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "actor",
+          "equals": 0
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 0
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "buttons": [
+        "circle"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 0
+        },
+        "timeout": 60
+      }
+    },
+    {
+      "wait": {
+        "frames": 20
+      }
+    },
+    {
+      "buttons": [
+        "cross"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 1
+        },
+        "timeout": 60
+      },
+      "metric": "tgt_back"
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 0
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "buttons": [
+        "down"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 1
+        },
+        "timeout": 30
+      }
+    },
+    {
+      "wait": {
+        "frames": 8
+      }
+    },
+    {
+      "buttons": [
+        "circle"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 6
+        },
+        "timeout": 60
+      }
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    },
+    {
+      "buttons": [
+        "cross"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 1
+        },
+        "timeout": 60
+      },
+      "metric": "mag_back"
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 1
+        },
+        "timeout": 1
+      }
+    },
+    {
+      "buttons": [
+        "down"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "row0",
+          "equals": 3
+        },
+        "timeout": 30
+      }
+    },
+    {
+      "wait": {
+        "frames": 8
+      }
+    },
+    {
+      "buttons": [
+        "circle"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 5
+        },
+        "timeout": 60
+      }
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    },
+    {
+      "buttons": [
+        "cross"
+      ],
+      "frames": 4
+    },
+    {
+      "wait": {
+        "until": {
+          "mem": "widget",
+          "equals": 1
+        },
+        "timeout": 60
+      },
+      "metric": "item_back"
+    },
+    {
+      "wait": {
+        "frames": 30
+      }
+    }
+  ],
+  "assert": [
+    {
+      "expect": {
+        "mem": "widget",
+        "equals": 1
+      }
+    },
+    {
+      "expect": {
+        "mem": "actor",
+        "equals": 0
+      }
+    },
+    {
+      "expect": {
+        "mem": "row0",
+        "equals": 3
+      }
+    },
+    {
+      "expect": {
+        "mem": "game_state",
+        "equals": 2
+      }
+    },
+    {
+      "expect": {
+        "mem": "bi0",
+        "equals": 3
+      }
+    },
+    {
+      "expect": {
+        "mem": "bi1",
+        "equals": 2
+      }
+    },
+    {
+      "expect": {
+        "mem": "bi2",
+        "equals": 5
+      }
+    },
+    {
+      "expect": {
+        "mem": "bi3",
+        "equals": 9
+      }
+    },
+    {
+      "sameState": "rerun",
+      "metric": "match"
+    }
+  ],
+  "metrics": [
+    "tgt_back",
+    "mag_back",
+    "item_back",
+    "match"
+  ]
+}

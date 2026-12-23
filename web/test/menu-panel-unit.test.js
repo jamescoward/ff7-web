@@ -135,18 +135,18 @@ describe('createMenuPanel', () => {
     assert.deepEqual(nonzero(s.masks), [PAD.circle]);
   });
 
-  test('Back and Close press Triangle once and release', async () => {
+  test('Back and Close press Cross once and release', async () => {
     for (const id of ['back', 'close']) {
       const s = await setup();
       await s.panel.tick();
       s.panel.tapAction(id);
-      assert.deepEqual(s.masks, [PAD.triangle]);
+      assert.deepEqual(s.masks, [PAD.cross]);
       assert.equal(s.timeouts.size, 1);
       assert.ok(PRESS_MS > 0);
       s.panel.tapAction(id); // ignored while held
-      assert.deepEqual(s.masks, [PAD.triangle]);
+      assert.deepEqual(s.masks, [PAD.cross]);
       s.releaseTimeouts();
-      assert.deepEqual(s.masks, [PAD.triangle, 0]);
+      assert.deepEqual(s.masks, [PAD.cross, 0]);
     }
   });
 
@@ -248,7 +248,7 @@ describe('createMenuPanel', () => {
     await s.panel.tick();
     const btn = (dataset) => ({ closest: () => ({ dataset }) });
     s.root.handlers.click({ target: btn({ action: 'close' }) });
-    assert.deepEqual(s.masks, [PAD.triangle]);
+    assert.deepEqual(s.masks, [PAD.cross]);
     s.releaseTimeouts();
     s.root.handlers.click({ target: btn({ row: '1' }) });
     await new Promise((r) => setImmediate(r));

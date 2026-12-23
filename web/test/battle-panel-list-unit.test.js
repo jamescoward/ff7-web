@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { createBattlePanel, BATTLE_PANEL_FLAG } from '../js/battle-panel.js';
+import { createBattlePanel, BATTLE_PANEL_FLAG, STOPPED_TEXT } from '../js/battle-panel.js';
 import { PAD, createInputMixer } from '../js/pad.js';
 import { battleListIndex, battleListPlan, battleListStep } from '../js/semantic/battle-lists.js';
 
@@ -161,6 +161,38 @@ describe('battle panel list view (#253 part 2)', () => {
     assert.equal(panel.last.error.reason, 'unread');
     sim.advance();
     assert.ok(masks.every((m) => m === 0));
+  });
+
+  test('Back presses Cross once, also when the cursor is not confirmed (#403)', async () => {
+    for (const cursorConfirmed of [true, false]) {
+      const { panel, sim, masks, drive } = await setup({ list: 'item', actor: cursorConfirmed ? 0 : 1, cursorConfirmed });
+      await panel.tapAction('listBack');
+      await drive();
+      assert.deepEqual(sim.presses, ['cross']);
+      assert.equal(masks.at(-1), 0);
+    }
+  });
+
+  test('Back sends nothing once the list has gone (#403)', async () => {
+    const { panel, sim, masks } = await setup();
+    sim.list = null;
+    sim.targeting = { index: 4 };
+    await panel.tapAction('listBack');
+    assert.deepEqual(masks, []);
+  });
+
+  test('a tap that stops says so; the next tap clears it (#403)', async () => {
+    const { panel, sim, root, drive } = await setup();
+    const msg = root.querySelector('.bp-msg');
+    assert.equal(msg.hidden, true);
+    sim.stuck = true;
+    await panel.tapEntry(5);
+    await drive();
+    assert.equal(msg.hidden, false);
+    assert.equal(msg.textContent, STOPPED_TEXT);
+    sim.stuck = false;
+    await panel.tapEntry(5);
+    assert.equal(msg.hidden, true);
   });
 
   test('an index past the list is refused', async () => {

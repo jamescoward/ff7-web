@@ -86,6 +86,18 @@ describe('battle panel command labels (#391 part 2)', () => {
     assert.deepEqual(s.labels(), ['Poke', 'Spark', 'Command 3', 'Snack']);
     assert.equal(s.state.slot, 0);
   });
+  test('a row with no command is marked empty, and follows the acting slot (#403)', async () => {
+    const s = await setup();
+    const empty = () => s.root.rowButtons.map((b) => b.dataset.empty !== undefined);
+    await s.panel.tick();
+    assert.deepEqual(empty(), [false, false, true, false]);
+    s.state.cells = [1, null, 3, 4];
+    await s.panel.tick();
+    assert.deepEqual(empty(), [false, true, false, false]);
+    s.state.confirmed = false;
+    await s.panel.tick();
+    assert.deepEqual(empty(), [false, false, false, false]);
+  });
   test('names follow the acting slot', async () => {
     const s = await setup();
     s.state.actor = 2;

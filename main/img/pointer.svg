@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16" width="24" height="16">
+  <!-- Pointing-hand cursor for the menu theme (#288). Original artwork drawn
+       from scratch for ff7-web, GPL-2.0-or-later: a white glove pointing
+       right, with a cuff, a closed fist and an extended index finger. -->
+  <g stroke="#141a33" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="1" y="4.5" width="4" height="8" rx="1.2" fill="#d7deef"/>
+    <path d="M5 5.2 Q6.5 3 9.5 3 H21.2 A1.9 1.9 0 0 1 21.2 6.8 H13.5 V8.2 Q13.5 13.6 9.5 13.6 H7 Q5 13.6 5 11.6 Z" fill="#ffffff"/>
+    <path d="M8.2 8.4 H12.6 M8.2 11 H12" fill="none" stroke-width="0.9"/>
+  </g>
+  <path d="M6 12.4 Q9.5 13 12.6 10.6 Q12 12.8 9.5 12.9 H7 Z" fill="#c4cde4"/>
+</svg>

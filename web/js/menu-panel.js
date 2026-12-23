@@ -3,12 +3,13 @@
 // picture: one row per main-menu command, plus Back and Close. A row tap runs
 // the menu planner (semantic/planner.js) from the confirmed cursor to that
 // row, one game frame at a time, then presses Circle. Back and Close press
-// Triangle. The picture is never covered or suppressed. Which labels, which
+// Cross. The picture is never covered or suppressed. Which labels, which
 // buttons and the plan itself come from semantic/; this file only draws,
 // reads and presses. Input only: no game memory is written.
 //
 // Stop rules: any executor stop reason (start, moved, stuck, unread, frame)
-// releases everything and sends nothing more, not even Circle. Taps are
+// releases everything and sends nothing more, not even Circle, and a line under
+// the rows says so until the next tap (#403). Taps are
 // ignored while a plan or a press runs. The plan is cancelled when the flag
 // turns off, the gate closes, or mode() stops reporting a confirmed menu.
 // Greyed-out rows (PHS, Save) still send input; the game ignores it.
@@ -27,6 +28,8 @@ export const PANEL_HZ = 4;
 export const LOOP_MS = 16;
 export const PRESS_MS = 100;
 const SOURCE = 'menu-panel';
+/** #403: shown when a row tap stopped before Circle. */
+export const STOPPED_TEXT = 'The game isn\'t on this list right now. Tap Back, then try again.';
 
 /** UI policy over a mode() result: show the panel only in a confirmed menu. */
 export const panelForMode = (sample) => sample?.value?.mode === 'menu' && sample.confirmed === true;
@@ -63,7 +66,11 @@ export function buildPanel(root) {
     navs.append(b);
   }
   grid.append(cmds, navs);
-  root.append(grid);
+  const note = doc.createElement('p');
+  note.className = 'mp-note';
+  note.setAttribute('role', 'status');
+  note.hidden = true;
+  root.append(grid, note);
 }
 
 export function createMenuPanel({ root, mixer, labs, timers = globalThis, hz = PANEL_HZ, semanticFor = createSemantic }) {
@@ -107,6 +114,14 @@ export function createMenuPanel({ root, mixer, labs, timers = globalThis, hz = P
     mixer.set(SOURCE, PAD[button]);
     pressing = timers.setTimeout(() => { pressing = null; mixer.set(SOURCE, 0); }, PRESS_MS);
   }
+  /** #403: say why nothing happened ('' hides the line). */
+  function say(text) {
+    const note = root.querySelector('.mp-note');
+    if (!note?.classList) return;
+    if (note.textContent !== text) note.textContent = text;
+    note.hidden = text === '';
+  }
+  const fail = (row, error) => { last = { ok: false, row, error }; say(STOPPED_TEXT); };
   const idle = () => run === null && pressing === null && !starting;
 
   /** One turn of the plan loop: read frame and cursor, step the executor, hold its mask. */
@@ -132,7 +147,7 @@ export function createMenuPanel({ root, mixer, labs, timers = globalThis, hz = P
       last = { ok: true, row: r.row };
       pressFor(MENU_PANEL_ACTIONS.select.button);
     } else {
-      last = { ok: false, row: r.row, error: out.error };
+      fail(r.row, out.error);
     }
   }
 
@@ -146,19 +161,21 @@ export function createMenuPanel({ root, mixer, labs, timers = globalThis, hz = P
     try { sample = await sem.menuCursor(); } catch { sample = null; }
     starting = false;
     if (!shouldRun() || !menuOn || !idle()) return;
-    if (sample?.confirmed !== true || !Number.isInteger(sample.value)) { last = { ok: false, row, error: { reason: 'unread' } }; return; }
+    if (sample?.confirmed !== true || !Number.isInteger(sample.value)) { fail(row, { reason: 'unread' }); return; }
     let plan;
-    try { plan = menuPanelPlan(sample.value, row); } catch { last = { ok: false, row, error: { reason: 'range' } }; return; }
+    try { plan = menuPanelPlan(sample.value, row); } catch { fail(row, { reason: 'range' }); return; }
     last = null;
+    say('');
     run = { exec: createPlanExecutor(plan), row, busy: false, lastFrame: null, loop: null };
     run.loop = timers.setInterval(turn, LOOP_MS);
     turn();
   }
 
-  /** Back and Close: Triangle, once. */
+  /** Back and Close: Cross, once. */
   function tapAction(id) {
     const a = MENU_PANEL_ACTIONS[id];
     if (!a || !shouldRun() || !menuOn || !idle()) return;
+    say('');
     pressFor(a.button);
   }
 
@@ -173,7 +190,7 @@ export function createMenuPanel({ root, mixer, labs, timers = globalThis, hz = P
       if (handle === null || !shouldRun()) return;
       if (!mode?.value) return; // a failed read says nothing about the mode
       const on = panelForMode(mode);
-      if (!on) release();
+      if (!on) { release(); say(''); }
       show(on);
     } finally {
       busy = false;

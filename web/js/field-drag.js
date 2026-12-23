@@ -21,6 +21,7 @@ export function createFieldDrag() {
   let sector = null;
   let mask = 0;
   let running = false;
+  let mayRun = true; // #403: false where Cross is cancel (menus, battle)
   let restSince = null;
   let ox = 0;
   let oy = 0;
@@ -55,7 +56,7 @@ export function createFieldDrag() {
       if (delta > STEP / 2 + SECTOR_HYSTERESIS) {
         sector = (Math.round(angle / STEP) + 8) % 8;
       }
-      mask = DIRECTIONS[sector] | (running ? PAD.cross : 0);
+      mask = DIRECTIONS[sector] | (running && mayRun ? PAD.cross : 0);
       return mask;
     },
     release() {
@@ -65,6 +66,12 @@ export function createFieldDrag() {
       restSince = null;
       ox = 0;
       oy = 0;
+      return mask;
+    },
+    /** Allow or stop holding Cross. A drag in progress keeps its direction. */
+    setRun(on) {
+      mayRun = Boolean(on);
+      if (!mayRun) mask &= ~PAD.cross;
       return mask;
     },
     get mask() { return mask; },

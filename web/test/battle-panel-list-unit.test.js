@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { createBattlePanel, BATTLE_PANEL_FLAG } from '../js/battle-panel.js';
+import { createBattlePanel, BATTLE_PANEL_FLAG, STOPPED_TEXT } from '../js/battle-panel.js';
 import { PAD, createInputMixer } from '../js/pad.js';
 import { battleListIndex, battleListPlan, battleListStep } from '../js/semantic/battle-lists.js';
 
@@ -37,7 +37,7 @@ function match(el, sel) {
   return m ? el.tag === 'button' && el.dataset[m[1]] !== undefined : false;
 }
 
-async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, column: 0 }, cursorConfirmed = true } = {}) {
+async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, column: 0 }, cursorConfirmed = true, names = () => null } = {}) {
   const intervals = new Set();
   const timeouts = new Set();
   const timers = {
@@ -79,7 +79,7 @@ async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, col
       this.frame++;
     },
   };
-  const panel = createBattlePanel({ root, mixer, labs, timers });
+  const panel = createBattlePanel({ root, mixer, labs, timers, names });
   panel.setSource(sim);
   panel.setGate({ active: true });
   const releaseTimeouts = () => { for (const h of [...timeouts]) { timeouts.delete(h); h.fn(); } };
@@ -161,6 +161,70 @@ describe('battle panel list view (#253 part 2)', () => {
     assert.equal(panel.last.error.reason, 'unread');
     sim.advance();
     assert.ok(masks.every((m) => m === 0));
+  });
+
+  test('Back presses Cross once, also when the cursor is not confirmed (#403)', async () => {
+    for (const cursorConfirmed of [true, false]) {
+      const { panel, sim, masks, drive } = await setup({ list: 'item', actor: cursorConfirmed ? 0 : 1, cursorConfirmed });
+      await panel.tapAction('listBack');
+      await drive();
+      assert.deepEqual(sim.presses, ['cross']);
+      assert.equal(masks.at(-1), 0);
+    }
+  });
+
+  test('Back sends nothing once the list has gone (#403)', async () => {
+    const { panel, sim, masks } = await setup();
+    sim.list = null;
+    sim.targeting = { index: 4 };
+    await panel.tapAction('listBack');
+    assert.deepEqual(masks, []);
+  });
+
+  test('Item entries show names once the tables are read, only as button text (#403)', async () => {
+    let tables = null;
+    const { panel, root } = await setup({ list: 'item', names: () => tables });
+    const labels = () => entryButtons(root).map((b) => b.textContent);
+    assert.equal(labels()[0], 'item #0 ×9');
+    const before = entryButtons(root);
+    tables = { item: ['Snack', 'Tonic'] };
+    await panel.tick();
+    assert.deepEqual(labels().slice(0, 3), ['Snack ×9', 'Tonic ×8', 'item #2 ×7']);
+    assert.ok(entryButtons(root).every((b, i) => b === before[i]), 'the buttons are kept, not rebuilt');
+    assert.doesNotMatch(JSON.stringify(root.querySelector('.bp-list').dataset), /Snack|Tonic/);
+    tables = null;
+    await panel.tick();
+    assert.equal(labels()[0], 'item #0 ×9');
+  });
+
+  test('the message of a list that closed mid-plan outlives that view change (#403)', async () => {
+    const { panel, sim, root } = await setup();
+    const msg = root.querySelector('.bp-msg');
+    await panel.tapEntry(13);
+    sim.list = null;
+    sim.targeting = { index: 4 };
+    for (let i = 0; i < 5 && panel.planning; i++) { sim.advance(); await panel.turn(); await new Promise((r) => setImmediate(r)); }
+    assert.equal(panel.last.error.reason, 'left');
+    await panel.tick();
+    assert.equal(panel.view.view, 'targeting');
+    assert.equal(msg.hidden, false);
+    sim.targeting = null;
+    await panel.tick();
+    assert.equal(msg.hidden, true, 'the next view change clears it');
+  });
+
+  test('a tap that stops says so; the next tap clears it (#403)', async () => {
+    const { panel, sim, root, drive } = await setup();
+    const msg = root.querySelector('.bp-msg');
+    assert.equal(msg.hidden, true);
+    sim.stuck = true;
+    await panel.tapEntry(5);
+    await drive();
+    assert.equal(msg.hidden, false);
+    assert.equal(msg.textContent, STOPPED_TEXT);
+    sim.stuck = false;
+    await panel.tapEntry(5);
+    assert.equal(msg.hidden, true);
   });
 
   test('an index past the list is refused', async () => {

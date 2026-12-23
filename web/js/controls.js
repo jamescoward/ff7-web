@@ -42,6 +42,8 @@ export function createControls({ padRoot, fieldRoot, toggle, mixer }) {
       mode = target;
       render();
     },
+    /** #403: may drag-to-walk hold Cross (run)? Off in menus and battle. */
+    setRun(on) { field.setRun(on); },
     get mode() { return mode; },
   };
 }

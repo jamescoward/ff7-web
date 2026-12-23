@@ -1,6 +1,6 @@
 // Main-menu panel facts (#115): the rows to show and the cursor plan for a tap.
 // Pure functions over plain data; platform-neutral (no DOM, Worker, Node or
-// timers). What a tap presses (Circle to select, Triangle for Back and Close)
+// timers). What a tap presses (Circle to select, Cross for Back and Close)
 // is MENU_PANEL_ACTIONS in semantic/controls.js.
 // Original project code, GPL-2.0-or-later.
 

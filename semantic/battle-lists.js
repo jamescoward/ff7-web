@@ -17,6 +17,7 @@
 // address table entry.
 // Original project code, GPL-2.0-or-later.
 
+import { nameFor } from './game-text.js';
 import { planCursorMove } from './planner.js';
 
 /**
@@ -132,9 +133,13 @@ export function battleListEntries(name, raw) {
   return [];
 }
 
-/** A list entry's button text: generic, IDs and counts only. */
-export function battleListLabel(name, entry) {
+/**
+ * A list entry's button text: IDs and counts only, unless `names` holds tables
+ * built on the device (#260, #403), which name the Item list's entries. Spell
+ * names have no table yet (#406).
+ */
+export function battleListLabel(name, entry, names = null) {
   if (name === 'magic') return `Spell #${entry.id}`;
-  if (name === 'item') return `${entry.item ? `${entry.item.kind} #${entry.item.number}` : `Slot ${entry.index}`} ×${entry.count}`;
+  if (name === 'item') return `${entry.item ? nameFor(entry.item.kind, entry.item.number, names, `${entry.item.kind} #${entry.item.number}`) : `Slot ${entry.index}`} ×${entry.count}`;
   return `#${entry.index}`;
 }

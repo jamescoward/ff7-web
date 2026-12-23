@@ -369,6 +369,14 @@ body {
 }
 .field-cue-on { opacity: 0.3; transition: none; }
 
+/* #403: with a menu or battle panel up (portrait), the action buttons sit right
+   under the panel, not at the bottom of the page, where Safari's floating
+   toolbar covered them. The free drag area below them may shrink. */
+@media not all and (orientation: landscape) and (max-height: 600px) {
+  :root:is([data-menu-panel-on], [data-battle-panel-on]) .field-controls { min-height: 84px; }
+  :root:is([data-menu-panel-on], [data-battle-panel-on]) .field-actions { inset: 12px 12px auto; }
+}
+
 /* Landscape phones: picture centred, pad halves overlay the sides. */
 @media (orientation: landscape) and (max-height: 600px) {
   .bar { position: absolute; z-index: 5; top: env(safe-area-inset-top); left: env(safe-area-inset-left); padding: 6px; }
@@ -500,6 +508,8 @@ body {
 .mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .mp-row { min-height: 44px; min-width: 44px; font-size: 16px; }
 .mp-nav { background: var(--panel); border: 1px solid #ffffff33; }
+/* #403: why a tap stopped. Last in the panel, so it never moves a button. */
+.mp-note, .bp-msg { margin: 6px 0 0; font-size: 13px; }
 /* The command and Back/Close groups (#288 part 2) take no box of their own
    unless the menu theme lays them out ("Panel layouts", last block). */
 .mp-cmds, .mp-navs { display: contents; }
@@ -538,7 +548,13 @@ body {
 .bp-list-wrap { display: none; }
 .battle-panel[data-view="list"] .bp-commands,
 .battle-panel[data-view="list"] .bp-targets { display: none; }
-.battle-panel[data-view="list"] .bp-list-wrap { display: block; }
+/* Back (#403) sits beside the entries, so the view keeps its height. */
+.battle-panel[data-view="list"] .bp-list-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; }
+.bp-list-wrap .bp-note { grid-column: 1 / -1; }
+.bp-list { align-content: start; }
+.bp-list-back { padding: 0 10px; }
+/* A row with no command keeps its place, so the others never move (#403). */
+.bp-commands .bp-btn[data-empty] { visibility: hidden; }
 .bp-list { max-height: calc(2 * 44px + 6px); overflow-y: auto; overscroll-behavior: contain; }
 .bp-note { margin: 0 0 4px; font-size: 13px; }
 .bp-note[hidden] { display: none; }

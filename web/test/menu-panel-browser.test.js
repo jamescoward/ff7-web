@@ -15,7 +15,7 @@ after(() => server?.close());
 const DOWN = 1 << 5;
 const UP = 1 << 4;
 const CIRCLE = 1 << 8;
-const TRIANGLE = 1 << 9;
+const CROSS = 1 << 0;
 const LABELS = ['Item', 'Magic', 'Materia', 'Equip', 'Status', 'Order', 'Limit', 'Config', 'PHS', 'Save'];
 
 async function openApp(browser, query, device = 'iPhone 14 Pro', mode = 'menu') {
@@ -115,18 +115,18 @@ for (const name of BROWSERS) {
       } finally { await context.close(); }
     });
 
-    test('Back and Close press Triangle; the classic pad still works', async (t) => {
+    test('Back and Close press Cross; the classic pad still works', async (t) => {
       if (skip) return t.skip(skip);
       const { context, page, errors } = await openApp(browser, '?labs=menu-panel');
       try {
         await until(() => visible(page), { timeout: 3000, what: 'panel shown' });
         await page.locator('.mp-nav[data-action="back"]').tap();
         await until(async () => (await pads(page)).length >= 2, { timeout: 3000, what: 'press and release' });
-        assert.deepEqual(await pads(page), [TRIANGLE, 0]);
+        assert.deepEqual(await pads(page), [CROSS, 0]);
         await page.waitForTimeout(150);
         await page.locator('.mp-nav[data-action="close"]').tap();
         await until(async () => (await pads(page)).length >= 4, { timeout: 3000, what: 'second press' });
-        assert.deepEqual(await pads(page), [TRIANGLE, 0, TRIANGLE, 0]);
+        assert.deepEqual(await pads(page), [CROSS, 0, CROSS, 0]);
         await page.evaluate(() => { window.pads.length = 0; });
         // Bring Cross on screen first (#315): a panel short enough to fit the
         // viewport doesn't scroll the page when Back is tapped, and a tap

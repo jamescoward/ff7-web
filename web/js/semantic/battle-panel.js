@@ -35,6 +35,17 @@ export function battleCommandLabels(ids, names) {
 }
 
 /**
+ * #403: which command rows have no command, from the same `ids`: one boolean
+ * per row. All false when the ids are unknown or no row has a command (a menu
+ * always has Attack, so that is a misread).
+ */
+export function battleCommandEmpty(ids) {
+  const cells = MENUS.battleCommand.labels.map((_, row) => (Array.isArray(ids) ? ids[row] : undefined));
+  const known = cells.some(Number.isInteger);
+  return cells.map((id) => known && id === null);
+}
+
+/**
  * What the panel shows for a battleInput() sample:
  *   null                                  the read failed: keep what is shown
  *   { view: 'hidden' }                    not confirmed, or no menu open

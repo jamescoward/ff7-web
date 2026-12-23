@@ -5,6 +5,7 @@
     "dialogueChoiceMove",
     "dialogueChoiceRows",
     "dialogueTapButton",
+    "dragMayRun",
     "interactLabel",
     "namingPressAt"
   ],
@@ -36,6 +37,12 @@
       "label": "Back ✕",
       "button": "cross",
       "when": "targeting"
+    },
+    "listBack": {
+      "id": "listBack",
+      "label": "Back ✕",
+      "button": "cross",
+      "when": "list"
     }
   },
   "BATTLE_TARGET_ACTIONS": [
@@ -133,12 +140,12 @@
     "back": {
       "id": "back",
       "label": "Back",
-      "button": "triangle"
+      "button": "cross"
     },
     "close": {
       "id": "close",
       "label": "Close",
-      "button": "triangle"
+      "button": "cross"
     }
   },
   "NAMING_ACTIONS": {

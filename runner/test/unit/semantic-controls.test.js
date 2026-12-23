@@ -44,8 +44,8 @@ describe('main-menu panel (#115): controls.js and menu-panel.js', () => {
     const { MENU_PANEL_ACTIONS } = await import('../../../semantic/controls.js');
     assert.ok(Object.isFrozen(MENU_PANEL_ACTIONS));
     assert.equal(MENU_PANEL_ACTIONS.select.button, 'circle');
-    assert.equal(MENU_PANEL_ACTIONS.back.button, 'triangle');
-    assert.equal(MENU_PANEL_ACTIONS.close.button, 'triangle');
+    assert.equal(MENU_PANEL_ACTIONS.back.button, 'cross');
+    assert.equal(MENU_PANEL_ACTIONS.close.button, 'cross');
     for (const a of Object.values(MENU_PANEL_ACTIONS)) assert.ok(a.button in PAD, a.button);
   });
 

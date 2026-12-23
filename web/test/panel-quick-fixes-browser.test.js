@@ -60,6 +60,9 @@ async function dragDown(page) {
   return (await pads(page)).filter(Boolean);
 }
 
+/** Pixels between the bottom of a panel and the action buttons. */
+const gapUnder = (page, id) => page.evaluate((i) => document.querySelector('.field-actions').getBoundingClientRect().top - document.getElementById(i).getBoundingClientRect().bottom, id);
+
 for (const name of BROWSERS) {
   describe(`panel quick fixes: ${name}`, () => {
     let browser;
@@ -75,7 +78,7 @@ for (const name of BROWSERS) {
         await until(() => page.locator('#menu-panel').isVisible(), { timeout: 3000, what: 'panel shown' });
         await page.waitForTimeout(400); // one guard poll
         assert.deepEqual(await dragDown(page), [DOWN]);
-        const gap = await page.evaluate(() => document.querySelector('.field-actions').getBoundingClientRect().top - document.getElementById('menu-panel').getBoundingClientRect().bottom);
+        const gap = await gapUnder(page, 'menu-panel');
         assert.ok(gap >= 0 && gap <= 20, `action buttons ${gap} px under the panel`);
         assert.equal(await page.locator('.mp-note').isVisible(), false);
         await page.locator('.mp-row[data-row="0"]').tap(); // from Equip's party pick
@@ -84,6 +87,30 @@ for (const name of BROWSERS) {
         await until(async () => (await pads(page)).includes(CROSS), { timeout: 3000, what: 'Cross' });
         assert.equal(await page.locator('.mp-note').isVisible(), false);
         assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    });
+
+    test('the page connects the drag guard to the backend and the hash gate', async (t) => {
+      if (skip) return t.skip(skip);
+      const context = await browser.newContext({ ...pw.devices['iPhone 14 Pro'] });
+      const page = await context.newPage();
+      try {
+        await page.addInitScript(() => localStorage.setItem('ff7-web-control-mode', 'field'));
+        // A backend whose memory reads 0, but for gameState (0x8009c560): menu.
+        await page.route('**/js/backend.js', (route) => route.fulfill({
+          contentType: 'text/javascript',
+          body: `export async function createWorkerBackend(opts) {
+            window.pads = []; window.gate = opts.onSemantic;
+            return { loaded: false, frame: 1, onFrameEnd() {}, setPad(m) { window.pads.push(m); },
+              async readMem(a, l) { const b = new Uint8Array(l); if (a === 0x8009c560) b[0] = 5; return b; } };
+          }`,
+        }));
+        await page.goto(server.url);
+        await page.evaluate(() => window.ff7web.ready);
+        assert.deepEqual(await dragDown(page), [DOWN | CROSS], 'gate closed: running as before');
+        await page.evaluate(() => window.gate({ active: true, reason: null }));
+        await page.waitForTimeout(400);
+        assert.deepEqual(await dragDown(page), [DOWN]);
       } finally { await context.close(); }
     });
 
@@ -98,6 +125,8 @@ for (const name of BROWSERS) {
         const list = await page.locator('.bp-list').boundingBox();
         assert.ok(b.width >= 44 && b.height >= 44, `${b.width}x${b.height}`);
         assert.ok(b.x >= list.x + list.width, 'no overlap');
+        const gap = await gapUnder(page, 'battle-panel');
+        assert.ok(gap >= 0 && gap <= 20, `action buttons ${gap} px under the battle panel`);
         await page.evaluate(() => { window.pads.length = 0; });
         await back.tap();
         await until(async () => (await pads(page)).length >= 2, { timeout: 3000, what: 'press and release' });

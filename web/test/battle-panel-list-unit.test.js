@@ -37,7 +37,7 @@ function match(el, sel) {
   return m ? el.tag === 'button' && el.dataset[m[1]] !== undefined : false;
 }
 
-async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, column: 0 }, cursorConfirmed = true } = {}) {
+async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, column: 0 }, cursorConfirmed = true, names = () => null } = {}) {
   const intervals = new Set();
   const timeouts = new Set();
   const timers = {
@@ -79,7 +79,7 @@ async function setup({ list = 'magic', actor = 0, pos = { row: 0, offset: 0, col
       this.frame++;
     },
   };
-  const panel = createBattlePanel({ root, mixer, labs, timers });
+  const panel = createBattlePanel({ root, mixer, labs, timers, names });
   panel.setSource(sim);
   panel.setGate({ active: true });
   const releaseTimeouts = () => { for (const h of [...timeouts]) { timeouts.delete(h); h.fn(); } };
@@ -179,6 +179,38 @@ describe('battle panel list view (#253 part 2)', () => {
     sim.targeting = { index: 4 };
     await panel.tapAction('listBack');
     assert.deepEqual(masks, []);
+  });
+
+  test('Item entries show names once the tables are read, only as button text (#403)', async () => {
+    let tables = null;
+    const { panel, root } = await setup({ list: 'item', names: () => tables });
+    const labels = () => entryButtons(root).map((b) => b.textContent);
+    assert.equal(labels()[0], 'item #0 ×9');
+    const before = entryButtons(root);
+    tables = { item: ['Snack', 'Tonic'] };
+    await panel.tick();
+    assert.deepEqual(labels().slice(0, 3), ['Snack ×9', 'Tonic ×8', 'item #2 ×7']);
+    assert.ok(entryButtons(root).every((b, i) => b === before[i]), 'the buttons are kept, not rebuilt');
+    assert.doesNotMatch(JSON.stringify(root.querySelector('.bp-list').dataset), /Snack|Tonic/);
+    tables = null;
+    await panel.tick();
+    assert.equal(labels()[0], 'item #0 ×9');
+  });
+
+  test('the message of a list that closed mid-plan outlives that view change (#403)', async () => {
+    const { panel, sim, root } = await setup();
+    const msg = root.querySelector('.bp-msg');
+    await panel.tapEntry(13);
+    sim.list = null;
+    sim.targeting = { index: 4 };
+    for (let i = 0; i < 5 && panel.planning; i++) { sim.advance(); await panel.turn(); await new Promise((r) => setImmediate(r)); }
+    assert.equal(panel.last.error.reason, 'left');
+    await panel.tick();
+    assert.equal(panel.view.view, 'targeting');
+    assert.equal(msg.hidden, false);
+    sim.targeting = null;
+    await panel.tick();
+    assert.equal(msg.hidden, true, 'the next view change clears it');
   });
 
   test('a tap that stops says so; the next tap clears it (#403)', async () => {

@@ -205,9 +205,17 @@ export function createBattlePanel({ root, mixer, labs, timers = globalThis, hz =
     if (msg.textContent !== text) msg.textContent = text;
     msg.hidden = text === '';
   }
-  const fail = (target, error) => { last = { ok: false, ...target, error }; say(STOPPED_TEXT); };
+  let keepMsg = false; // a 'left' stop: the view is about to change, which must not clear its message
+  const fail = (target, error) => {
+    last = { ok: false, ...target, error };
+    say(STOPPED_TEXT);
+    keepMsg = error.reason === 'left';
+  };
   const show = (v) => {
-    if (v.view !== view.view || v.actor !== view.actor) say('');
+    if (v.view !== view.view || v.actor !== view.actor) {
+      if (!keepMsg) say('');
+      keepMsg = false;
+    }
     view = v;
     const on = v.view !== 'hidden' || (hold && flagOn());
     root.hidden = !on;
